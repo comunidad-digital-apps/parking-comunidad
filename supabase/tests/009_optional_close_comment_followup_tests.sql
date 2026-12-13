@@ -6,7 +6,7 @@
 -- ============================================================
 -- Test 1: Close incident with empty comment should succeed
 -- ============================================================
-BEGIN
+BEGIN;
 insert into public.incidents(
  id,community_id,dwelling_id,type,description,priority,state,vehicle_id
 ) values
@@ -43,7 +43,7 @@ ROLLBACK;
 -- ============================================================
 -- Test 2: Close incident with valid comment should succeed
 -- ============================================================
-BEGIN
+BEGIN;
 insert into public.incidents(
  id,community_id,dwelling_id,type,description,priority,state,vehicle_id
 ) values
@@ -72,7 +72,7 @@ ROLLBACK;
 -- ============================================================
 -- Test 3: Followup with empty observation but WITH photo should succeed
 -- ============================================================
-BEGIN
+BEGIN;
 insert into public.incidents(
  id,community_id,dwelling_id,type,description,priority,state
 ) values
@@ -109,7 +109,7 @@ ROLLBACK;
 -- ============================================================
 -- Test 4: Followup with empty observation AND empty photo should FAIL (photo mandatory)
 -- ============================================================
-BEGIN
+BEGIN;
 insert into public.incidents(
  id,community_id,dwelling_id,type,description,priority,state
 ) values
@@ -138,7 +138,7 @@ ROLLBACK;
 -- ============================================================
 -- Test 5: Followup with 1 photo should SUCCEED
 -- ============================================================
-BEGIN
+BEGIN;
 insert into public.incidents(
  id,community_id,dwelling_id,type,description,priority,state
 ) values
@@ -175,7 +175,7 @@ ROLLBACK;
 -- ============================================================
 -- Test 6: Followup with 5 photos should SUCCEED (max per operation)
 -- ============================================================
-BEGIN
+BEGIN;
 insert into public.incidents(
  id,community_id,dwelling_id,type,description,priority,state
 ) values
@@ -209,7 +209,7 @@ ROLLBACK;
 -- ============================================================
 -- Test 7: Followup with 6 photos - documented that SQL does NOT enforce max 5
 -- ============================================================
-BEGIN
+BEGIN;
 insert into public.incidents(
  id,community_id,dwelling_id,type,description,priority,state
 ) values
@@ -239,7 +239,7 @@ ROLLBACK;
 -- ============================================================
 -- Test 8: Followup preserves previous photos when adding new ones
 -- ============================================================
-BEGIN
+BEGIN;
 insert into public.incidents(
  id,community_id,dwelling_id,type,description,priority,state
 ) values
@@ -284,7 +284,7 @@ ROLLBACK;
 -- ============================================================
 -- Test 9: Followup with empty observation and 1 photo should succeed
 -- ============================================================
-BEGIN
+BEGIN;
 insert into public.incidents(
  id,community_id,dwelling_id,type,description,priority,state
 ) values
@@ -321,7 +321,7 @@ ROLLBACK;
 -- ============================================================
 -- Test 10: Followup with photo and observation validates full flow
 -- ============================================================
-BEGIN
+BEGIN;
 insert into public.incidents(
  id,community_id,dwelling_id,type,description,priority,state
 ) values
