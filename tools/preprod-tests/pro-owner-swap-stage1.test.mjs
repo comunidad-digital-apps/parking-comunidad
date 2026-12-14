@@ -50,7 +50,8 @@ assert.match(entry,/window\.PARKING_LAST_SCAN_RPC_ENABLED\s*=\s*true\s*;/,
   'PRO must enable the actual global last-scan RPC flag consumed by the incident adapter');
 assert.ok(!/INITIAL_PUBLIC_SETTINGS\s*=\s*\{[^}]*PARKING_LAST_SCAN_RPC_ENABLED/s.test(entry),
   'The last-scan feature flag must not be nested in INITIAL_PUBLIC_SETTINGS');
-assert.match(entry,/app\.bundle\.js\?v=pro-owner-swap-stage1-20261214-pdf/);
+assert.match(entry,/app\.bundle\.js\?v=pro-f03-f04-f05-selective-20261214-v1/,'Cache version must identify the selective F03/F04/F05 release');
+assert.match(entry,/app\.css\?v=pro-f03-f04-f05-selective-20261214-v1/,'CSS must share the same release cache version');
 // Frontend parity gate after PRE to PRO full promotion (backend unchanged).
 const adapterEvidence=read('assets/js/supabase/evidence.js');
 const adapterIncidents=read('assets/js/supabase/incidents.js');

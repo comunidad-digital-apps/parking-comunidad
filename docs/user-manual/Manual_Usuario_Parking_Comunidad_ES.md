@@ -41,7 +41,7 @@ En **Mis viviendas**, cada tarjeta permite revisar las plazas **Slot 1** y **Slo
 
 - **Estado general:** información resumida de vehículos, plazas y accesos disponibles.
 - **Pendientes:** solicitudes e incidencias que necesitan seguimiento.
-- **Acciones rápidas:** por ejemplo, utilizar temporalmente otro vehículo o reemplazar uno habitual.
+- **Acciones rápidas:** asignar un vehículo temporal, reemplazar el habitual o avisar de una permanencia prolongada por viaje, avería o inmovilización. Para esta última, elige primero el vehículo activo; una solicitud de permanencia ya abierta no puede duplicarse.
 - **Requiere tu atención:** avisos para completar una gestión relacionada con tu vehículo.
 
 Pulsa una tarjeta o su botón para acceder al detalle. Si un dato no coincide con tu vivienda, comunícalo a Administración antes de modificar otros vehículos.
@@ -157,7 +157,7 @@ Si necesitas utilizar después un coche suspendido o dado de baja, solicita su *
 
 Si un vehículo va a permanecer estacionado durante un período prolongado:
 
-1. Desde **Mis vehículos**, selecciona **Acciones → Avisar permanencia**.
+1. Desde **Inicio → Acciones rápidas → Avisar permanencia**, selecciona el vehículo activo. Si ya hay una solicitud de permanencia abierta para ese vehículo, aparecerá deshabilitado. También puedes entrar desde **Mis vehículos → Acciones → Avisar permanencia**.
 2. Indica **fecha de inicio** y **fecha de fin prevista**.
 3. Selecciona el motivo (por ejemplo, viaje prolongado o vehículo inmovilizado).
 4. Si eliges **Otro**, añade una explicación.
@@ -210,6 +210,10 @@ El perfil **Control** permite comprobar accesos e incidencias del parking.
 ![Ejemplo de las operaciones del perfil Control](media/control-es.svg)
 *El resultado mostrado es ilustrativo; verifica siempre el vehículo real.*
 
+Si la cámara no detecta el QR, pulsa **Buscar por matrícula**, disponible por encima de la imagen de cámara en el escáner. La búsqueda no se registra como escaneo real.
+
+Después del resultado, en móvil encontrarás **Escanear QR** y **Buscar por matrícula** en una barra compacta justo encima del menú inferior **Control / Incidencias**, sin tener que desplazarte hasta el final. **Registrar nueva incidencia** se mantiene dentro del resultado.
+
 También puedes **leer un QR desde una fotografía** o introducir su código desde las opciones del lector cuando estén visibles.
 
 Los resultados pueden indicar coche sin plaza, QR revocado, matrícula no registrada o matrícula habitual no vigente durante un período temporal. **No marques un vehículo como autorizado únicamente porque aparezca registrado.**
@@ -227,11 +231,8 @@ Los resultados pueden indicar coche sin plaza, QR revocado, matrícula no regist
 1. Abre **INCIDENCIAS ABIERTAS**.
 2. Localiza el expediente relacionado con el hecho observado.
 3. Pulsa **Registrar seguimiento** cuando esté disponible.
-4. Comprueba la **matrícula observada**. La **observación es opcional**.
-5. Adjunta entre **1 y 5 fotografías por seguimiento** mediante **Sacar foto** (cámara) o **Elegir de galería**. Puedes sacar varias fotos consecutivas y acumularlas con las elegidas de la galería.
-6. Comprueba las **miniaturas**. Pulsa **Quitar** bajo una fotografía si deseas retirarla antes de registrar.
-7. Espera a que termine la carga y revisa el resumen de la operación. Las fotografías pueden cargarse antes, pero **el seguimiento no se registra al elegir o subir fotografías**.
-8. Pulsa **REGISTRAR SEGUIMIENTO** y confirma para guardar el seguimiento. Si pulsas **Cancelar**, no se registra ningún seguimiento; las fotografías de seguimientos anteriores permanecen intactas.
+4. Completa la matrícula observada, la observación y las fotografías solicitadas.
+5. Revisa el resumen que muestra la aplicación antes de confirmar.
 
 La aplicación puede relacionar varios expedientes con un mismo hecho. **No registres una incidencia nueva si corresponde documentar el seguimiento de una que sigue abierta.** Conserva las fotografías originales.
 
