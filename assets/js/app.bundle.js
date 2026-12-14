@@ -4891,11 +4891,65 @@ function controlFollowupForm(r,incident){
   const host=$('#control-body'),v=r.vehicle||{},linked=incident.linkedOpenIncidents||[],plate=incident.MatriculaObservada||r.query||r.currentPlate||v.MatriculaHabitual||'';
   const linkedInfo=linked.length>1?`<div class="message wide"><b>Evento vinculado · ${esc(linked.length)} incidencias abiertas</b><br><span class="subtle">Al registrar el seguimiento se reevaluará el evento completo. Si la matrícula observada corresponde a otro vehículo, las incidencias existentes recibirán seguimiento y las patas nuevas se crearán como incidencias nuevas.</span><ul>${linked.map(x=>`<li>${esc(x.ID_Incidencia)} · ${esc(x.Tipo)}${x.Situacion?` · ${esc(x.Situacion)}`:''}${x.MatriculaInfraccion?` · ${esc(x.MatriculaInfraccion)}`:''}</li>`).join('')}</ul></div>`:'';
   document.body.classList.add('incident-entry-mode');
-  host.innerHTML=`<form class="card form incident-create-form" id="control-followup-form"><h2 class="wide">Registrar seguimiento</h2><div class="message wide"><b>${esc(incident.Tipo)}</b>${incident.Situacion?` · ${esc(incident.Situacion)}`:''}<br><span class="subtle">Incidencia ${esc(incident.ID_Incidencia)} · intento actual ${esc(incident.Intentos||1)}</span></div>${linkedInfo}<div class="field"><label>Matrícula observada</label><input name="MatriculaObservada" value="${esc(plate)}" required></div><div class="field wide"><label>Observación (opcional)</label><textarea name="Observacion" placeholder="Describe lo observado en este nuevo intento..."></textarea></div><div class="field wide"><label>Fotos / evidencias * <span class="muted">(máx. 5)</span></label><input id="follow-photo" type="file" accept="image/*" capture="environment" multiple required><span class="subtle">Las fotografías quedarán asociadas a este seguimiento.</span><div id="follow-photo-status" class="subtle"></div></div><input type="hidden" name="Foto"><input type="hidden" name="FotosJson"><div class="wide actions"><button type="submit">REGISTRAR SEGUIMIENTO</button><button type="button" class="secondary" id="cancel-followup">Cancelar</button></div></form>`;
+  host.innerHTML=`<form class="card form incident-create-form" id="control-followup-form"><h2 class="wide">Registrar seguimiento</h2><div class="message wide"><b>${esc(incident.Tipo)}</b>${incident.Situacion?` · ${esc(incident.Situacion)}`:''}<br><span class="subtle">Incidencia ${esc(incident.ID_Incidencia)} · intento actual ${esc(incident.Intentos||1)}</span></div>${linkedInfo}<div class="field"><label>Matrícula observada</label><input name="MatriculaObservada" value="${esc(plate)}" required></div><div class="field wide"><label>Observación (opcional)</label><textarea name="Observacion" placeholder="Describe lo observado en este nuevo intento..."></textarea></div><div class="field wide"><label>Fotos / evidencias * <span class="muted">(máx. 5)</span></label><div class="actions"><label class="btn secondary" for="follow-camera">Sacar foto</label><label class="btn secondary" for="follow-photo">Elegir de galería</label></div><input id="follow-camera" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0" aria-label="Sacar foto"><input id="follow-photo" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0" aria-label="Elegir de galería"><span class="subtle">Puedes sacar varias fotos seguidas. Se acumulan hasta 5 fotografías y puedes quitar cualquiera antes de registrar.</span><div id="follow-photo-status" class="subtle" role="status" aria-live="polite"></div><div id="follow-photo-preview" class="incident-photo-preview" style="display:flex;flex-wrap:wrap;gap:12px" aria-label="Fotos seleccionadas"></div></div><input type="hidden" name="Foto"><input type="hidden" name="FotosJson"><div class="wide actions"><button type="submit">REGISTRAR SEGUIMIENTO</button><button type="button" class="secondary" id="cancel-followup">Cancelar</button></div></form>`;
   $('#cancel-followup').onclick=()=>{document.body.classList.remove('incident-entry-mode');resultCard(r)};
-  $('#follow-photo').onchange=async e=>{const files=[...(e.target.files||[])];const status=$('#follow-photo-status');if(!files.length)return;if(files.length>5){toast('Puedes adjuntar un máximo de 5 fotografías.',true);e.target.value='';return}if(files.some(file=>file.size>12*1024*1024)){toast('Cada foto original debe pesar como máximo 12 MB.',true);e.target.value='';return}const submit=$('#control-followup-form button[type=submit]');busy(submit);status.textContent=`Subiendo 0/${files.length}…`;try{const urls=[];for(let i=0;i<files.length;i++){const dataUrl=await optimizedImageData(files[i]);const out=await call('uploadPhoto',{dataUrl});urls.push(out.url);status.textContent=`Subiendo ${i+1}/${files.length}…`}$('#control-followup-form [name=Foto]').value=urls[0]||'';$('#control-followup-form [name=FotosJson]').value=JSON.stringify(urls);status.textContent=`${urls.length} foto${urls.length===1?'':'s'} lista${urls.length===1?'':'s'} para registrar.`;toast(`${urls.length} foto${urls.length===1?'':'s'} subida${urls.length===1?'':'s'}.`)}catch(x){e.target.value='';$('#control-followup-form [name=Foto]').value='';$('#control-followup-form [name=FotosJson]').value='';status.textContent='';err(x)}finally{busy(submit,false)}};
+  const followupPhotos=[];
+  let followupPhotoUploading=false;
+  const followupPhotoInputs=[$('#follow-camera'),$('#follow-photo')];
+  const photoStatus=$('#follow-photo-status');
+  const photoPreview=$('#follow-photo-preview');
+  const submitButton=$('#control-followup-form button[type=submit]');
+  const photoKey=file=>[file.name,file.size,file.lastModified].join(':');
+  function refreshPhotos(){
+    const urls=followupPhotos.map(photo=>photo.url);
+    $('#control-followup-form [name=Foto]').value=urls[0]||'';
+    $('#control-followup-form [name=FotosJson]').value=JSON.stringify(urls);
+    photoPreview.innerHTML=followupPhotos.map((photo,index)=>`<div class="incident-photo-item" style="width:118px;max-width:100%;display:flex;flex-direction:column;gap:5px"><img src="${esc(photo.preview)}" alt="Foto ${index+1}" style="width:118px;height:96px;object-fit:cover;border-radius:6px"><button type="button" class="secondary compact followup-photo-remove" data-index="${index}" aria-label="Quitar foto ${index+1}">Quitar</button></div>`).join('');
+    photoStatus.textContent=followupPhotoUploading?'Subiendo fotografías…':`${urls.length} de 5 fotografías listas para registrar.`;
+    followupPhotoInputs.forEach(input=>{input.disabled=followupPhotoUploading||urls.length>=5});
+  }
+  photoPreview.addEventListener('click',event=>{
+    const button=event.target.closest('.followup-photo-remove');
+    if(!button||followupPhotoUploading)return;
+    const index=Number(button.dataset.index);
+    if(!Number.isInteger(index)||index<0||index>=followupPhotos.length)return;
+    followupPhotos.splice(index,1);
+    refreshPhotos();
+  });
+  async function addFollowupPhotos(event){
+    const input=event.target;
+    const selected=[...(input.files||[])];
+    input.value=''; // Allow selecting/capturing the same filename again.
+    if(!selected.length||followupPhotoUploading)return;
+    const pending=selected.filter(file=>!followupPhotos.some(photo=>photo.key===photoKey(file)));
+    if(!pending.length){toast('Las fotografías seleccionadas ya están añadidas.');return}
+    if(followupPhotos.length+pending.length>5){toast('Puedes adjuntar un máximo de 5 fotografías.',true);return}
+    if(pending.some(file=>file.size>12*1024*1024||!file.type.startsWith('image/'))){
+      toast('Cada foto debe ser una imagen de 12 MB como máximo.',true);return;
+    }
+    followupPhotoUploading=true;
+    busy(submitButton);
+    refreshPhotos();
+    try{
+      for(const file of pending){
+        const preview=await optimizedImageData(file);
+        const result=await call('uploadPhoto',{dataUrl:preview});
+        if(!result?.url)throw new Error('No se pudo guardar la fotografía.');
+        followupPhotos.push({url:result.url,preview,key:photoKey(file)});
+      }
+    }catch(error){
+      // Keep successful uploads already added if a later image fails.
+      err(error);
+    }finally{
+      followupPhotoUploading=false;
+      busy(submitButton,false);
+      refreshPhotos();
+    }
+  }
+  followupPhotoInputs.forEach(input=>input.onchange=addFollowupPhotos);
+  refreshPhotos();
   $('#control-followup-form').onsubmit=async e=>{
-    e.preventDefault();const b=e.submitter,data=Object.fromEntries(new FormData(e.target));try{data.Fotos=JSON.parse(data.FotosJson||'[]')}catch(_){data.Fotos=[]}if(!data.Fotos.length){toast('Debes adjuntar al menos una fotografía al seguimiento.',true);return}data.Foto=data.Fotos[0];
+    e.preventDefault();if(followupPhotoUploading){toast('Termina de subir las fotografías antes de registrar.',true);return}const b=e.submitter,data=Object.fromEntries(new FormData(e.target));try{data.Fotos=JSON.parse(data.FotosJson||'[]')}catch(_){data.Fotos=[]}if(!data.Fotos.length){toast('Debes adjuntar al menos una fotografía al seguimiento.',true);return}data.Foto=data.Fotos[0];
     const payload={anchorId:incident.ID_Incidencia,autoEvent:true,Observacion:data.Observacion,Foto:data.Foto,Fotos:data.Fotos,MatriculaObservada:data.MatriculaObservada,OrigenControl:incident.OrigenControl||r.source||'MATRICULA',EstadoOrigen:incident.EstadoOrigen||r.status||''};
     busy(b);try{
       const plan=await call('previewIncidentFollowup',payload);
