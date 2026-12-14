@@ -1,3 +1,5 @@
+> **Plan de rendimiento PRE (14/12/2026):** [T05 — Medición y simplificación en preproducción](docs/PRE_T05_RENDIMIENTO_2026-12-14.md). T05 y F07.1 se desarrollarán primero en `supabase-poc`; la fuente de rendimiento está alineada con PRO en los módulos medidos, pero **ambos comparten Supabase**. Solo lecturas controladas en PRE y promoción selectiva con autorización posterior. El backlog vigente se consolidó en `main` con PR #163.
+
 > **Vigencia 11/12/2026:** El estado historico de este documento puede estar superado. [Estado actual](docs/ESTADO_OPERATIVO_2026-12-11.md).
 
 # Parking Comunidad
