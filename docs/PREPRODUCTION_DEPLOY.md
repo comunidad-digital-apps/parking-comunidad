@@ -1,3 +1,7 @@
+> **ATENCIÓN — RUNBOOK HISTÓRICO. NO EJECUTAR INSTRUCCIONES DE SQL/EDGE QUE SIGUEN.** La receta inferior se refiere a una fase inicial y propone `db push`; PRE y PRO comparten ahora una única base Supabase. Para operación vigente consultar [dossier PRO](production/README.md) y [runbook de despliegue/rollback](production/OPERACION_Y_RECUPERACION.md). Las migraciones remotas no se han inventariado en esta auditoría. Cualquier ejecución requiere revisión explícita y permisos.
+
+---
+
 # Despliegue de preproducción Supabase
 
 Este runbook NO modifica producción Apps Script.

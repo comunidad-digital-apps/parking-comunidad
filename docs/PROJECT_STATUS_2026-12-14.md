@@ -1,3 +1,7 @@
+> **ACTUALIZACIÓN DE VIGENCIA — 14/12/2026, posterior al PR #161.** Este archivo conserva el **corte histórico anterior a F01–F05** y no debe usarse como único estado operativo. La fuente de verdad documental vigente es [**PRO: índice y evidencias**](production/README.md) (commit `main@85238ad2`, Deploy [#49301683293](https://github.com/floresderiviera/parking-comunidad/actions/runs/49301683293) y Smoke [#49301905145](https://github.com/floresderiviera/parking-comunidad/actions/runs/49301905145), ambos SUCCESS). F01/F02 fusionados mediante PR #156; F03/F04/F05 mediante PR #161; operador confirma correcto en PRO. **Este documento histórico contiene cifras y estados de emails relativos al momento en que se redactó**, no una lectura remota actual. Ver [backlog nuevo](production/BACKLOG_PRIORIZADO.md) y [brechas verificables](production/VALIDACION_Y_BRECHAS.md).
+
+---
+
 # Estado operativo QR Parking Comunidad — 14/12/2026
 
 **Referencia vigente para continuidad y decisiones.** Los documentos de migración de octubre y los informes de release de diciembre conservan el registro histórico de cada etapa; no son instrucciones para repetir el cutover ni aplicar SQL.

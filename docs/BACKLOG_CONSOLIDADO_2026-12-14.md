@@ -1,3 +1,7 @@
+> **HISTÓRICO / reemplazado tras PR #161 (14/12/2026):** F01–F05 ya están validadas en PRO. La tabla antigua de pendientes se conserva como registro de requerimientos, **no como estado actual**. Consultar el [**backlog vigente y priorizado**](production/BACKLOG_PRIORIZADO.md), el [diseño F06/F07](production/DISENO_F06_F07.md) y el [estado PRO](production/README.md). No reabrir tareas cerradas por leer las filas históricas de abajo.
+
+---
+
 # Backlog consolidado — QR Parking Comunidad
 **Corte:** 14/12/2026 · Repositorio `floresderiviera/parking-comunidad`
 
