@@ -210,9 +210,9 @@ The **Control** role allows authorised staff to check vehicles and record incide
 ![Illustration of the Control screen](media/control-es.svg)
 *The displayed result is an example, not a real access decision.*
 
-If the camera cannot read the QR, select **Search by plate** directly from the scanner. This search is not recorded as a real QR scan.
+If the camera cannot read the QR, select **Search by plate** above the camera preview in the scanner. This search is not recorded as a real QR scan.
 
-After viewing a result, choose **Scan QR code** or **Search by plate** for another check.
+After viewing a result on mobile, **Scan QR code** and **Search by plate** remain accessible in a compact bar just above the **Control / Incidents** bottom menu. **Register a new incident** remains within the result.
 
 The QR reader may also offer the option to **read a code from a photograph** or enter a code manually.
 

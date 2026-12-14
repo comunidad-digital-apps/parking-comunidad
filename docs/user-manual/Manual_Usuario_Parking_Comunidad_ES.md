@@ -210,9 +210,9 @@ El perfil **Control** permite comprobar accesos e incidencias del parking.
 ![Ejemplo de las operaciones del perfil Control](media/control-es.svg)
 *El resultado mostrado es ilustrativo; verifica siempre el vehículo real.*
 
-Si la cámara no detecta el QR, pulsa **Buscar por matrícula** dentro del propio escáner. La búsqueda no se registra como escaneo real.
+Si la cámara no detecta el QR, pulsa **Buscar por matrícula**, disponible por encima de la imagen de cámara en el escáner. La búsqueda no se registra como escaneo real.
 
-Tras el resultado, puedes elegir directamente **Escanear QR** o **Buscar por matrícula**.
+Después del resultado, en móvil encontrarás **Escanear QR** y **Buscar por matrícula** en una barra compacta justo encima del menú inferior **Control / Incidencias**, sin tener que desplazarte hasta el final. **Registrar nueva incidencia** se mantiene dentro del resultado.
 
 También puedes **leer un QR desde una fotografía** o introducir su código desde las opciones del lector cuando estén visibles.
 
