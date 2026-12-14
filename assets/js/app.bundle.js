@@ -414,6 +414,8 @@ const PARKING_UI_EN_EXACT={
   'Asignar vehículo temporal': 'Assign temporary vehicle',
   'Reemplazar vehículo': 'Replace vehicle',
   'Sustituí tu vehículo actual por uno nuevo. El vehículo anterior quedará de baja.': 'Replace your current vehicle with a new one. The previous vehicle will be deactivated.',
+  '¿Viaje o avería? Indicá las fechas previstas y solicitá autorización a Administración.': 'Travelling or vehicle broken down? Enter the expected dates and request Administration approval.',
+  'Solicitud abierta': 'Open request',
   'Requiere tu atención': 'Needs your attention',
   'Solicitar reactivación': 'Request reactivation',
   'Gestionar vehículo': 'Manage vehicle',
@@ -7166,6 +7168,12 @@ async function ownerHome(){
             <button type="button" class="secondary owner-home-quick-action"
               data-action="replace" ${activeForActions.length?'':'disabled'}>Reemplazar vehículo</button>
           </article>
+          <article class="card owner-home-quick-card">
+            <h3>Avisar permanencia</h3>
+            <p>¿Viaje o avería? Indicá las fechas previstas y solicitá autorización a Administración.</p>
+            <button type="button" class="secondary owner-home-quick-action"
+              data-action="longstay" ${activeForActions.length?'':'disabled'}>Avisar permanencia</button>
+          </article>
         </div>
       </section>
       ${attention.length?`<section class="summary-section owner-home-attention-section">
@@ -7268,13 +7276,15 @@ async function ownerHome(){
       button.onclick=()=>{
         const action=button.dataset.action,eligible=activeForActions;
         const editor=$('#owner-editor');
+        const title=action==='temporary'?'Asignar vehículo temporal'
+          :action==='replace'?'Reemplazar vehículo':'Avisar permanencia';
         editor.innerHTML=`<section class="card owner-home-action-picker">
-          <div class="head"><h3>${action==='temporary'?'Asignar vehículo temporal':'Reemplazar vehículo'}</h3>
+          <div class="head"><h3>${title}</h3>
             <button type="button" class="secondary" id="owner-home-picker-close">Cerrar</button></div>
           <p>Seleccioná el vehículo activo sobre el que querés realizar la gestión.</p>
           <div class="actions">
           ${eligible.map(v=>`<button type="button" class="secondary owner-home-select-vehicle"
-            data-vehicle-id="${esc(v.ID_Vehiculo)}">${esc(v.MatriculaHabitual)}</button>`).join('')}
+            data-vehicle-id="${esc(v.ID_Vehiculo)}" ${action==='longstay'&&pendingFor(v,'PERMANENCIA_PROLONGADA')?'disabled':''}>${esc(v.MatriculaHabitual)}${action==='longstay'&&pendingFor(v,'PERMANENCIA_PROLONGADA')?' · Solicitud abierta':''}</button>`).join('')}
           </div></section>`;
         $('#owner-home-picker-close').onclick=()=>editor.innerHTML='';
         document.querySelectorAll('.owner-home-select-vehicle').forEach(select=>{
@@ -7282,6 +7292,7 @@ async function ownerHome(){
             const v=eligible.find(item=>item.ID_Vehiculo===select.dataset.vehicleId);
             if(!v||v.Estado!=='Activo')return;
             if(action==='replace')ownerReplaceVehicle(v);
+            else if(action==='longstay')ownerLongStayRequest(v);
             else temporaryPeriodsPanel(v,ownerVehicles);
           };
         });

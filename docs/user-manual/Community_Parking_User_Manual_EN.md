@@ -41,7 +41,7 @@ Under **Mis viviendas (My properties)**, each property card shows **Slot 1** and
 
 - **Estado general (Overview):** your vehicles, slots and relevant access information.
 - **Pendientes (Pending):** open requests and incidents requiring attention.
-- **Acciones rápidas (Quick actions):** for example, temporary registration plates and vehicle replacement.
+- **Acciones rápidas (Quick actions):** temporary vehicles, vehicle replacement, or reporting an extended stay caused by a trip or vehicle breakdown. Choose an active vehicle; an existing open stay request cannot be duplicated.
 - **Requiere tu atención (Needs your attention):** actions linked to your vehicles that may need follow-up.
 
 Open a card or select its button to view further details. If property details appear incorrect, contact Administration before modifying vehicle records.
@@ -157,7 +157,7 @@ To use a Suspended or Deactivated vehicle again, submit **Solicitar activación 
 
 If a vehicle needs to remain parked for an extended period:
 
-1. In **Mis vehículos**, choose **Acciones → Avisar permanencia (Extended stay)**.
+1. From **Inicio → Acciones rápidas → Avisar permanencia (Report extended stay)**, choose an active vehicle. Vehicles with an open stay request are disabled in this selection. You can also use **Mis vehículos → Acciones → Avisar permanencia**.
 2. Enter the **start date** and **expected end date**.
 3. Choose a reason, such as a prolonged trip or an immobilised vehicle.
 4. If you choose **Otro (Other)**, provide a description.

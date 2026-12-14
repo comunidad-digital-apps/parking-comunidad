@@ -414,6 +414,8 @@ const PARKING_UI_EN_EXACT={
   'Asignar vehículo temporal': 'Assign temporary vehicle',
   'Reemplazar vehículo': 'Replace vehicle',
   'Sustituí tu vehículo actual por uno nuevo. El vehículo anterior quedará de baja.': 'Replace your current vehicle with a new one. The previous vehicle will be deactivated.',
+  '¿Viaje o avería? Indicá las fechas previstas y solicitá autorización a Administración.': 'Travelling or vehicle broken down? Enter the expected dates and request Administration approval.',
+  'Solicitud abierta': 'Open request',
   'Requiere tu atención': 'Needs your attention',
   'Solicitar reactivación': 'Request reactivation',
   'Gestionar vehículo': 'Manage vehicle',
