@@ -40,6 +40,9 @@ begin
   if not found then raise exception 'Incidencia no encontrada.'; end if;
   if not private.has_community_role(v_incident.community_id,array['ADMIN']::text[]) then raise exception 'No tienes permisos.'; end if;
   if v_incident.state='Cerrada' then raise exception 'La incidencia ya fue cerrada por otro usuario o proceso.'; end if;
+  if v_incident.merged_into_incident_id is not null then
+    raise exception 'La incidencia fue absorbida por otro expediente.';
+  end if;
   -- REMOVED: if btrim(coalesce(p_comment,''))='' then raise exception 'El comentario de cierre es obligatorio.'; end if;
 
   if v_incident.vehicle_id is not null then
@@ -204,6 +207,10 @@ begin
         priority=case when v_attempt>=7 then 'Crítica' when v_attempt>=5 then 'Alta' when v_attempt>=3 then 'Atención' else 'Normal' end,
         last_followup_at=v_follow.occurred_at
        where id=v_existing.id;
++      if not found or v_existing.state<>'Abierta'
++         or v_existing.merged_into_incident_id is not null then
++        raise exception 'La incidencia ya no está abierta o fue absorbida por otro expediente.';
++      end if;
       v_updated := v_updated || jsonb_build_array(v_existing.id::text);
       v_followup_ids := v_followup_ids || jsonb_build_array(v_follow.id::text);
     elsif v_op->>'action'='CREATE' then
