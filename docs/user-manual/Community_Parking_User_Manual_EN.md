@@ -210,6 +210,10 @@ The **Control** role allows authorised staff to check vehicles and record incide
 ![Illustration of the Control screen](media/control-es.svg)
 *The displayed result is an example, not a real access decision.*
 
+If the camera cannot read the QR, select **Search by plate** directly from the scanner. This search is not recorded as a real QR scan.
+
+After viewing a result, choose **Scan QR code** or **Search by plate** for another check.
+
 The QR reader may also offer the option to **read a code from a photograph** or enter a code manually.
 
 Results may indicate an Unassigned car, revoked QR, unregistered plate or a regular plate that is not valid during a temporary period. **Do not authorise a vehicle merely because it appears in the registry.**

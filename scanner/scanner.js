@@ -2,6 +2,7 @@ let scanner=null,done=false,starting=false;
 const status=document.getElementById('status');
 const fallback=document.getElementById('fallback');
 const back=document.getElementById('back');
+const plateSearchButton=document.getElementById('plate-search');
 const torchButton=document.getElementById('torch');
 let torchOn=false,torchAvailable=false;
 function updateTorchButton(){
@@ -35,6 +36,7 @@ function renderScannerLanguage(){
   document.getElementById('scanner-intro').textContent=t('scanner.intro');
   fallback.textContent=t('scanner.openCamera');
   back.textContent=t('scanner.back');
+  plateSearchButton.textContent=t('scanner.searchPlate');
   updateTorchButton();
   bindLanguageSelectors(document);
 }
@@ -47,6 +49,12 @@ function scanTarget(text){
   const token=parkingToken(text);if(!token)return '';
   if(!returnUrl)return text;
   try{const target=new URL(returnUrl,location.href);target.searchParams.set('q',token);return target.href}catch(e){return returnUrl+(returnUrl.includes('?')?'&':'?')+'q='+encodeURIComponent(token)}
+}
+function plateSearchTarget(){
+  const base=new URL('../',location.href);
+  let target;try{target=new URL(returnUrl||base.href,location.href)}catch(_err){target=base}
+  if(target.origin!==base.origin||![base.pathname,base.pathname+'index.html'].includes(target.pathname))target=base;
+  target.searchParams.delete('q');target.hash='control-plate-search';return target.href;
 }
 async function stop(){if(scanner){if(torchOn)await setTorch(false);try{await scanner.stop()}catch(e){}try{scanner.clear()}catch(e){}scanner=null}torchAvailable=false;torchOn=false;updateTorchButton()}
 async function start(){
@@ -70,6 +78,7 @@ async function start(){
 }
 torchButton.addEventListener('click',()=>setTorch(!torchOn));
 fallback.addEventListener('click',start);
+plateSearchButton.addEventListener('click',async()=>{if(done)return;done=true;await stop();window.location.href=plateSearchTarget()});
 back.addEventListener('click',async()=>{done=true;await stop();if(returnUrl){window.location.href=returnUrl}else if(history.length>1){history.back()}else{window.location.href=new URL('../',location.href).href}});
 window.addEventListener('pagehide',()=>{stop()});
 async function publicState(){
@@ -87,7 +96,7 @@ async function bootScanner(){
   if(logo){let icon=document.querySelector('link[rel="icon"]');if(!icon){icon=document.createElement('link');icon.rel='icon';document.head.appendChild(icon)}icon.href=logo}
   if(state?.maintenance?.enabled){
     done=true;show(state.maintenance.message||t('scanner.maintenance'),true);
-    document.getElementById('reader').style.display='none';fallback.style.display='none';
+    document.getElementById('reader').style.display='none';fallback.style.display='none';plateSearchButton.hidden=true;
     return;
   }
   setTimeout(start,150);
