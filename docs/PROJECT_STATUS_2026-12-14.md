@@ -8,7 +8,7 @@
 - PRE: GitHub Pages `/parking-comunidad/preproduccion/`, fuente `supabase-poc`.
 - PRO: GitHub Pages `/parking-comunidad/`, fuente `main`.
 - Supabase: backend compartido entre PRE y PRO. **No asumir aislamiento de datos, migraciones, RPC o Edge Functions.**
-- PRO `main@42f3c9edb67f601c3a1fbd79c12c00dac1ded6fe` (14/12/2026).
+- PRO `main@f6c679dc8c2d51cb6aeea07acf57424f575e8b3b` (14/12/2026; PR #151).
 - PR #146 fusionado: promoción frontend PRE→PRO y renderer PDF canónico, conservando el circuito oficial de almacenamiento y descarga autenticada de PRO.
 - PR #147 fusionado: corrección de `vite.config.mjs`, incorporando `incident-pdf-renderer.js` al bundle Vite. Deployment `49247089318` y Smoke Pages `49247197462`: **success**.
 - Se ha comprobado con el operador que se ven correctamente el último QR real frente a la búsqueda por matrícula y las principales funcionalidades de propietarios/administración/CONTROL. No afirmar que esto sustituye una campaña E2E exhaustiva de roles/RLS.
@@ -43,6 +43,16 @@
 - La rama de recuperación original tenía errores SQL y pruebas defectuosas. El PR #148 preparó una versión corregida, pero **no se ha probado sobre PostgreSQL/Supabase local ni comparado íntegramente con las definiciones RPC remotas actuales**.
 - Como el operador confirma que comentarios opcionales y fotos ya funcionan, no se ha demostrado una necesidad de aplicar la migración. **No fusionar ni ejecutar SQL de #148.** Primero comparar funciones actuales en remoto mediante consultas de solo lectura y determinar si corresponde cerrar el PR como redundante.
 - La fuente de verdad del SQL activo es el Supabase remoto; GitHub por sí solo no confirma qué migraciones se aplicaron.
+
+## Publicación y validación posterior — 14/12/2026
+
+- PR #149 fusionado: cierre documental de la primera integración PRE → PRO.
+- PR #150 fusionado en `supabase-poc`: mejora de fotografías en «Registrar seguimiento» con cámara, galería, acumulación de hasta cinco por operación, miniaturas y eliminación individual. HEAD del PR `041ea2807c3fa46dd8716da30b4911219d5c1f37`; CI aislado run `49255005485`: **success**. Deploy PRE run `49255475859`: **success**.
+- PR #151 fusionado en `main`: misma experiencia de fotografías y corrección de paridad de la cadena ES/EN. HEAD del PR `9c5b0827caaa9504b974978c29545e0932058c08`, merge `f6c679dc8c2d51cb6aeea07acf57424f575e8b3b`. Runs `49256051535` y `49256051516`: **success**; Deploy PRO `49256258231` y Smoke Pages `49256419782`: **success**.
+- El operador confirmó funcionamiento correcto en PRE y PRO. No equiparar estas pruebas con una auditoría E2E exhaustiva de roles y seguridad.
+- Se preservan las fotografías anteriores; la selección/subida por sí sola no debe crear seguimientos. La comprobación de objetos de Storage huérfanos por eliminación o cancelación queda pendiente.
+- Manuales vigentes ES/EN: actualizada la sección 13 con el flujo de fotografías. Las imágenes existentes siguen siendo ilustrativas. La revisión visual integral permanece pendiente.
+- Backlog único y criterios de aceptación: `docs/BACKLOG_CONSOLIDADO_2026-12-14.md`. **F03/F04/F05 ya existen**; exclusivamente revisar y mejorar, no duplicar.
 
 ## Pendientes acotados
 

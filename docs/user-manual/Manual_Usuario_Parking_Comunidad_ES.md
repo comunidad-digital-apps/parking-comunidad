@@ -227,8 +227,11 @@ Los resultados pueden indicar coche sin plaza, QR revocado, matrícula no regist
 1. Abre **INCIDENCIAS ABIERTAS**.
 2. Localiza el expediente relacionado con el hecho observado.
 3. Pulsa **Registrar seguimiento** cuando esté disponible.
-4. Completa la matrícula observada, la observación y las fotografías solicitadas.
-5. Revisa el resumen que muestra la aplicación antes de confirmar.
+4. Comprueba la **matrícula observada**. La **observación es opcional**.
+5. Adjunta entre **1 y 5 fotografías por seguimiento** mediante **Sacar foto** (cámara) o **Elegir de galería**. Puedes sacar varias fotos consecutivas y acumularlas con las elegidas de la galería.
+6. Comprueba las **miniaturas**. Pulsa **Quitar** bajo una fotografía si deseas retirarla antes de registrar.
+7. Espera a que termine la carga y revisa el resumen de la operación. Las fotografías pueden cargarse antes, pero **el seguimiento no se registra al elegir o subir fotografías**.
+8. Pulsa **REGISTRAR SEGUIMIENTO** y confirma para guardar el seguimiento. Si pulsas **Cancelar**, no se registra ningún seguimiento; las fotografías de seguimientos anteriores permanecen intactas.
 
 La aplicación puede relacionar varios expedientes con un mismo hecho. **No registres una incidencia nueva si corresponde documentar el seguimiento de una que sigue abierta.** Conserva las fotografías originales.
 
