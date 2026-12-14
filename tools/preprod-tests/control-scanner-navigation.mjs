@@ -17,6 +17,7 @@ for(const prefix of ['/parking-comunidad/','/parking-comunidad/preproduccion/'])
  assert.equal(vm.runInContext('plateSearchTarget()',ctx),root+'#control-plate-search');
  await get('plate-search').click();assert.equal(window.location.href,root+'#control-plate-search');
 }
+if(process.env.PARKING_TEST_STAGE==='scanner')process.exit(0);
 const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,mock());return nodes.get(id)};
 const writes=[],calls=[];
 const ctx=vm.createContext({location:new URL('https://floresderiviera.github.io/parking-comunidad/preproduccion/#control-plate-search'),history:{replaceState(...x){writes.push(x)}},document:{querySelectorAll:()=>[]},WEB_APP_URL:'https://floresderiviera.github.io/parking-comunidad/preproduccion/',EXTERNAL_SCANNER_URL:'https://floresderiviera.github.io/parking-comunidad/preproduccion/scanner/',currentLanguage:()=> 'es',t:x=>x,esc:x=>String(x??''),state:{},$:get,call:(...x)=>{calls.push(x)}});
@@ -26,6 +27,7 @@ vm.runInContext('resultCard({status:"AUTORIZADO",vehicle:{},housing:{},owner:{},
 assert.match(get('#control-body').innerHTML,/id="scan-again"/);assert.match(get('#control-body').innerHTML,/id="plate-again"/);
 get('#plate-again').onclick();assert.match(get('#control-body').innerHTML,/id="search-form"/);
 assert.equal(calls.length,0);
+if(process.env.PARKING_TEST_STAGE==='control')process.exit(0);
 assert.match(html,/id="plate-search"/);assert.match(locale,/searchPlate:'Search by plate'/);assert.match(locale,/searchPlate:'Buscar por matrícula'/);
 assert.ok(bundle.includes(control.trimEnd())&&bundle.includes(locale.trimEnd()));
 console.log('OK: F04/F05 fallback, result actions, PRE/PRO, ES/EN and no backend call');

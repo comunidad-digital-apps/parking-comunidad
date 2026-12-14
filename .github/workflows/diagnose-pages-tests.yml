@@ -47,8 +47,12 @@ jobs:
         run: node tools/preprod-tests/compliance-flow.mjs
       - name: "control-followup-photo-picker.test.mjs"
         run: node tools/preprod-tests/control-followup-photo-picker.test.mjs
-      - name: "control-scanner-navigation.mjs"
-        run: node tools/preprod-tests/control-scanner-navigation.mjs
+      - name: "F04 target URLs / scanner"
+        run: PARKING_TEST_STAGE=scanner node tools/preprod-tests/control-scanner-navigation.mjs
+      - name: "F04 control navigation and F05 result"
+        run: PARKING_TEST_STAGE=control node tools/preprod-tests/control-scanner-navigation.mjs
+      - name: "F04/F05 bundle contracts"
+        run: PARKING_TEST_STAGE=bundle node tools/preprod-tests/control-scanner-navigation.mjs
       - name: "controlled-mail-gate.test.mjs"
         run: node tools/preprod-tests/controlled-mail-gate.test.mjs
       - name: "current-weekly-download-behavior.mjs"
