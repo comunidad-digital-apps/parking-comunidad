@@ -19,7 +19,7 @@ for(const prefix of ['/parking-comunidad/','/parking-comunidad/preproduccion/'])
 }
 const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,mock());return nodes.get(id)};
 const writes=[],calls=[];
-const ctx=vm.createContext({location:new URL('https://floresderiviera.github.io/parking-comunidad/preproduccion/#control-plate-search'),history:{replaceState(...x){writes.push(x)}},document:{querySelectorAll:()=>[]},WEB_APP_URL:'https://floresderiviera.github.io/parking-comunidad/preproduccion/',EXTERNAL_SCANNER_URL:'https://floresderiviera.github.io/parking-comunidad/preproduccion/scanner/',currentLanguage:()=> 'es',t:x=>x,esc:x=>String(x??''),state:{},$:get,call:(...x)=>{calls.push(x)}});
+const ctx=vm.createContext({location:new URL('https://floresderiviera.github.io/parking-comunidad/preproduccion/#control-plate-search'),history:{replaceState(...x){writes.push(x)}},document:{querySelectorAll:()=>[]},WEB_APP_URL:'https://floresderiviera.github.io/parking-comunidad/preproduccion/',EXTERNAL_SCANNER_URL:'https://floresderiviera.github.io/parking-comunidad/preproduccion/scanner/',currentLanguage:()=> 'es',t:x=>x,esc:x=>String(x??''),state:{},$:get,incidents:()=>{},call:(...x)=>{calls.push(x)}});
 vm.runInContext(control,ctx);
 await vm.runInContext('control()',ctx);assert.match(get('#control-body').innerHTML,/id="search-form"/);assert.equal(writes.length,1);assert.equal(calls.length,0);
 vm.runInContext('resultCard({status:"AUTORIZADO",vehicle:{},housing:{},owner:{},openIncidents:[]})',ctx);
