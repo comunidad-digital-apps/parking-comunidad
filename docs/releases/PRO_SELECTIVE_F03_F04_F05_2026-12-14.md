@@ -1,3 +1,7 @@
+> **CIERRE DE RELEASE — 14/12/2026:** PR [#161](https://github.com/floresderiviera/parking-comunidad/pull/161) **FUSIONADO** a `main` (merge `85238ad25fa3b68a341988681a63d0e0dd711eb0`). Deploy [#49301683293](https://github.com/floresderiviera/parking-comunidad/actions/runs/49301683293): SUCCESS. Smoke [#49301905145](https://github.com/floresderiviera/parking-comunidad/actions/runs/49301905145): SUCCESS. El operador confirmó F03/F04/F05 funcionalmente en PRO. La sección inferior «Estado: propuesta en PR DRAFT» corresponde **al plan anterior a la fusión**, conservado para trazabilidad. Documentación consolidada: [PRO](../production/README.md). La regresión PRE autenticada del último Smoke quedó omitida y no debe presentarse como verde.
+
+---
+
 # Promoción selectiva F03/F04/F05 a PRO — 14/12/2026
 **Estado:** propuesta en PR DRAFT, sin publicar ni fusionar.
 

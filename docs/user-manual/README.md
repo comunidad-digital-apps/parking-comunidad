@@ -1,6 +1,6 @@
 # Manual de usuario de Parking Comunidad / User guide
 
-**Estado de documentación (14/12/2026):** manual web ES/EN existente y reutilizado en PRE y PRO. La sección 13 ES/EN ya describe la experiencia de fotografías en seguimientos publicada el 14/12/2026; la revisión de correspondencia visual y funcional del resto de la interfaz sigue pendiente de una comprobación sistemática; las imágenes SVG son ilustraciones, no capturas. Consultar [estado operativo](../PROJECT_STATUS_2026-12-14.md).
+**Estado de documentación (14/12/2026, tras PR #161):** visor web ES/EN publicado, con mejoras F03/F04/F05 documentadas y confirmadas en PRO. La sección 13 ES/EN ya describe la experiencia de fotografías en seguimientos publicada el 14/12/2026; la revisión de correspondencia visual y funcional del resto de la interfaz sigue pendiente de una comprobación sistemática; las imágenes SVG son ilustraciones, no capturas. Consultar [estado operativo](../PROJECT_STATUS_2026-12-14.md).
 
 Los usuarios de la comunidad disponen de **un único manual compartido**, con contenido en español e inglés. El botón de ayuda de la aplicación abre el visor publicado en GitHub Pages.
 
@@ -21,7 +21,7 @@ El texto público evita referencias a implementación, nombres de despliegues, i
 - [English guide](Community_Parking_User_Manual_EN.md)
 - [Visor web](manual.html)
 
-La publicación de GitHub Pages toma las dos fuentes Markdown de `supabase-poc` y las instala en una ruta común de la raíz, accesible desde ambos entornos. Editar GitHub no actualiza la web hasta completar el despliegue.
+La publicación GitHub Pages actual (workflow de `main`) toma el **manual raíz de `main`** y publica una copia PRE bajo `/preproduccion/docs/user-manual/` desde `supabase-poc`. El botón de ayuda de ambos entornos apunta al visor **raíz**. El contenido debe mantenerse alineado en los dos frontends antes de cada release. Editar GitHub no actualiza el sitio hasta completar el despliegue. Ver [arquitectura de PRO](../production/ARQUITECTURA_Y_DATOS.md).
 
 ## Archivo documental
 

@@ -1,3 +1,7 @@
+> **ESTADO HISTÓRICO — 14/12/2026:** este archivo describe fases de migración y puede contener prohibiciones/pasos que ya no representan el estado frontend actual. **No repetir cutover, importación o cambios de Supabase a partir de él.** PRO actual: [docs/production/README.md](docs/production/README.md). PRE y PRO usan un mismo Supabase remoto; su estado se comprueba por separado en modo lectura.
+
+---
+
 # Estado de migración a Supabase
 
 > **Estado operativo vigente (14/12/2026):** consultar [docs/PROJECT_STATUS_2026-12-14.md](docs/PROJECT_STATUS_2026-12-14.md). El contenido de este archivo es un **histórico de la fase de octubre**, no una indicación de repetir el cutover ni de aplicar migraciones.
