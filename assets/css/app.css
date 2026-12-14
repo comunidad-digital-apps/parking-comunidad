@@ -2081,3 +2081,56 @@ button.vehicle-alert-chip:hover{filter:brightness(.97)}
     display:none!important;
   }
 }
+
+
+/* CONTROL F04/F05: acceso permanente a la siguiente consulta sobre el dock movil. */
+.control-result-quick-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.55rem;
+  margin-top:.75rem;
+}
+.control-result-quick-actions>.btn,
+.control-result-quick-actions>button{
+  width:100%;
+  min-width:0;
+  min-height:48px;
+  text-align:center;
+}
+@media(max-width:720px){
+  body:has(#mobile-nav[data-role="CONTROL"]) #control-body .control-result-quick-actions{
+    position:fixed;
+    z-index:71;
+    left:max(34px,env(safe-area-inset-left));
+    right:max(34px,env(safe-area-inset-right));
+    bottom:calc(96px + env(safe-area-inset-bottom));
+    margin:0;
+    padding:7px;
+    background:rgba(255,255,255,.97);
+    border:1px solid rgba(13,48,47,.12);
+    border-radius:18px;
+    box-shadow:0 12px 30px rgba(8,31,30,.18);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+  }
+  body:has(#mobile-nav[data-role="CONTROL"]) #control-body .control-result-quick-actions>*{
+    min-height:48px;
+    padding:.45rem .35rem;
+    font-size:.86rem;
+    line-height:1.2;
+    white-space:normal;
+    overflow-wrap:break-word;
+  }
+  body:has(#mobile-nav[data-role="CONTROL"]) #control-body:has(.control-result-quick-actions){
+    padding-bottom:115px;
+  }
+}
+@media(max-width:720px) and (max-height:520px){
+  body:has(#mobile-nav[data-role="CONTROL"]) #control-body .control-result-quick-actions{
+    position:static;
+    margin-top:.75rem;
+  }
+  body:has(#mobile-nav[data-role="CONTROL"]) #control-body:has(.control-result-quick-actions){
+    padding-bottom:0;
+  }
+}

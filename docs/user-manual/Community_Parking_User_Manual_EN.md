@@ -41,7 +41,7 @@ Under **Mis viviendas (My properties)**, each property card shows **Slot 1** and
 
 - **Estado general (Overview):** your vehicles, slots and relevant access information.
 - **Pendientes (Pending):** open requests and incidents requiring attention.
-- **Acciones rápidas (Quick actions):** for example, temporary registration plates and vehicle replacement.
+- **Acciones rápidas (Quick actions):** temporary vehicles, vehicle replacement, or reporting an extended stay caused by a trip or vehicle breakdown. Choose an active vehicle; an existing open stay request cannot be duplicated.
 - **Requiere tu atención (Needs your attention):** actions linked to your vehicles that may need follow-up.
 
 Open a card or select its button to view further details. If property details appear incorrect, contact Administration before modifying vehicle records.
@@ -157,7 +157,7 @@ To use a Suspended or Deactivated vehicle again, submit **Solicitar activación 
 
 If a vehicle needs to remain parked for an extended period:
 
-1. In **Mis vehículos**, choose **Acciones → Avisar permanencia (Extended stay)**.
+1. From **Inicio → Acciones rápidas → Avisar permanencia (Report extended stay)**, choose an active vehicle. Vehicles with an open stay request are disabled in this selection. You can also use **Mis vehículos → Acciones → Avisar permanencia**.
 2. Enter the **start date** and **expected end date**.
 3. Choose a reason, such as a prolonged trip or an immobilised vehicle.
 4. If you choose **Otro (Other)**, provide a description.
@@ -210,6 +210,10 @@ The **Control** role allows authorised staff to check vehicles and record incide
 ![Illustration of the Control screen](media/control-es.svg)
 *The displayed result is an example, not a real access decision.*
 
+If the camera cannot read the QR, select **Search by plate** above the camera preview in the scanner. This search is not recorded as a real QR scan.
+
+After viewing a result on mobile, **Scan QR code** and **Search by plate** remain accessible in a compact bar just above the **Control / Incidents** bottom menu. **Register a new incident** remains within the result.
+
 The QR reader may also offer the option to **read a code from a photograph** or enter a code manually.
 
 Results may indicate an Unassigned car, revoked QR, unregistered plate or a regular plate that is not valid during a temporary period. **Do not authorise a vehicle merely because it appears in the registry.**
@@ -227,11 +231,8 @@ Results may indicate an Unassigned car, revoked QR, unregistered plate or a regu
 1. Open **INCIDENCIAS ABIERTAS (Open incidents)**.
 2. Find the incident linked to the observed situation.
 3. Choose **Registrar seguimiento (Add follow-up)** when available.
-4. Check the **observed registration plate**. The **observation is optional**.
-5. Attach **1 to 5 photos per follow-up** using **Sacar foto (Take photo)** for the camera or **Elegir de galería (Choose from gallery)**. You can take several photos in a row and add photos from the gallery.
-6. Review the **photo thumbnails** and use **Quitar (Remove)** beneath a photo to remove it before submitting.
-7. Wait until uploading finishes and review the operation summary. Photos may be uploaded first, but **selecting or uploading them does not create a follow-up**.
-8. Select **REGISTRAR SEGUIMIENTO (Record follow-up)** and confirm to save. **Cancelar (Cancel)** does not record a follow-up; photos from earlier follow-ups remain preserved.
+4. Enter the observed plate, observation and required photographs.
+5. Check the summary before confirming.
 
 Several records may relate to one incident. **Do not create a duplicate new incident when an existing open case only needs a follow-up.** Preserve original evidence.
 
