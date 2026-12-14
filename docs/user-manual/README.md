@@ -1,6 +1,6 @@
 # Manual de usuario de Parking Comunidad / User guide
 
-**Estado de documentación (14/12/2026):** manual web ES/EN existente y reutilizado en PRE y PRO. La revisión de correspondencia visual y funcional con la interfaz publicada sigue pendiente de una comprobación sistemática; las imágenes SVG son ilustraciones, no capturas. Consultar [estado operativo](../PROJECT_STATUS_2026-12-14.md).
+**Estado de documentación (14/12/2026):** manual web ES/EN existente y reutilizado en PRE y PRO. La sección 13 ES/EN ya describe la experiencia de fotografías en seguimientos publicada el 14/12/2026; la revisión de correspondencia visual y funcional del resto de la interfaz sigue pendiente de una comprobación sistemática; las imágenes SVG son ilustraciones, no capturas. Consultar [estado operativo](../PROJECT_STATUS_2026-12-14.md).
 
 Los usuarios de la comunidad disponen de **un único manual compartido**, con contenido en español e inglés. El botón de ayuda de la aplicación abre el visor publicado en GitHub Pages.
 

@@ -227,8 +227,11 @@ Results may indicate an Unassigned car, revoked QR, unregistered plate or a regu
 1. Open **INCIDENCIAS ABIERTAS (Open incidents)**.
 2. Find the incident linked to the observed situation.
 3. Choose **Registrar seguimiento (Add follow-up)** when available.
-4. Enter the observed plate, observation and required photographs.
-5. Check the summary before confirming.
+4. Check the **observed registration plate**. The **observation is optional**.
+5. Attach **1 to 5 photos per follow-up** using **Sacar foto (Take photo)** for the camera or **Elegir de galería (Choose from gallery)**. You can take several photos in a row and add photos from the gallery.
+6. Review the **photo thumbnails** and use **Quitar (Remove)** beneath a photo to remove it before submitting.
+7. Wait until uploading finishes and review the operation summary. Photos may be uploaded first, but **selecting or uploading them does not create a follow-up**.
+8. Select **REGISTRAR SEGUIMIENTO (Record follow-up)** and confirm to save. **Cancelar (Cancel)** does not record a follow-up; photos from earlier follow-ups remain preserved.
 
 Several records may relate to one incident. **Do not create a duplicate new incident when an existing open case only needs a follow-up.** Preserve original evidence.
 
