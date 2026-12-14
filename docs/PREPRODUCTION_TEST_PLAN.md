@@ -314,3 +314,13 @@ No incluir en esta aceptación activación de correos, weekly, `recovery/held`, 
 7. Validar traducciones ES/EN, responsive, prueba `tools/preprod-tests/owner-home-redesign.mjs`, `npm run test:local-gate` y bundle reproducible.
 
 Este PR **no** cambia Supabase, correos, secretos, Cron, informes, ni `main`; el despliegue debe ser en PRE y luego revisión separada para PRO.
+
+## 19. T05 — Rendimiento y no regresión en PRE (nuevo 14/12/2026)
+
+**Plan completo:** [T05 — Rendimiento y simplificación](PRE_T05_RENDIMIENTO_2026-12-14.md).
+
+1. Registrar medidas base PRE y PRO (rol, caché fría/caliente, escenarios equivalentes), solo lectura y concurrencia moderada; NO ejecutar cargas agresivas contra el Supabase compartido.
+2. Verificar que la optimización no reduzca datos, periodos visibles, fotografías bajo demanda, permisos RLS, agrupación histórica, PDFs, reglas de puntaje o flujos actuales de CONTROL/PROPIETARIO.
+3. Antes de cada PR comprobar la paridad de archivos fuente con `main`; no copiar un bundle completo entre ramas.
+4. Cada optimización: pruebas automatizadas, medición antes/después, CI, merge manual a `supabase-poc`, Deploy/Smoke PRE y aprobación del operador.
+5. Promoción a PRO exclusivamente mediante PR selectivo separado, sin SQL/Edge/Resend/Cron/Storage ni migraciones por defecto.
