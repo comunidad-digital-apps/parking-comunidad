@@ -51,3 +51,13 @@ Estos archivos fuente tienen blobs Git idénticos al comparar `main@3a11cd27` y 
 - **F07.1** (respuestas del propietario) también comienza en PRE y deberá aprovechar las mejoras de carga sin redefinir historial ni el ámbito de permisos.
 - **T01** es revisar el backup **Google Drive** existente; no instalar el candidato iCloud del PR #41. El estado PRO reportó «BACKUP OK», último 14/12/2026 03:33 y «Automático: NO INSTALADO»: inspección de estado y restauración en entorno aislado, no ejecutar copia manual como prueba de lectura.
 - La documentación detallada y backlog aprobados ya están incorporados en `main` mediante el PR #163; este documento es el **contrato de ejecución en PRE**, no un nuevo motor ni una nueva funcionalidad.
+
+## T05.1 — Primer cambio propuesto en PRE (PR DRAFT)
+
+**Hipótesis:** en `ownerBundle()` se repite una consulta de `vehicles` por los mismos `dwelling_id`: la lectura `select('*')` para renderizar y una lectura `select('id')` solo para cargar periodos. Se sustituye por **una sola lectura de vehículos** y se reutilizan sus IDs, sin variar los filtros RLS, la lista de viviendas, solicitudes, incidencias, QR o periodos. La consulta de solicitudes continúa iniciándose en paralelo con la de vehículos. Si no existen vehículos, no se emite la consulta `temporary_periods IN []`.
+
+**Resultado garantizado por diseño:** un viaje de red de vehículos menos por ejecución de `ownerBundle`. **No hay medición real de latencia de PRE todavía.** No deducir una reducción de 4,2 s ni de P95 global: `listIncidents()` sigue cargando datos completos y puede dominar la duración.
+
+**Regresión automatizada aislada:** `tools/preprod-tests/owner-bundle-vehicle-read-performance.test.mjs`: dos viviendas, temporales de ambos coches, aislamiento de propietario, solicitudes, vínculo histórico vía vivienda y vehículo, caso cero coches, caso cero viviendas y concurrencia de lectura de solicitudes. Integrada en `npm test` y la batería PRE de Pages.
+
+**Próximo gate:** CI en verde, fusionar por responsable a PRE, Deploy/Smoke, comprobar Inicio en navegador real y comparar tiempos/frío-caliente contra base de PRO sin escrituras. No ejecutar SQL, Edge, Cron, Auth, mails ni datos de prueba. Promoción selectiva a `main` solo tras aprobación posterior.
