@@ -26,7 +26,7 @@ assert.match(stay,/r.Tipo==='PERMANENCIA_PROLONGADA'&&r.Estado==='Abierta'/);
 assert.ok(bundle.includes(owner.trimEnd()),'derived frontend bundle contains updated owner source');
 assert.ok(bundle.includes(i18n.trimEnd()),'derived frontend bundle contains updated i18n');
 assert.match(i18n,/'Avisar permanencia':'Report extended stay'/);
-assert.match(i18n,/'¿Viaje o avería\? Indicá las fechas previstas y solicitá autorización a Administración\.':'Travelling or vehicle broken down\?/);
+assert.match(i18n,/'¿Viaje o avería\? Indicá las fechas previstas y solicitá autorización a Administración\.':\s*'Travelling or vehicle broken down\?/);
 assert.match(es,/Inicio → Acciones rápidas → Avisar permanencia/);
 assert.match(en,/Inicio → Acciones rápidas → Avisar permanencia/);
 
