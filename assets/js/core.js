@@ -318,26 +318,36 @@ function enhanceMobileFilterBars(root=document){
   const scope=root&&root.querySelectorAll?root:document;
   [...scope.querySelectorAll('.filterbar')].forEach((bar,index)=>{
     if(bar.dataset.mobileFilterReady==='1')return;
+    // Reuse the screen's existing mobile toggle; never create a second filter control.
+    const manualId=bar.classList.contains('admin-incident-filters')?'incident-filter-toggle'
+      :bar.classList.contains('admin-request-filters')?'request-filter-toggle'
+      :bar.id==='filterbar'?['housing','users','vehicles'].map(k=>k+'-filter-toggle').find(id=>document.getElementById(id))
+      :null;
+    const manualButton=manualId?document.getElementById(manualId):null;
     bar.dataset.mobileFilterReady='1';
-    const key=mobileFilterStorageKey(bar,index),row=document.createElement('div');
-    row.className='mobile-filter-toggle-row';
-    row.innerHTML='<button type="button" class="secondary mobile-filter-toggle" aria-expanded="false"><span class="mobile-filter-toggle-label">Filtros</span><span class="mobile-filter-active-badge hide"></span><span class="mobile-filter-chevron" aria-hidden="true">⌄</span></button><span class="mobile-filter-result" aria-live="polite"></span>';
-    bar.parentNode.insertBefore(row,bar);
-    const btn=row.querySelector('.mobile-filter-toggle'),badge=row.querySelector('.mobile-filter-active-badge'),result=row.querySelector('.mobile-filter-result'),chevron=row.querySelector('.mobile-filter-chevron'),count=bar.querySelector('.count');
+    const key=mobileFilterStorageKey(bar,index);
+    let row=manualButton?.closest('.mobile-filter-toggle-wrap');
+    if(!row){
+      row=document.createElement('div');
+      row.className='mobile-filter-toggle-row';
+      row.innerHTML='<button type="button" class="secondary mobile-filter-toggle" aria-expanded="false"><span class="mobile-filter-toggle-label">Filtros</span><span class="mobile-filter-active-badge hide"></span><span class="mobile-filter-chevron" aria-hidden="true">⌄</span></button><span class="mobile-filter-result" aria-live="polite"></span>';
+      bar.parentNode.insertBefore(row,bar);
+    }
+    const btn=manualButton||row.querySelector('.mobile-filter-toggle'),badge=row.querySelector('.mobile-filter-active-badge'),result=row.querySelector('.mobile-filter-result'),chevron=row.querySelector('.mobile-filter-chevron'),count=bar.querySelector('.count');
     const saved=viewUiState(state.view).mobileFilterPanels||{},initialOpen=saved[key]===true;
     const sync=()=>{
       const active=mobileFilterActiveCount(bar);
-      badge.textContent=active?`${active} activo${active===1?'':'s'}`:'';
-      badge.classList.toggle('hide',!active);
-      result.textContent=count?count.textContent:'';
+      if(badge){badge.textContent=active?`${active} activo${active===1?'':'s'}`:'';badge.classList.toggle('hide',!active)}
+      if(result)result.textContent=count?count.textContent:'';
     };
     const setOpen=(open,persist=true)=>{
       bar.classList.toggle('mobile-filter-collapsed',!open);
       row.classList.toggle('is-open',open);
       btn.classList.toggle('open',open);
       btn.setAttribute('aria-expanded',String(open));
-      btn.querySelector('.mobile-filter-toggle-label').textContent=open?'Ocultar filtros':'Filtros';
-      chevron.textContent=open?'⌃':'⌄';
+      const label=btn.querySelector('.mobile-filter-toggle-label');
+      if(label)label.textContent=open?'Ocultar filtros':'Filtros';else btn.textContent=open?'Ocultar filtros':'Filtros';
+      if(chevron)chevron.textContent=open?'⌃':'⌄';
       if(persist){const current=viewUiState(state.view).mobileFilterPanels||{};saveViewUiState(state.view,{mobileFilterPanels:Object.assign({},current,{[key]:open})})}
       sync();
     };
