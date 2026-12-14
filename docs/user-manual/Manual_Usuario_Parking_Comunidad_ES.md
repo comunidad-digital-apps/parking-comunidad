@@ -41,7 +41,7 @@ En **Mis viviendas**, cada tarjeta permite revisar las plazas **Slot 1** y **Slo
 
 - **Estado general:** información resumida de vehículos, plazas y accesos disponibles.
 - **Pendientes:** solicitudes e incidencias que necesitan seguimiento.
-- **Acciones rápidas:** por ejemplo, utilizar temporalmente otro vehículo o reemplazar uno habitual.
+- **Acciones rápidas:** asignar un vehículo temporal, reemplazar el habitual o avisar de una permanencia prolongada por viaje, avería o inmovilización. Para esta última, elige primero el vehículo activo; una solicitud de permanencia ya abierta no puede duplicarse.
 - **Requiere tu atención:** avisos para completar una gestión relacionada con tu vehículo.
 
 Pulsa una tarjeta o su botón para acceder al detalle. Si un dato no coincide con tu vivienda, comunícalo a Administración antes de modificar otros vehículos.
@@ -157,7 +157,7 @@ Si necesitas utilizar después un coche suspendido o dado de baja, solicita su *
 
 Si un vehículo va a permanecer estacionado durante un período prolongado:
 
-1. Desde **Mis vehículos**, selecciona **Acciones → Avisar permanencia**.
+1. Desde **Inicio → Acciones rápidas → Avisar permanencia**, selecciona el vehículo activo. Si ya hay una solicitud de permanencia abierta para ese vehículo, aparecerá deshabilitado. También puedes entrar desde **Mis vehículos → Acciones → Avisar permanencia**.
 2. Indica **fecha de inicio** y **fecha de fin prevista**.
 3. Selecciona el motivo (por ejemplo, viaje prolongado o vehículo inmovilizado).
 4. Si eliges **Otro**, añade una explicación.
