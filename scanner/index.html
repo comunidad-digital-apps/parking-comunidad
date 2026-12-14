@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Escanear QR</title>
-  <link rel="stylesheet" href="scanner.css?v=control-f04-f05-v1">
+  <link rel="stylesheet" href="scanner.css?v=control-actions-top-v2">
 </head>
 <body>
 <main>
@@ -15,8 +15,9 @@
   <section class="hero"><h1 id="scanner-title">Escanear QR</h1></section>
   <section class="card">
     <div id="status" class="message">Iniciando cámara…</div>
+    <div class="scanner-plate-entry"><button id="plate-search" class="secondary" type="button">⌕ BUSCAR MATRÍCULA</button></div>
     <div id="reader"></div>
-    <div class="actions"><button id="torch" class="secondary" type="button" aria-pressed="false" hidden>🔦 ENCENDER LINTERNA</button><button id="fallback" type="button">▣ ABRIR CÁMARA</button><button id="plate-search" class="secondary" type="button">⌕ BUSCAR MATRÍCULA</button><button id="back" class="secondary" type="button">← VOLVER</button></div>
+    <div class="actions"><button id="torch" class="secondary" type="button" aria-pressed="false" hidden>🔦 ENCENDER LINTERNA</button><button id="fallback" type="button">▣ ABRIR CÁMARA</button><button id="back" class="secondary" type="button">← VOLVER</button></div>
     <p id="scanner-intro" class="muted" style="font-size:.85rem">Apunta al QR. Al detectarlo, volverás automáticamente con el resultado.</p>
   </section>
 </main>
