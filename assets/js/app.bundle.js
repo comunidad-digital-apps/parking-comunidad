@@ -2545,26 +2545,36 @@ function enhanceMobileFilterBars(root=document){
   const scope=root&&root.querySelectorAll?root:document;
   [...scope.querySelectorAll('.filterbar')].forEach((bar,index)=>{
     if(bar.dataset.mobileFilterReady==='1')return;
+    // Reuse the screen's existing mobile toggle; never create a second filter control.
+    const manualId=bar.classList.contains('admin-incident-filters')?'incident-filter-toggle'
+      :bar.classList.contains('admin-request-filters')?'request-filter-toggle'
+      :bar.id==='filterbar'?['housing','users','vehicles'].map(k=>k+'-filter-toggle').find(id=>document.getElementById(id))
+      :null;
+    const manualButton=manualId?document.getElementById(manualId):null;
     bar.dataset.mobileFilterReady='1';
-    const key=mobileFilterStorageKey(bar,index),row=document.createElement('div');
-    row.className='mobile-filter-toggle-row';
-    row.innerHTML='<button type="button" class="secondary mobile-filter-toggle" aria-expanded="false"><span class="mobile-filter-toggle-label">Filtros</span><span class="mobile-filter-active-badge hide"></span><span class="mobile-filter-chevron" aria-hidden="true">⌄</span></button><span class="mobile-filter-result" aria-live="polite"></span>';
-    bar.parentNode.insertBefore(row,bar);
-    const btn=row.querySelector('.mobile-filter-toggle'),badge=row.querySelector('.mobile-filter-active-badge'),result=row.querySelector('.mobile-filter-result'),chevron=row.querySelector('.mobile-filter-chevron'),count=bar.querySelector('.count');
+    const key=mobileFilterStorageKey(bar,index);
+    let row=manualButton?.closest('.mobile-filter-toggle-wrap');
+    if(!row){
+      row=document.createElement('div');
+      row.className='mobile-filter-toggle-row';
+      row.innerHTML='<button type="button" class="secondary mobile-filter-toggle" aria-expanded="false"><span class="mobile-filter-toggle-label">Filtros</span><span class="mobile-filter-active-badge hide"></span><span class="mobile-filter-chevron" aria-hidden="true">⌄</span></button><span class="mobile-filter-result" aria-live="polite"></span>';
+      bar.parentNode.insertBefore(row,bar);
+    }
+    const btn=manualButton||row.querySelector('.mobile-filter-toggle'),badge=row.querySelector('.mobile-filter-active-badge'),result=row.querySelector('.mobile-filter-result'),chevron=row.querySelector('.mobile-filter-chevron'),count=bar.querySelector('.count');
     const saved=viewUiState(state.view).mobileFilterPanels||{},initialOpen=saved[key]===true;
     const sync=()=>{
       const active=mobileFilterActiveCount(bar);
-      badge.textContent=active?`${active} activo${active===1?'':'s'}`:'';
-      badge.classList.toggle('hide',!active);
-      result.textContent=count?count.textContent:'';
+      if(badge){badge.textContent=active?`${active} activo${active===1?'':'s'}`:'';badge.classList.toggle('hide',!active)}
+      if(result)result.textContent=count?count.textContent:'';
     };
     const setOpen=(open,persist=true)=>{
       bar.classList.toggle('mobile-filter-collapsed',!open);
       row.classList.toggle('is-open',open);
       btn.classList.toggle('open',open);
       btn.setAttribute('aria-expanded',String(open));
-      btn.querySelector('.mobile-filter-toggle-label').textContent=open?'Ocultar filtros':'Filtros';
-      chevron.textContent=open?'⌃':'⌄';
+      const label=btn.querySelector('.mobile-filter-toggle-label');
+      if(label)label.textContent=open?'Ocultar filtros':'Filtros';else btn.textContent=open?'Ocultar filtros':'Filtros';
+      if(chevron)chevron.textContent=open?'⌃':'⌄';
       if(persist){const current=viewUiState(state.view).mobileFilterPanels||{};saveViewUiState(state.view,{mobileFilterPanels:Object.assign({},current,{[key]:open})})}
       sync();
     };
@@ -4069,7 +4079,7 @@ async function manager(kind){
       document.querySelectorAll('.qr').forEach(b=>b.onclick=()=>showQr(rows[b.dataset.i]));
       document.querySelectorAll('.periods').forEach(b=>b.onclick=()=>temporaryPeriodsPanel(rows[b.dataset.i],()=>manager('vehicles')));
       document.querySelectorAll('.renew').forEach(b=>b.onclick=async()=>{if(!confirm('El QR anterior dejará de ser válido. ¿Continuar?'))return;try{await call('renewQr',{id:rows[b.dataset.i].ID_Vehiculo});invalidateClientParkingData();toast('QR renovado.');manager(kind)}catch(e){err(e)}});
-      bindRequestLinks();bindIncidentLinks();const all=$('#bulk-all');if(all)all.onchange=()=>document.querySelectorAll('.bulk-vehicle').forEach(x=>x.checked=all.checked);$('#bulk-print-qr')&&($('#bulk-print-qr').onclick=()=>printSelectedVehicleQrs(rows));$('#bulk-suspend')&&($('#bulk-suspend').onclick=()=>runBulkVehicleAction('SUSPENDER'));$('#bulk-revoke')&&($('#bulk-revoke').onclick=()=>runBulkVehicleAction('REVOCAR_QR'));$('#bulk-low')&&($('#bulk-low').onclick=()=>runBulkVehicleAction('BAJA'));
+      bindRequestLinks();bindIncidentLinks();const all=$('#bulk-all');if(all)all.onchange=()=>{document.querySelectorAll('.bulk-vehicle').forEach(x=>{x.checked=all.checked&&!x.closest('tr')?.classList.contains('hide')});all.indeterminate=false};;$('#bulk-print-qr')&&($('#bulk-print-qr').onclick=()=>printSelectedVehicleQrs(rows));$('#bulk-suspend')&&($('#bulk-suspend').onclick=()=>runBulkVehicleAction('SUSPENDER'));$('#bulk-revoke')&&($('#bulk-revoke').onclick=()=>runBulkVehicleAction('REVOCAR_QR'));$('#bulk-low')&&($('#bulk-low').onclick=()=>runBulkVehicleAction('BAJA'));
     }
     if(kind==='users'){
       document.querySelectorAll('.user-sort-th').forEach(th=>{
@@ -4087,19 +4097,6 @@ async function manager(kind){
       });
     }
     bindTableFilters(kind,rows);
-
-    {
-      const filterToggle=$(`#${kind}-filter-toggle`);
-      const filterBar=$('#filterbar');
-
-      if(filterToggle&&filterBar){
-        filterBar.classList.add('mobile-filter-collapsed');
-        filterToggle.onclick=()=>{
-          const collapsed=filterBar.classList.toggle('mobile-filter-collapsed');
-          filterToggle.textContent=collapsed?'Filtros':'Ocultar filtros';
-        };
-      }
-    }
 
     if(kind==='vehicles'){
       const bulkToggle=$('#bulk-vehicle-toggle');
@@ -4129,7 +4126,7 @@ async function housingVehicles(h){
     document.querySelectorAll('.hv-periods').forEach(b=>b.onclick=()=>temporaryPeriodsPanel(rows[b.dataset.i],()=>housingVehicles(h)));
     document.querySelectorAll('.hv-qr').forEach(b=>b.onclick=()=>showQr(rows[b.dataset.i],()=>housingVehicles(h)));
     document.querySelectorAll('.hv-renew').forEach(b=>b.onclick=async()=>{if(!confirm('El QR anterior dejará de ser válido. ¿Continuar?'))return;try{await call('renewQr',{id:rows[b.dataset.i].ID_Vehiculo});invalidateClientParkingData();toast('QR renovado.');housingVehicles(h)}catch(e){err(e)}});
-    bindRequestLinks();bindIncidentLinks();const all=$('#bulk-all');if(all)all.onchange=()=>document.querySelectorAll('.bulk-vehicle').forEach(x=>x.checked=all.checked);$('#bulk-suspend')&&($('#bulk-suspend').onclick=()=>runBulkVehicleAction('SUSPENDER'));$('#bulk-revoke')&&($('#bulk-revoke').onclick=()=>runBulkVehicleAction('REVOCAR_QR'));$('#bulk-low')&&($('#bulk-low').onclick=()=>runBulkVehicleAction('BAJA'));
+    bindRequestLinks();bindIncidentLinks();const all=$('#bulk-all');if(all)all.onchange=()=>{document.querySelectorAll('.bulk-vehicle').forEach(x=>{x.checked=all.checked&&!x.closest('tr')?.classList.contains('hide')});all.indeterminate=false};;$('#bulk-suspend')&&($('#bulk-suspend').onclick=()=>runBulkVehicleAction('SUSPENDER'));$('#bulk-revoke')&&($('#bulk-revoke').onclick=()=>runBulkVehicleAction('REVOCAR_QR'));$('#bulk-low')&&($('#bulk-low').onclick=()=>runBulkVehicleAction('BAJA'));
   }catch(e){err(e)}
 }
 function passwordEditor(user){
@@ -4213,7 +4210,7 @@ async function showQr(v,backFn=null){if(v.Tipo==='Moto'){toast('Las motos se con
 };try{const size=qrSize();const url=await qrPngDataUrl(v.QR_Token);$('#qr').innerHTML=`<img src="${url}" alt="QR" style="width:${size}px;height:${size}px;max-width:100%">`}catch(e){$('#qr').innerHTML=`<div class="message bad">${esc(e.message)}</div>`}}
 
 // 1.2.11.2: persistencia de filtros al refrescar y después de acciones
-function bindTableFilters(kind,rows){const search=$('#table-search'),selects=[...document.querySelectorAll('[data-filter]')],clear=$('#clear-filters'),body=$('#data-body'),count=$('#filter-count'),block=$('#filter-block'),housingSelect=$('#filter-housing');if(!body||!search)return;const housingById=new Map(housingFilterOptions().map(h=>[h.ID_Vivienda,h])),saved=viewUiState(kind);search.value=saved.search||'';selects.forEach(s=>{s.value=(saved.filters&&saved.filters[s.dataset.filter])||''});const refreshHousingOptions=()=>{if(!housingSelect)return;const selected=housingSelect.value,selectedBlock=block?.value||'';[...housingSelect.options].forEach((o,i)=>{if(i===0)return;o.hidden=!!selectedBlock&&o.dataset.block!==selectedBlock});if(selected&&housingSelect.selectedOptions[0]?.hidden)housingSelect.value=''};const preset=state.cache.tablePreset&&state.cache.tablePreset.kind===kind?state.cache.tablePreset:null;if(preset){search.value=preset.search||'';selects.forEach(s=>s.value=(preset.filters&&preset.filters[s.dataset.filter])||'');delete state.cache.tablePreset}refreshHousingOptions();const matchesFilter=(r,s)=>{if(!s.value)return true;if(s.dataset.filter==='Rol')return String(r.Rol||'').split(',').includes(s.value);if(s.dataset.filter==='__Bloque'){const h=kind==='housing'?r:housingById.get(r.ID_Vivienda);return String(h?.Bloque||'')===s.value}if(s.dataset.filter==='__Vivienda')return String(r.ID_Vivienda||'')===s.value;if(s.dataset.filter==='__Clase')return s.value==='Moto'?r.Tipo==='Moto':r.Tipo!=='Moto';if(s.dataset.filter==='__Slot'){const has=r.Tipo!=='Moto'&&['1','2'].includes(String(r.Slot||''));return s.value==='Con slot'?has:!has}if(s.dataset.filter==='__SolicitudesPendientes'){const has=(state.cache.adminRequests||[]).some(x=>x.ID_Vehiculo===r.ID_Vehiculo&&x.Estado==='Abierta');return s.value==='Con abiertas'?has:!has}if(s.dataset.filter==='__IncidenciasPendientes'){const has=(state.cache.adminIncidents||[]).some(x=>x.ID_Vehiculo===r.ID_Vehiculo&&x.Estado!=='Cerrada');return s.value==='Con abiertas'?has:!has}if(s.dataset.filter==='__Temporal'){if(!r.PeriodoTemporalActual)return false;if(s.value==='Vigente')return true;if(s.value==='Vence en 7 días'){const today=new Date().toISOString().slice(0,10),limit=new Date(Date.now()+7*86400000).toISOString().slice(0,10);return r.PeriodoTemporalActual.Hasta>=today&&r.PeriodoTemporalActual.Hasta<=limit}}return String(r[s.dataset.filter]||'')===s.value};const persist=()=>saveViewUiState(kind,{search:search.value,filters:Object.fromEntries(selects.map(s=>[s.dataset.filter,s.value]))});const render=()=>{refreshHousingOptions();persist();const q=search.value.trim().toLowerCase(),active=selects.some(s=>s.value)||q;const filtered=rows.map((r,i)=>({r,i})).filter(({r})=>rowSearchText(kind,r).includes(q)&&selects.every(s=>matchesFilter(r,s)));state.cache.currentFilteredRows=filtered.map(x=>x.r);body.querySelectorAll('tr').forEach(tr=>tr.classList.toggle('hide',!filtered.some(x=>String(x.i)===tr.dataset.i)));count.textContent=`Mostrando ${filtered.length} de ${rows.length}`;clear.classList.toggle('hide',!active)};search.oninput=render;selects.forEach(s=>s.onchange=()=>{if(s===block)refreshHousingOptions();render()});clear.onclick=()=>{search.value='';selects.forEach(s=>s.value='');refreshHousingOptions();render()};render()}
+function bindTableFilters(kind,rows){const search=$('#table-search'),selects=[...document.querySelectorAll('[data-filter]')],clear=$('#clear-filters'),body=$('#data-body'),count=$('#filter-count'),block=$('#filter-block'),housingSelect=$('#filter-housing');if(!body||!search)return;const housingById=new Map(housingFilterOptions().map(h=>[h.ID_Vivienda,h])),saved=viewUiState(kind);search.value=saved.search||'';selects.forEach(s=>{s.value=(saved.filters&&saved.filters[s.dataset.filter])||''});const refreshHousingOptions=()=>{if(!housingSelect)return;const selected=housingSelect.value,selectedBlock=block?.value||'';[...housingSelect.options].forEach((o,i)=>{if(i===0)return;o.hidden=!!selectedBlock&&o.dataset.block!==selectedBlock});if(selected&&housingSelect.selectedOptions[0]?.hidden)housingSelect.value=''};const preset=state.cache.tablePreset&&state.cache.tablePreset.kind===kind?state.cache.tablePreset:null;if(preset){search.value=preset.search||'';selects.forEach(s=>s.value=(preset.filters&&preset.filters[s.dataset.filter])||'');delete state.cache.tablePreset}refreshHousingOptions();const matchesFilter=(r,s)=>{if(!s.value)return true;if(s.dataset.filter==='Rol')return String(r.Rol||'').split(',').includes(s.value);if(s.dataset.filter==='__Bloque'){const h=kind==='housing'?r:housingById.get(r.ID_Vivienda);return String(h?.Bloque||'')===s.value}if(s.dataset.filter==='__Vivienda')return String(r.ID_Vivienda||'')===s.value;if(s.dataset.filter==='__Clase')return s.value==='Moto'?r.Tipo==='Moto':r.Tipo!=='Moto';if(s.dataset.filter==='__Slot'){const has=r.Tipo!=='Moto'&&['1','2'].includes(String(r.Slot||''));return s.value==='Con slot'?has:!has}if(s.dataset.filter==='__SolicitudesPendientes'){const has=(state.cache.adminRequests||[]).some(x=>x.ID_Vehiculo===r.ID_Vehiculo&&x.Estado==='Abierta');return s.value==='Con abiertas'?has:!has}if(s.dataset.filter==='__IncidenciasPendientes'){const has=(state.cache.adminIncidents||[]).some(x=>x.ID_Vehiculo===r.ID_Vehiculo&&x.Estado!=='Cerrada');return s.value==='Con abiertas'?has:!has}if(s.dataset.filter==='__Temporal'){if(!r.PeriodoTemporalActual)return false;if(s.value==='Vigente')return true;if(s.value==='Vence en 7 días'){const today=new Date().toISOString().slice(0,10),limit=new Date(Date.now()+7*86400000).toISOString().slice(0,10);return r.PeriodoTemporalActual.Hasta>=today&&r.PeriodoTemporalActual.Hasta<=limit}}return String(r[s.dataset.filter]||'')===s.value};const persist=()=>saveViewUiState(kind,{search:search.value,filters:Object.fromEntries(selects.map(s=>[s.dataset.filter,s.value]))});const render=()=>{refreshHousingOptions();persist();const q=search.value.trim().toLowerCase(),active=selects.some(s=>s.value)||q;const filtered=rows.map((r,i)=>({r,i})).filter(({r})=>rowSearchText(kind,r).includes(q)&&selects.every(s=>matchesFilter(r,s)));state.cache.currentFilteredRows=filtered.map(x=>x.r);body.querySelectorAll('tr').forEach(tr=>tr.classList.toggle('hide',!filtered.some(x=>String(x.i)===tr.dataset.i)));if(kind==='vehicles'){const visibleChecks=[...body.querySelectorAll('tr:not(.hide) .bulk-vehicle')];body.querySelectorAll('tr.hide .bulk-vehicle').forEach(x=>x.checked=false);const all=$('#bulk-all');if(all){all.checked=!!visibleChecks.length&&visibleChecks.every(x=>x.checked);all.indeterminate=visibleChecks.some(x=>x.checked)&&!all.checked}}count.textContent=`Mostrando ${filtered.length} de ${rows.length}`;clear.classList.toggle('hide',!active)};search.oninput=render;selects.forEach(s=>s.onchange=()=>{if(s===block)refreshHousingOptions();render()});clear.onclick=()=>{search.value='';selects.forEach(s=>s.value='');refreshHousingOptions();render()};render()}
 function trendText(t){if(!t)return '';const d=(Number(t.current)||0)-(Number(t.previous)||0);return `${d===0?'=':d>0?'▲':'▼'} ${Math.abs(d)} vs. 30 días anteriores`}
 async function globalSearchView(initial=''){
   $('#main').innerHTML=`<section class="hero"><h1>Búsqueda global</h1><p>Busca matrículas, viviendas, propietarios, incidencias y solicitudes.</p></section><section class="card"><form id="global-search-form" class="actions"><input id="global-search-input" class="search" placeholder="Matrícula, vivienda, propietario, incidencia..." value="${esc(initial)}" minlength="2" required><button>Buscar</button></form></section><div id="global-search-results" style="margin-top:1rem"></div>`;
@@ -5211,16 +5208,6 @@ async function requests(openId=''){
     const reset=()=>{page=1;$('#request-dossier').innerHTML='';renderMode()};$('#req-search').oninput=reset;['req-state','req-type','req-period','req-from','req-to'].forEach(id=>$(`#${id}`).onchange=reset);document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;page=1;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');if(viewMode==='list')renderList()}});
     const openDefault=()=>{const stateSel=$('#req-state');if(stateSel)stateSel.value='Abierta'};
     $('#request-view-dossiers').onclick=()=>{groupByHousing=false;groupByOwner=false;viewMode='dossiers';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};$('#request-view-housing').onclick=()=>{groupByHousing=true;groupByOwner=false;viewMode='dossiers';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};$('#request-view-owner').onclick=()=>{groupByHousing=false;groupByOwner=true;viewMode='dossiers';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};$('#request-view-list').onclick=()=>{viewMode='list';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};
-    const requestFilterToggle=$('#request-filter-toggle');
-    const requestFilterBar=document.querySelector('.admin-request-filters');
-    if(requestFilterToggle&&requestFilterBar){
-      requestFilterBar.classList.add('mobile-filter-collapsed');
-      requestFilterToggle.onclick=()=>{
-        const collapsed=requestFilterBar.classList.toggle('mobile-filter-collapsed');
-        requestFilterToggle.textContent=collapsed?'Filtros':'Ocultar filtros';
-      };
-    }
-
     renderMode();if(dossierFocus)showDossier(dossierFocus);if(focusId){const target=rows.find(r=>r.ID_Solicitud===focusId);if(target)detail(target)}
   }catch(e){err(e)}
 }
@@ -6576,16 +6563,6 @@ async function incidents(openId=''){
     const reset=()=>{page=1;$('#incident-dossier').innerHTML='';render()};$('#incident-search').oninput=reset;['incident-state','incident-priority','incident-type','incident-origin','incident-period','incident-from','incident-to'].forEach(id=>$("#"+id).onchange=reset);
     $('#incident-view-dossiers').onclick=()=>{groupByHousing=false;groupByOwner=false;viewMode='dossiers';page=1;$('#incident-detail').innerHTML='';render()};$('#incident-view-housing').onclick=()=>{groupByHousing=true;groupByOwner=false;viewMode='dossiers';page=1;$('#incident-detail').innerHTML='';render()};$('#incident-view-owner').onclick=()=>{groupByHousing=false;groupByOwner=true;viewMode='dossiers';page=1;$('#incident-detail').innerHTML='';render()};$('#incident-view-list').onclick=()=>{viewMode='list';page=1;$('#incident-dossier').innerHTML='';render()};
     document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;page=1;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');render()}});
-    const incidentFilterToggle=$('#incident-filter-toggle');
-    const incidentFilterBar=document.querySelector('.admin-incident-filters');
-    if(incidentFilterToggle&&incidentFilterBar){
-      incidentFilterBar.classList.add('mobile-filter-collapsed');
-      incidentFilterToggle.onclick=()=>{
-        const collapsed=incidentFilterBar.classList.toggle('mobile-filter-collapsed');
-        incidentFilterToggle.textContent=collapsed?'Filtros':'Ocultar filtros';
-      };
-    }
-
     render();if(focusId){const target=rows.find(r=>r.ID_Incidencia===focusId);if(target){
       showDossier(dossierKey(target));detail(target);
       if(consumeIncidentPdfDeepLink(target.ID_Incidencia)){
