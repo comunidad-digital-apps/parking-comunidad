@@ -33,16 +33,27 @@
 
 ## Correos, Cron y Resend
 - La fuente versionada `parking-notifications/index.ts` de `main` contiene un circuito `MANUAL_ONLY` antiguo; el operador ha documentado funcionamiento de un circuito Resend remoto posterior. **No cambiar la ejecución remota** basándose en esa discrepancia.
-- Corte documental más reciente disponible (14/12, **no consulta en vivo**): 79 despachos `sent` con ID de proveedor; 19 cierres antiguos retenidos por decisión expresa; `6610MGS` requiere conciliación manual por HTTP 520; otra creación histórica `7396KRH` no debe enviarse retrospectivamente. Mantener todos esos bloqueos.
+- Corte histórico (14/12, **no consulta en vivo**): 79 despachos `sent`, 19 cierres antiguos retenidos, `6610MGS` HTTP 520 y `7396KRH` obsoleta. El responsable **retiró T02** del backlog activo. Eso **no autoriza reenviar ni liberar** los correos históricos bloqueados.
 - Comprobaciones permitidas: lectura de configuración publicada, versión remota, registros de ejecución y estados de colas, siempre sin liberar, reintentar o modificar destinatarios.
 - ADMIN no dispone de permiso para correos de prueba. ROOT debe requerir una decisión explícita, con destinatario y contenido revisados, si una prueba futura llegara a autorizarse.
 - Los emails no se reenvían automáticamente al cerrar un caso por comentario o regularización salvo un diseño de F06/F07 aprobado.
 
-## Backups y recuperación
-- En `main` aparecen una vista ROOT de «Backup», una Edge `parking-backup` y el puente legado; su presencia **no certifica** copias reales, frecuencia, retención ni capacidad de recuperación.
-- El PR [#41](https://github.com/floresderiviera/parking-comunidad/pull/41) ofrece un backup **local cifrado en Mac/iCloud** con `pg_dump`, exportación Auth/Storage, manifiestos, controles offline y un test sintético de PostgreSQL. Está DRAFT, es divergente y NO está instalado por este proyecto.
-- Brechas conocidas del PR: restore integral de Supabase Auth/OAuth/configuración no demostrado; sincronización remota final de iCloud no probada; dependencia de Mac encendido, Keychain y conectividad. El test de restore PostgreSQL sintético no sustituye un ensayo de desastre en entorno aislado.
-- Antes de activar: inventario de activos/tablas/buckets, cifrado con claves protegidas, prueba de restauración verificable de base/archivos, definición de RPO/RTO y monitorización de errores. No borrar backups previos.
+## T01 · Backups en Google Drive y recuperación
+**Destino acordado:** Google Drive, mediante la herramienta actual de la pestaña Sistema para ROOT y el puente de Drive. La alternativa Mac/iCloud del PR #41 no se integrará; recomendar su cierre **sin merge**. No eliminar copias ya existentes.
+
+**Captura aportada el 14/12/2026:** último backup **14/12/2026 03:33**, archivo `Parking_Backup_2026-12-14_03-33-52`, «BACKUP OK», retención **30 días** y, de forma importante, **«Automático: NO INSTALADO»**. Es una lectura de pantalla, no una comprobación independiente de integridad, cifrado, cobertura ni programación.
+
+### Pendiente obligatorio
+1. Consultar estado `systemBackupStatus` solo lectura y determinar qué programador debería ejecutar las copias y por qué informa NO INSTALADO.
+2. Verificar en Drive, con acceso autorizado, presencia de copias recientes, contenido real (base, Auth, Storage: cuáles), integridad, cifrado, tamaños, retención y alertas ante ausencia de ejecución.
+3. Definir horario y RPO/RTO y confirmar con evidencia varias ejecuciones, antes de considerar el sistema «automático».
+4. Realizar una **restauración aislada** de la cobertura real de archivos y base de datos. No ejecutar restauraciones ni pruebas destructivas en PRO.
+5. No pulsar «Ejecutar backup ahora» como si fuera diagnóstico: crea un nuevo archivo y requiere autorización explícita.
+
+**PR #41:** sigue OPEN/DRAFT hasta cierre administrativo. No instalar scripts, Keychain ni LaunchAgent de iCloud y no usar la Mac como requisito para recuperar el parking.
+
+## T05 · Rendimiento y simplificación
+Las capturas del 14/12 reflejan **160 operaciones** del navegador: media **1.998 ms**, P95 **4.947 ms**, **70** superiores a 2 segundos. Son tiempos de llamadas end-to-end, NO métricas SQL. Las causas candidatas, orden de trabajo y pruebas están en [T05 — Rendimiento](RENDIMIENTO_SIMPLIFICACION.md). No retirar funciones usadas ni modificar backend a ciegas.
 
 ## Seguimiento de cambios
 - Mantener `docs/production/README.md` como índice del estado vigente y los documentos `docs/releases/` como historia inmutable de cada promoción.

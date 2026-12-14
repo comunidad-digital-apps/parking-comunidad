@@ -1,6 +1,6 @@
 # QR Parking Comunidad — documentación de la versión PRO
 
-**Corte documental:** 14 de diciembre de 2026. **Referencia de código:** `main@85238ad25fa3b68a341988681a63d0e0dd711eb0`. **Estado de este documento:** propuesta de actualización, no publicación automática.
+**Corte documental:** 14 de diciembre de 2026. **Frontend PRO:** release #161 (commit `85238ad2`); **dossier:** PR #162 ya fusionado (commit `main@b352da93`). El backlog T01/T05 se documenta en un PR separado sin cambios de aplicación.
 
 ## Lectura en orden
 1. [Inventario funcional y perfiles](INVENTARIO_FUNCIONAL.md) — qué ofrece el frontend de PRO.
@@ -9,7 +9,8 @@
 4. [Matriz de validación y brechas](VALIDACION_Y_BRECHAS.md) — comprobado, comunicado y pendiente.
 5. [Backlog depurado](BACKLOG_PRIORIZADO.md) — iniciativas que valen la pena y las que no.
 6. [Diseño F06/F07](DISENO_F06_F07.md) — regularización, avisos, comentarios, puntuación y resoluciones.
-7. [Decisión sobre PR abiertos](DECISION_PR_ABIERTOS.md) — recomendaciones y condiciones de cierre.
+7. [Decisión sobre PR abiertos](DECISION_PR_ABIERTOS.md) — estados y cierres propuestos.
+8. [Rendimiento y simplificación](RENDIMIENTO_SIMPLIFICACION.md) — nueva línea T05: datos observados, hipótesis y fases de medición.
 
 ## Versión y evidencias
 | Elemento | Evidencia verificable | Alcance |

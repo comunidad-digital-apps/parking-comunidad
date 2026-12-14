@@ -1,52 +1,62 @@
-# Backlog depurado — qué merece inversión y qué no
+# Backlog acordado y depurado — Parking Comunidad
 
-**Corte:** 14/12/2026 · Basado en `main@85238ad2`, PR abiertos y feedback funcional. Este backlog reemplaza la valoración previa de F01–F07 pero **no borra su historial**.
+**Actualizado al 14/12/2026, posterior al PR #162.** Fuente de código frontend: `main@b352da93f241afe968285611afa4deb41268d714`. Las decisiones proceden de la revisión del responsable; F06/F07 siguen como diseño, **no están activadas**. Los tests de performance y el inventario real de Supabase todavía están pendientes.
 
-## Cerrado y no reabrir
-| ID | Entrega confirmada | Evidencia |
+## Cerradas y no reabrir sin regresión
+| ID | Entrega | Estado |
 |---|---|---|
-| F01 | Selección «todos» respeta los filtros de listados | PR #156, PRO y operador |
-| F02 | Filtros móviles funcionan | PR #156, PRO y operador |
-| F03 | Inicio → Avisar permanencia/avería/viaje | PR #160/#161, PRO y operador |
-| F04 | Buscar matrícula desde escáner QR | PR #157/#158/#159/#161, PRO y operador |
-| F05 | Dos acciones CONTROL sobre menú inferior | PR #159/#161, PRO y operador |
+| F01 | Selección de elementos filtrados | Validada en PRO (#156) |
+| F02 | Filtros en móvil | Validada en PRO (#156) |
+| F03 | Inicio → Avisar permanencia/viaje/avería | Validada en PRO (#160/#161) |
+| F04 | Buscar matrícula desde escáner QR | Validada en PRO (#157–#161) |
+| F05 | Dos botones CONTROL sobre dock móvil | Validada en PRO (#159/#161) |
+| D01 | Dossier de producción y backlog | PR #162 fusionado |
 
-No reconstruir QR, intercambios, registro de vehículos, sistema de PDF, bandejas, automatismos de email o manual web ya existentes.
-
-## Prioridad de producto recomendada
-| Orden | Iniciativa | Valor | Complejidad / riesgo | Decisión |
+## Nuevas prioridades aceptadas o en revisión
+| Orden | ID | Iniciativa | Alcance concreto | Decisión |
 |---|---|---|---|---|
-| P0 | Respuesta del propietario **dentro de la incidencia** | Alto: canal trazable y menos gestión informal | Media; nueva entidad/RLS, visibilidad y privacidad | **Sí, diseñar y desarrollar en PR separado** |
-| P0 | Backup restaurable + auditoría de privilegios | Muy alto: reduce riesgo de pérdida y exposición | Alta; infraestructura, claves y ensayos | **Sí, antes de automatizaciones con impacto** |
-| P1 | F06: propuesta de regularización basada en hechos | Alto: libera trabajo ADMIN y reconoce correcciones rápidas | Alta; evidencia fiable, tiempo y puntuación | **Sí, pero solo propuesta revisable, sin autocierre** |
-| P1 | F07: recordatorios limitados y escalado | Medio-alto: reduce incidencias abandonadas | Media-alta; destinatarios, deduplicación, email | **Sí, después de comentarios y con feature flag OFF** |
-| P1 | Resolución conjunta asistida por expediente | Alto para administración con casos repetidos | Alta; decisiones heterogéneas, PDF, snapshots y efectos QR | **Sí, segunda fase; previsualizar cada incidencia** |
-| P1 | Conciliar `6610MGS` / salvaguardas de colas | Alto riesgo operativo, alcance pequeño | Baja si es solo consulta | **Sí, revisión puntual sin reenvíos** |
-| P2 | Auditoría de SQL remoto y depuración PR #148 | Evita aplicar un parche innecesario | Baja/Media | **Sí, read-only** |
-| P2 | Manuales visuales, estado documental y referencias | Facilita soporte y reduce dudas | Baja | **Sí, mantenimiento** |
-| P2 | Inventario de Storage huérfano | Higiene y coste | Media; riesgo de borrar pruebas | **Solo diagnóstico, sin limpieza automática** |
-| P3 | Vivienda «No identificada» en PDF nuevo | Mejor presentación | Baja, pero histórico delicado | **Opcional** |
-| P3 | Sellado documental adicional / Compliance v2 | Beneficio todavía no justificado frente a complejidad | Alto y con impacto histórico | **Posponer** |
+| P0 | **F07.1** | Respuestas propietario/ADMIN en incidencia | Mensajes auditables, lectura autorizada, sin alterar puntaje o cierre | **DESARROLLAR** |
+| P0 | **T05** | Auditoría de tiempos, redundancias y funciones obsoletas | Medir primero; optimizar dashboard, incidencias, propietario y gestión; [plan detallado](RENDIMIENTO_SIMPLIFICACION.md) | **AÑADIDA / ALTA** |
+| P0 | **T01** | **Backups en Google Drive** | Verificar copia de 14/12, por qué «Automático: NO INSTALADO», cobertura de DB/Auth/Storage, programación, recuperación y alertas | **GOOGLE DRIVE, no iCloud** |
+| P1 | **F06.1** | Detección ya existente | Comprobar coincidencia de matrícula posterior y eventos de último QR vs búsqueda, fecha y vínculo; NO reconstruir | **VALIDAR / REUTILIZAR** |
+| P1 | **F06.2** | **Proponer** regularización/cierre | Días configurables, ON/OFF, evidencias, previsualización, decisión y puntuación a cargo de ADMIN; **sin autocierre** | **DESARROLLAR** |
+| P1 | **F08** | Resolución conjunta asistida | Selección de varios expedientes, previsualización individual de acción/score, un cierre por incidencia con PDF/auditoría | **DESARROLLAR** |
+| P1 | **T03** | Revisión de permisos y scoring | Permisos reales por rol, snapshots SQL/JS, atribución histórica, exclusiones y cambios de estado | **AUDITAR** |
+| P1 | **F07.2** | Recordatorios y alertas por reiteración | Definir plazos, deduplicación, pausas tras respuesta, agrupación, avisos internos primero | **DISEÑAR; EMAIL OFF** |
+| P2 | **D02** | Manuales y capturas/ilustraciones | Comparación con la UI real de PRO ES/EN; coherencia del visor | **MANTENER** |
+| P2 | **T04** | Fotografías huérfanas | Inventario read-only Storage/`file_objects`; sin borrado automático | **DIAGNOSTICAR** |
 
-## Iniciativas que NO haría ahora
-- **Auto-cerrar incidencias solo por alta de matrícula o escaneo posterior.** Ninguno acredita que la falta inicial no ocurrió. Primero proponer revisión y fijar política verificable.
-- **Marcar todas las incidencias como «Aviso al propietario».** En el motor actual esa acción puede descontar puntos; no equivale a anulación. Desvirtúa los expedientes.
-- **Suspender todos los vehículos/mandos por defecto al cerrar un expediente.** Es una medida de impacto alto; no existe evidencia de control físico integrado de mandos. Debe ser decisión explícita, contextual y reversible según reglas.
-- **Enviar un email por cada seguimiento o recordatorio programado sin límites.** Riesgo de spam, duplicados y revivir colas históricas.
-- **Rehacer el scoring con PR #10 v2 en esta fase.** El motor v1 ya soporta reglas, snapshots y exclusiones; conviene decidir primero cuándo una incidencia está fundada, corregida o anulada.
-- **Fusionar PRE completa / PR #125, o aplicar PR #148 por intuición.** Alto riesgo sin beneficio.
-- **Regenerar PDFs históricos ni purgar evidencias sin inventario.**
+## Retiradas o pospuestas explícitamente
+- **T02 (`6610MGS`)**: seguimiento puntual retirado del backlog activo por decisión del responsable. **No implica desbloquear, reencolar ni enviar correo histórico**.
+- **D03 («No identificada» en nuevo PDF)**: sin valor suficiente para una tarea propia; retirado. No regenerar PDFs antiguos.
+- **iCloud/Mac backup (PR #41)**: descartado como estrategia objetivo; se continuará con el backup actual hacia **Google Drive**. Recomendar cierre sin merge de #41 tras decisión administrativa; no borrar sus artefactos, claves o copias preexistentes.
+- **Compliance v2 (#10)**: no activar ni fusionar motor paralelo; analizar reglas actuales y solo retomar ideas útiles cuando se apruebe política F06/F07.
+- Sellado documental adicional, regeneración de PDFs históricos, suspensión automática de vehículos/mandos, emails masivos o autocierre por QR/alta: **no desarrollar en esta fase**.
 
-## Secuencia propuesta para el siguiente ciclo
-1. Acordar política de F06/F07: estados, plazos, respuestas, evidencias, impacto en puntaje y competencia ADMIN/ROOT.
-2. Auditar respaldos, reglas SQL remotas y roles en modo lectura; preparar fixtures aisladas para las nuevas funciones.
-3. Implementar **respuesta del propietario** y registro auditable sin notificaciones nuevas.
-4. Incorporar previsualización F06 y configuración desactivada por defecto; probar regularizaciones rápidas, incorrectas y ambiguas.
-5. Añadir recordatorios F07, opt-in, límites y deduplicación. Reutilizar infraestructura de dispatch **solo tras verificar despliegue remoto**.
-6. Implementar resolución por lote con preview individual, control de puntuación y contrato de PDF/outbox.
-7. Promover selectivamente, con CI y aprobación explícita. Cerrar/documentar PR obsoletos.
+## Dependencias y orden de implementación
+1. Preparar F07.1 con diseño de historial, roles y permisos; prueba de integración **aislada** antes de cualquier migración sobre backend compartido.
+2. En paralelo, **T05.0** diagnóstico reproducible de latencias sin escrituras y **T01** inventario del backup Google Drive; atender el aviso «Automático: NO INSTALADO».
+3. **T03** revisar reglas SQL remotas y roles en modo lectura; comprobar F06.1 existente.
+4. **T05.1–T05.4** optimizaciones por PR pequeño, sin modificar datos; primero propietario, dashboard y listados.
+5. **F06.2** panel de propuestas y configuración desactivada por defecto, sin cierre automático.
+6. **F08** asistente de resolución conjunta bajo confirmación y snapshots.
+7. **F07.2** alertas internas y, solo tras aprobación específica, recordatorios/salidas por correo.
+8. **D02/T04** mantenimiento periódico y verificación de manuales/fotos.
 
-## Tamaño sugerido de entrega
-Un PR por incremento atómico, con pruebas para cada transición de estado, permisos, ventanas temporales y eventos duplicados. No mezclar cambios de UX del propietario, SQL de scoring, workers de correo ni cierres masivos en un solo PR.
+## Estado real de PR (consultado 14/12)
+| PR | Estado | Acción de backlog |
+|---|---|---|
+| [#41](https://github.com/floresderiviera/parking-comunidad/pull/41) | ABIERTO DRAFT | Candidato a **cerrar SIN MERGE** por decisión Google Drive |
+| [#10](https://github.com/floresderiviera/parking-comunidad/pull/10) | ABIERTO DRAFT | Candidato a cerrar SIN MERGE, preservar análisis |
+| [#125](https://github.com/floresderiviera/parking-comunidad/pull/125) | CERRADO SIN MERGE | No reabrir |
+| [#148](https://github.com/floresderiviera/parking-comunidad/pull/148) | CERRADO SIN MERGE | No aplicar SQL automáticamente; comprobar remoto cuando se audite |
+| [#162](https://github.com/floresderiviera/parking-comunidad/pull/162) | FUSIONADO | Documentación PRO en `main` |
 
-Para criterios, flujos y parámetros de partida, consultar [Diseño F06/F07](DISENO_F06_F07.md).
+## Criterios transversales
+- PRE y PRO comparten la misma base de datos. No pruebas con escrituras ficticias, altas de prueba, mails ni migraciones sin autorización.
+- F06 propone, **no cierra**. La corrección rápida no borra el hecho ni sus evidencias; ADMIN decide actuación, puntos y PDF.
+- Una búsqueda de matrícula no equivale a escanear QR, y un vehículo registrado hoy no prueba la vivienda/propietario en el hecho original.
+- Versionar reglas, comparar resultados de scorer v1 y RPC remota, no reescribir snapshots históricos.
+- Para T05 medir la latencia **antes** de optimizar, e impedir regresión de autorizaciones, documentos, históricos o funciones usadas.
+
+Referencias: [estado de PRO](README.md) · [diagnóstico de rendimiento](RENDIMIENTO_SIMPLIFICACION.md) · [diseño F06/F07](DISENO_F06_F07.md) · [operación/backups](OPERACION_Y_RECUPERACION.md).
