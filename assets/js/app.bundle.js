@@ -5170,180 +5170,12 @@ async function requests(openId=''){
     renderMode();if(dossierFocus)showDossier(dossierFocus);if(focusId){const target=rows.find(r=>r.ID_Solicitud===focusId);if(target)detail(target)}
   }catch(e){err(e)}
 }
-// Calculate previous week (Mon-Sun) in Europe/Madrid timezone - matches Edge Function's previousWeek()
-function currentWeekMadrid() {
-  const now=new Date();
-  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
-    timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'
-  }).formatToParts(now).map(p=>[p.type,p.value]));
-  const today=parts.year+'-'+parts.month+'-'+parts.day;
-  const monday=new Date(today+'T12:00:00Z');
-  monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
-  const next=new Date(monday);
-  next.setUTCDate(next.getUTCDate()+7);
-  return {start:monday.toISOString().slice(0,10),end:next.toISOString().slice(0,10)};
-}
-function previousWeekMadrid() {
-  const now = new Date();
-  const formatter = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short'
-  });
-  const parts = Object.fromEntries(formatter.formatToParts(now).map(x => [x.type, x.value]));
-  const current = parts.year + '-' + parts.month + '-' + parts.day;
-  const dow = new Date(current + 'T12:00:00Z').getUTCDay(); // 0=Sun, 1=Mon...
-  const thisMonday = new Date(current + 'T12:00:00Z');
-  thisMonday.setUTCDate(thisMonday.getUTCDate() - ((dow + 6) % 7));
-  const start = new Date(thisMonday);
-  start.setUTCDate(start.getUTCDate() - 7);
-  const end = thisMonday;
-  return {
-    start: start.toISOString().slice(0, 10),
-    end: end.toISOString().slice(0, 10)
-  };
-}
-
-function incidentIsQrLinkedCase(row){
-  row=row||{};const type=String(row.Tipo||''),situation=String(row.Situacion||''),origin=String(row.OrigenControl||'');
-  return origin==='QR'&&((type==='Uso indebido'&&(situation==='Cesión de QR'||situation==='Uso de QR ajeno'))||type==='Matrícula no registrada'||type==='QR no corresponde con matrícula');
-}
-function incidentEventIdsClient(row){
-  row=row||{};return new Set([row.ID_Evento,...(row.Seguimientos||[]).map(s=>s.ID_EventoSeguimiento)].filter(Boolean));
-}
-function incidentRowsShareEventClient(a,b){
-  const aa=incidentEventIdsClient(a),bb=incidentEventIdsClient(b);for(const id of aa)if(bb.has(id))return true;return false;
-}
-function incidentRelatedCasesClient(row,rows){
-  const related=(rows||[]).filter(x=>x&&x.ID_Incidencia!==row.ID_Incidencia&&incidentRowsShareEventClient(row,x));
-  // FIX11.6 - En flujos QR solo son vinculadas las patas del propio dominio QR.
-  // Excluye Acceso no autorizado heredado de eventos creados antes de FIX11.5.
-  return incidentIsQrLinkedCase(row)?related.filter(incidentIsQrLinkedCase):related;
-}
-function incidentRelatedPlatesClient(row,relatedCases,plateOf){
-  if(!incidentIsQrLinkedCase(row))return [];
-  const own=normalizePlateClient(plateOf(row)),values=[row.MatriculaRelacionada,...(row.Seguimientos||[]).map(s=>s.MatriculaRelacionada),...(relatedCases||[]).map(plateOf)];
-  return [...new Set(values.map(normalizePlateClient).filter(x=>x&&x!==own))];
-}
-
-function incidentPhotoUrls(row){
-  return [...new Set([
-    ...(Array.isArray(row?.Fotos) ? row.Fotos : []),
-    row?.Foto
-  ].filter(Boolean))];
-}
-function incidentEvidenceLinks(row,label='Evidencia'){
-  const photos=incidentPhotoUrls(row);
-  if(!photos.length)return '';
-  return `<div class="actions incident-evidence-links">${photos.map((url,i)=>`<a class="btn secondary" href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ${i+1}</a>`).join('')}</div>`;
-}
-async function incidentPdfImage(url){
-  try{
-    const res=await fetch(url,{cache:'no-store'});
-    if(!res.ok)throw new Error('image');
-    const blob=await res.blob();
-    return await new Promise((ok,no)=>{
-      const r=new FileReader();
-      r.onload=()=>ok(r.result);
-      r.onerror=no;
-      r.readAsDataURL(blob);
-    });
-  }catch(_){return ''}
-}
-function incidentPdfFilename(row){
-  const token=v=>String(v??'').trim().normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'').toUpperCase()
-    .replace(/[^A-Z0-9_-]/g,'').slice(0,100);
-  const id=token(row?.ID_Incidencia)||'SIN_ID';
-  // Nombre legible: Bloque N, planta N y puerta A/B (ej. Bloque_3_2A).
-  // La vivienda histórica se identifica por sus campos, no por una asociación posterior.
-  const block=token(row?.Bloque).replace(/^BLOQUE_?/,'');
-  const floor=token(row?.Planta);
-  const door=token(row?.Apartamento);
-  const vivienda=block&&floor&&door
-    ? 'Bloque_'+block+'_'+floor+door
-    : token(row?.Vivienda||[row?.Bloque,row?.Planta,row?.Apartamento].filter(Boolean).join('_')||
-      row?.ID_Vivienda)||'SIN_VIVIENDA';
-  const plate=token(row?.MatriculaObservada||row?.MatriculaInfraccion||
-    row?.MatriculaHabitualOrigen||row?.MatriculaHabitualVehiculo)||'SIN_MATRICULA';
-  return `Informe_${vivienda}_${plate}_${id}.pdf`;
-}
-// Keep the emailed PDF name identical to the normal download button.
-async function incidentPdfEmailFilename(incidentId){
-  const uuid=String(incidentId||'').toLowerCase();
-  const roles=userRoles();
-  const isAdmin=state.user?.IsRoot===true||roles.includes('ADMIN');
-  if(!isAdmin&&!roles.includes('PROPIETARIO'))
-    throw new Error('No autorizado para descargar este informe.');
-  const result=await call(isAdmin?'listIncidentsPayload':'ownerBundle');
-  const rows=isAdmin
-    ?(Array.isArray(result)?result:result?.rows)
-    :result?.incidents;
-  if(!Array.isArray(rows))throw new Error('No se pudo consultar la incidencia.');
-  const row=rows.find(item=>String(item?.ID_Incidencia||'').toLowerCase()===uuid);
-  if(!row||row.Estado!=='Cerrada')
-    throw new Error('No tienes acceso al PDF oficial de esta incidencia cerrada.');
-  return incidentPdfFilename(row);
-}
-
-async function downloadIncidentPdfFile(url,row){
-  const response=await fetch(url,{cache:'no-store'});
-  if(!response.ok)throw new Error('No se pudo descargar el PDF oficial.');
-  const blob=await response.blob();
-  if(blob.type&&!/pdf|octet-stream/i.test(blob.type))throw new Error('El archivo recibido no es un PDF.');
-  const objectUrl=URL.createObjectURL(blob);
-  try{
-    const anchor=document.createElement('a');
-    anchor.href=objectUrl;
-    anchor.download=incidentPdfFilename(row);
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  }finally{setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);}
-}
-async function downloadIncidentPdfFromEmailLink(incidentId){
-  const id=String(incidentId||'');
-  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id))
-    throw new Error('Identificador de incidencia no válido.');
-  const filename=await incidentPdfEmailFilename(id);
-  const result=await call('downloadIncidentPdf',{id});
-  if(result?.missing||!result?.url)
-    throw new Error('El PDF oficial todavía no está disponible.');
-  const apiUrl=window.parkingSupabase?.supabaseUrl;
-  const signed=new URL(result.url);
-  if(!apiUrl||signed.protocol!=='https:'||
-     signed.origin!==new URL(apiUrl).origin||
-     !signed.pathname.startsWith('/storage/v1/object/sign/parking-private-reports/'))
-    throw new Error('El enlace del PDF oficial no es válido.');
-  const response=await fetch(signed.href,{cache:'no-store'});
-  if(!response.ok)throw new Error('No se pudo descargar el PDF oficial.');
-  const blob=await response.blob();
-  if(blob.size<5||await blob.slice(0,5).text()!=='%PDF-'||
-     (blob.type&&!/pdf|octet-stream/i.test(blob.type)))
-    throw new Error('El documento recibido no es un PDF válido.');
-  const url=URL.createObjectURL(blob);
-  try{
-    const anchor=document.createElement('a');
-    anchor.href=url;
-    anchor.download=filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  }finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
-}
-
-async function generateIncidentPdf(row,housingLabel='',options={}){
-  // parking_pdf_pre_restauracion_v1: conservar el formato documental PRE.
-  // Un único documento; autorización a destinatarios se gestiona en servidor.
-  const lib=await loadExternal(
-    'jspdf',
-    [
-      'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
-      'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js'
-    ],
-    'jspdf'
-  );
-
-  const doc=new lib.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+/* Canonical incident report layout, with injected dependencies. */
+async function renderOfficialIncidentPdf(row,housingLabel='',deps={}){
+  const {JsPDF,appDisplayName,incidentPdfImage,strictPhotos=false,shortDateTime,parkingScore,
+    parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls}=deps;
+  if(typeof JsPDF!=='function')throw new Error('jsPDF constructor required');
+  const doc=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
   const pageW=210,pageH=297,left=16,right=16,contentW=178,bottom=17;
   const green=[31,103,84],dark=[25,38,48],muted=[100,116,139],line=[226,232,240],soft=[246,248,250],softGreen=[240,248,244];
   const incidentUuid=String(row.ID_Incidencia||'').trim().toUpperCase();
@@ -5449,6 +5281,7 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
       need(rowH);
       const loaded=await Promise.all(pair.map(incidentPdfImage));
       loaded.forEach((data,j)=>{
+        if(strictPhotos&&!data)throw new Error('OFFICIAL_PDF_PHOTO_UNAVAILABLE');
         const x=left+j*(w+gap);
         doc.setFillColor(250,251,252);doc.setDrawColor(...line);
         doc.roundedRect(x,y,w,height,2,2,'FD');
@@ -5460,7 +5293,7 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
             const rw=prop.width*scale,rh=prop.height*scale;
             doc.addImage(data,prop.fileType||'JPEG',x+(w-rw)/2,y+(height-rh)/2,rw,rh,undefined,'FAST');
             rendered=true;
-          }catch(_){}
+          }catch(error){if(strictPhotos)throw error;}
         }
         if(!rendered){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...muted);doc.text('Imagen no disponible',x+w/2,y+height/2,{align:'center'});}
         doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...muted);
@@ -5631,7 +5464,7 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
   y+=1.5;
 
   const total=doc.getNumberOfPages();
-  const generated=parkingMadridDateTime(new Date());
+  const generated=parkingMadridDateTime(deps.generatedAt||new Date());
   for(let p=1;p<=total;p++){
     doc.setPage(p);doc.setDrawColor(...line);doc.line(left,pageH-12,pageW-right,pageH-12);
     doc.setFont('helvetica','normal');doc.setFontSize(6.7);doc.setTextColor(...muted);
@@ -5639,6 +5472,186 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
     doc.text(`Página ${p} de ${total}`,pageW-right,pageH-7,{align:'right'});
   }
 
+  return doc;
+}
+
+// Same classic-renderer implementation is imported by Deno without cloning it.
+globalThis.ParkingOfficialRenderer=renderOfficialIncidentPdf;
+// Calculate previous week (Mon-Sun) in Europe/Madrid timezone - matches Edge Function's previousWeek()
+function currentWeekMadrid() {
+  const now=new Date();
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(now).map(p=>[p.type,p.value]));
+  const today=parts.year+'-'+parts.month+'-'+parts.day;
+  const monday=new Date(today+'T12:00:00Z');
+  monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
+  const next=new Date(monday);
+  next.setUTCDate(next.getUTCDate()+7);
+  return {start:monday.toISOString().slice(0,10),end:next.toISOString().slice(0,10)};
+}
+function previousWeekMadrid() {
+  const now = new Date();
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short'
+  });
+  const parts = Object.fromEntries(formatter.formatToParts(now).map(x => [x.type, x.value]));
+  const current = parts.year + '-' + parts.month + '-' + parts.day;
+  const dow = new Date(current + 'T12:00:00Z').getUTCDay(); // 0=Sun, 1=Mon...
+  const thisMonday = new Date(current + 'T12:00:00Z');
+  thisMonday.setUTCDate(thisMonday.getUTCDate() - ((dow + 6) % 7));
+  const start = new Date(thisMonday);
+  start.setUTCDate(start.getUTCDate() - 7);
+  const end = thisMonday;
+  return {
+    start: start.toISOString().slice(0, 10),
+    end: end.toISOString().slice(0, 10)
+  };
+}
+
+function incidentIsQrLinkedCase(row){
+  row=row||{};const type=String(row.Tipo||''),situation=String(row.Situacion||''),origin=String(row.OrigenControl||'');
+  return origin==='QR'&&((type==='Uso indebido'&&(situation==='Cesión de QR'||situation==='Uso de QR ajeno'))||type==='Matrícula no registrada'||type==='QR no corresponde con matrícula');
+}
+function incidentEventIdsClient(row){
+  row=row||{};return new Set([row.ID_Evento,...(row.Seguimientos||[]).map(s=>s.ID_EventoSeguimiento)].filter(Boolean));
+}
+function incidentRowsShareEventClient(a,b){
+  const aa=incidentEventIdsClient(a),bb=incidentEventIdsClient(b);for(const id of aa)if(bb.has(id))return true;return false;
+}
+function incidentRelatedCasesClient(row,rows){
+  const related=(rows||[]).filter(x=>x&&x.ID_Incidencia!==row.ID_Incidencia&&incidentRowsShareEventClient(row,x));
+  // FIX11.6 - En flujos QR solo son vinculadas las patas del propio dominio QR.
+  // Excluye Acceso no autorizado heredado de eventos creados antes de FIX11.5.
+  return incidentIsQrLinkedCase(row)?related.filter(incidentIsQrLinkedCase):related;
+}
+function incidentRelatedPlatesClient(row,relatedCases,plateOf){
+  if(!incidentIsQrLinkedCase(row))return [];
+  const own=normalizePlateClient(plateOf(row)),values=[row.MatriculaRelacionada,...(row.Seguimientos||[]).map(s=>s.MatriculaRelacionada),...(relatedCases||[]).map(plateOf)];
+  return [...new Set(values.map(normalizePlateClient).filter(x=>x&&x!==own))];
+}
+
+function incidentPhotoUrls(row){
+  return [...new Set([
+    ...(Array.isArray(row?.Fotos) ? row.Fotos : []),
+    row?.Foto
+  ].filter(Boolean))];
+}
+function incidentEvidenceLinks(row,label='Evidencia'){
+  const photos=incidentPhotoUrls(row);
+  if(!photos.length)return '';
+  return `<div class="actions incident-evidence-links">${photos.map((url,i)=>`<a class="btn secondary" href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ${i+1}</a>`).join('')}</div>`;
+}
+async function incidentPdfImage(url){
+  try{
+    const res=await fetch(url,{cache:'no-store'});
+    if(!res.ok)throw new Error('image');
+    const blob=await res.blob();
+    return await new Promise((ok,no)=>{
+      const r=new FileReader();
+      r.onload=()=>ok(r.result);
+      r.onerror=no;
+      r.readAsDataURL(blob);
+    });
+  }catch(_){return ''}
+}
+function incidentPdfFilename(row){
+  const token=v=>String(v??'').trim().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'').toUpperCase()
+    .replace(/[^A-Z0-9_-]/g,'').slice(0,100);
+  const id=token(row?.ID_Incidencia)||'SIN_ID';
+  // Nombre legible: Bloque N, planta N y puerta A/B (ej. Bloque_3_2A).
+  // La vivienda histórica se identifica por sus campos, no por una asociación posterior.
+  const block=token(row?.Bloque).replace(/^BLOQUE_?/,'');
+  const floor=token(row?.Planta);
+  const door=token(row?.Apartamento);
+  const vivienda=block&&floor&&door
+    ? 'Bloque_'+block+'_'+floor+door
+    : token(row?.Vivienda||[row?.Bloque,row?.Planta,row?.Apartamento].filter(Boolean).join('_')||
+      row?.ID_Vivienda)||'SIN_VIVIENDA';
+  const plate=token(row?.MatriculaObservada||row?.MatriculaInfraccion||
+    row?.MatriculaHabitualOrigen||row?.MatriculaHabitualVehiculo)||'SIN_MATRICULA';
+  return `Informe_${vivienda}_${plate}_${id}.pdf`;
+}
+// Keep the emailed PDF name identical to the normal download button.
+async function incidentPdfEmailFilename(incidentId){
+  const uuid=String(incidentId||'').toLowerCase();
+  const roles=userRoles();
+  const isAdmin=state.user?.IsRoot===true||roles.includes('ADMIN');
+  if(!isAdmin&&!roles.includes('PROPIETARIO'))
+    throw new Error('No autorizado para descargar este informe.');
+  const result=await call(isAdmin?'listIncidentsPayload':'ownerBundle');
+  const rows=isAdmin
+    ?(Array.isArray(result)?result:result?.rows)
+    :result?.incidents;
+  if(!Array.isArray(rows))throw new Error('No se pudo consultar la incidencia.');
+  const row=rows.find(item=>String(item?.ID_Incidencia||'').toLowerCase()===uuid);
+  if(!row||row.Estado!=='Cerrada')
+    throw new Error('No tienes acceso al PDF oficial de esta incidencia cerrada.');
+  return incidentPdfFilename(row);
+}
+
+async function downloadIncidentPdfFile(url,row){
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw new Error('No se pudo descargar el PDF oficial.');
+  const blob=await response.blob();
+  if(blob.type&&!/pdf|octet-stream/i.test(blob.type))throw new Error('El archivo recibido no es un PDF.');
+  const objectUrl=URL.createObjectURL(blob);
+  try{
+    const anchor=document.createElement('a');
+    anchor.href=objectUrl;
+    anchor.download=incidentPdfFilename(row);
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  }finally{setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);}
+}
+async function downloadIncidentPdfFromEmailLink(incidentId){
+  const id=String(incidentId||'');
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id))
+    throw new Error('Identificador de incidencia no válido.');
+  const filename=await incidentPdfEmailFilename(id);
+  const result=await call('downloadIncidentPdf',{id});
+  if(result?.missing||!result?.url)
+    throw new Error('El PDF oficial todavía no está disponible.');
+  const apiUrl=window.parkingSupabase?.supabaseUrl;
+  const signed=new URL(result.url);
+  if(!apiUrl||signed.protocol!=='https:'||
+     signed.origin!==new URL(apiUrl).origin||
+     !signed.pathname.startsWith('/storage/v1/object/sign/parking-private-reports/'))
+    throw new Error('El enlace del PDF oficial no es válido.');
+  const response=await fetch(signed.href,{cache:'no-store'});
+  if(!response.ok)throw new Error('No se pudo descargar el PDF oficial.');
+  const blob=await response.blob();
+  if(blob.size<5||await blob.slice(0,5).text()!=='%PDF-'||
+     (blob.type&&!/pdf|octet-stream/i.test(blob.type)))
+    throw new Error('El documento recibido no es un PDF válido.');
+  const url=URL.createObjectURL(blob);
+  try{
+    const anchor=document.createElement('a');
+    anchor.href=url;
+    anchor.download=filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  }finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
+}
+
+async function generateIncidentPdf(row,housingLabel='',options={}){
+  const lib=await loadExternal(
+    'jspdf',
+    [
+      'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js'
+    ],
+    'jspdf'
+  );
+  const doc=await renderOfficialIncidentPdf(row,housingLabel,{
+    JsPDF:lib.jsPDF,appDisplayName,incidentPdfImage,
+    strictPhotos:options.requireAllPhotos===true,shortDateTime,
+    parkingScore,parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls
+  });
   if(options.asBlob)return doc.output('blob');
   doc.save(incidentPdfFilename(row));
 }

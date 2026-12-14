@@ -7,7 +7,8 @@ const sources=[
   'assets/js/records-shared.js','assets/js/auth-navigation.js',
   'assets/js/admin/dashboard.js','assets/js/admin/management.js',
   'assets/js/admin/advanced.js','assets/js/control/control.js',
-  'assets/js/admin/requests.js','assets/js/admin/incidents.js',
+  'assets/js/admin/requests.js','assets/js/admin/incident-pdf-renderer.js',
+  'assets/js/admin/incidents.js',
   'assets/js/admin/audit.js','assets/js/owner/owner.js'
 ];
 const expected=sources.map(p=>read(p).trimEnd()).join('\n')+'\n';
@@ -49,7 +50,7 @@ assert.match(entry,/window\.PARKING_LAST_SCAN_RPC_ENABLED\s*=\s*true\s*;/,
   'PRO must enable the actual global last-scan RPC flag consumed by the incident adapter');
 assert.ok(!/INITIAL_PUBLIC_SETTINGS\s*=\s*\{[^}]*PARKING_LAST_SCAN_RPC_ENABLED/s.test(entry),
   'The last-scan feature flag must not be nested in INITIAL_PUBLIC_SETTINGS');
-assert.match(entry,/app\.bundle\.js\?v=pro-owner-swap-stage1-20261212/);
+assert.match(entry,/app\.bundle\.js\?v=pro-owner-swap-stage1-20261214-pdf/);
 // Frontend parity gate after PRE to PRO full promotion (backend unchanged).
 const adapterEvidence=read('assets/js/supabase/evidence.js');
 const adapterIncidents=read('assets/js/supabase/incidents.js');
@@ -70,8 +71,13 @@ assert.ok(advanced.includes('parkingOwnerScoreScope'),
   'The owner portfolio score UI must use the shared client scorer');
 assert.ok(!advanced.includes('adminMailTestView('),
   'Do not expose operational mail-test sends in this frontend release');
-assert.ok(!fs.existsSync('assets/js/admin/incident-pdf-renderer.js'),
-  'Do not add a competing PRE PDF renderer alongside the official PRO generator');
+const canonicalPdf=read('assets/js/admin/incident-pdf-renderer.js');
+assert.match(canonicalPdf,/async function renderOfficialIncidentPdf\(/,
+  'Use the canonical PRE PDF renderer rather than a second independent implementation');
+assert.match(incidents,/await renderOfficialIncidentPdf\(row,housingLabel,/,
+  'PRO report creation must call the same renderer as PRE');
+assert.equal((incidents.match(/async function generateIncidentPdf\(/g)||[]).length,1,
+  'Keep a single frontend PDF generation entrypoint');
 assert.ok(!fs.existsSync('assets/js/admin/mail-test.js'),
   'Operational ROOT mail testing is a separately approved release');
 for(const name of [
