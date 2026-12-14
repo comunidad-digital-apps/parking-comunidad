@@ -76,42 +76,47 @@
         };
       }
 
-      const [vehicleRows, periods, requestRows] =
-        await Promise.all([
-          unwrap(
-            await sb
-              .from('vehicles')
-              .select('*')
-              .in('dwelling_id', housingIds)
-              .order('habitual_plate')
-          ) || [],
+      // Reuse the full vehicle read for both mapping and period IDs. A second
+      // SELECT id used to run independently against the same dwellings.
+      // Keep requests concurrent with vehicles; periods depend on vehicle IDs.
+      const vehicleRowsPromise = (async () =>
+        unwrap(
+          await sb
+            .from('vehicles')
+            .select('*')
+            .in('dwelling_id', housingIds)
+            .order('habitual_plate')
+        ) || []
+      )();
 
-          unwrap(
-            await sb
-              .from('temporary_periods')
-              .select('*')
-              .in(
-                'vehicle_id',
-                (
-                  unwrap(
-                    await sb
-                      .from('vehicles')
-                      .select('id')
-                      .in('dwelling_id', housingIds)
-                  ) || []
-                ).map((row) => row.id)
-              )
-              .order('starts_at')
-          ) || [],
+      const requestRowsPromise = (async () =>
+        unwrap(
+          await sb
+            .from('requests')
+            .select('*')
+            .in('dwelling_id', housingIds)
+            .order('requested_at', { ascending: false })
+        ) || []
+      )();
 
-          unwrap(
-            await sb
-              .from('requests')
-              .select('*')
-              .in('dwelling_id', housingIds)
-              .order('requested_at', { ascending: false })
-          ) || []
-        ]);
+      const periodsPromise = vehicleRowsPromise.then(async (rows) => {
+        const ids = rows.map((row) => row.id).filter(Boolean);
+        if (!ids.length) return [];
+
+        return unwrap(
+          await sb
+            .from('temporary_periods')
+            .select('*')
+            .in('vehicle_id', ids)
+            .order('starts_at')
+        ) || [];
+      });
+
+      const [vehicleRows, periods, requestRows] = await Promise.all([
+        vehicleRowsPromise,
+        periodsPromise,
+        requestRowsPromise
+      ]);
 
       const vehicles = vehicleRows.map((row) =>
         mapVehicle(row, periods)
