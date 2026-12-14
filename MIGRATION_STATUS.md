@@ -1,5 +1,8 @@
 # Estado de migración a Supabase
 
+> **Estado operativo vigente (14/12/2026):** consultar [docs/PROJECT_STATUS_2026-12-14.md](docs/PROJECT_STATUS_2026-12-14.md). El contenido de este archivo es un **histórico de la fase de octubre**, no una indicación de repetir el cutover ni de aplicar migraciones.
+
+
 Fecha del informe: 2026-10-29
 
 Rama objetivo: `supabase-poc`

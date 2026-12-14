@@ -1,5 +1,7 @@
 # Política temporal de correo — QR Parking Comunidad
 
+> **DOCUMENTO HISTÓRICO:** política de desactivación anterior, no describe el servicio activo de Resend a 14/12/2026. Para estado actual, colas, retenidos y decisión de no enviar cierres antiguos, consultar [PROJECT_STATUS_2026-12-14.md](PROJECT_STATUS_2026-12-14.md). No reactivar Gmail/Apps Script basándose en este texto.
+
 Estado solicitado: **todos los correos operativos desactivados**. La única excepción es **«Olvidé mi contraseña»**, gestionada por Supabase Auth.
 
 - Notificaciones de incidencias y solicitudes: NO se envían.
