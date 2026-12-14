@@ -1,5 +1,7 @@
 # Parking Comunidad
 
+**Estado operativo actualizado a 14/12/2026:** [docs/PROJECT_STATUS_2026-12-14.md](docs/PROJECT_STATUS_2026-12-14.md). PRE y PRO están publicados; PR #146 y #147 fusionados; el PR #148 permanece en borrador sin aplicar SQL. Los informes de 2026-10 conservan su valor histórico, pero sus restricciones de cutover ya no describen el estado actual.
+
 La migración Sheet → Supabase está documentada en:
 
 - `docs/SHEET_DATA_PROFILE.md`
