@@ -34,7 +34,23 @@ const PARKING_I18N={
       csv:'CSV',
       filters:'Filtros',
       hideFilters:'Ocultar filtros',
-      noRecords:'No hay registros.'
+      noRecords:'No hay registros.',
+      pdfOpeningPending:'Incidencia guardada, pero falta preparar el PDF oficial de apertura: ',
+      pdfOpeningChanged:'El expediente cambió; se requiere revisión documental.',
+      pdfOpeningPhotos:'No están disponibles todas las fotografías iniciales.',
+      pdfOpeningOversize:'El PDF oficial de apertura supera los 10 MB.',
+      pdfOpeningRead:'No se pudo leer el PDF de apertura',
+      pdfServerPreparing:'El PDF oficial se está preparando en Supabase. Reintenta más tarde.',
+      pdfServerClosed:'Incidencia cerrada. Supabase preparará el PDF oficial automáticamente.',
+      pdfServerOpenFailed:'No se pudo abrir el PDF oficial.',
+      currentPlateHouseHeading:'Coincidencia actual de matrícula y vivienda.',
+      currentPlateHouseNote:'La vivienda se muestra como referencia para revisar el expediente. No modifica la vivienda ni el propietario atribuidos en la fecha de la incidencia ni sus puntuaciones.',
+      singleHomeIndexHeading:'Vivienda única:',
+      singleHomeHousingHeading:'Vivienda única:',
+      singleHomeIndexInfo:'el índice del propietario coincide con su única vivienda, aunque haya incidencias vinculadas por matrícula posteriormente.',
+      singleHomeUnknownInfo:'La puntuación actual no identifica al responsable histórico de cada incidencia.',
+      singleHomeHousingInfo:'los índices coinciden al incluir todas las incidencias de su única vivienda.',
+      singleHomeHousingCaveat:'No implica responsabilidad histórica por las incidencias vinculadas posteriormente.'
     },
     auth:{
       signIn:'Iniciar sesión',
@@ -134,7 +150,23 @@ const PARKING_I18N={
       csv:'CSV',
       filters:'Filters',
       hideFilters:'Hide filters',
-      noRecords:'No records found.'
+      noRecords:'No records found.',
+      pdfOpeningPending:'Incident saved, but its official opening PDF could not be prepared: ',
+      pdfOpeningChanged:'The case changed; document review is required.',
+      pdfOpeningPhotos:'Not all original photos are available.',
+      pdfOpeningOversize:'The official opening PDF exceeds 10 MB.',
+      pdfOpeningRead:'Could not read the opening PDF',
+      pdfServerPreparing:'Supabase is preparing the official PDF. Please try again later.',
+      pdfServerClosed:'Incident closed. Supabase will prepare the official PDF automatically.',
+      pdfServerOpenFailed:'Could not open the official PDF.',
+      currentPlateHouseHeading:'Current plate and property match.',
+      currentPlateHouseNote:'The property is shown as a reference for reviewing this case. This does not change the property, owner at the time, or historical scores.',
+      singleHomeIndexHeading:'One property:',
+      singleHomeHousingHeading:'One property:',
+      singleHomeIndexInfo:'the owner score equals the score for their only property, including later plate associations.',
+      singleHomeUnknownInfo:'The current score does not establish historical responsibility for each incident.',
+      singleHomeHousingInfo:'the scores match because they include all incidents of the same single property.',
+      singleHomeHousingCaveat:'This does not establish past responsibility for cases linked later.'
     },
     auth:{
       signIn:'Sign in',
@@ -299,6 +331,81 @@ Object.assign(PARKING_I18N.en,{
 
 
 const PARKING_UI_EN_EXACT={
+  // QR permanente, cambios entre plazas y estados sancionados.
+  'Este QR identifica al vehículo; solo autoriza estacionar si está Activo con plaza asignada.': 'This QR identifies the vehicle; parking is only allowed when active with an assigned space.',
+  'Este vehículo no tiene un QR disponible. Los Desasignados conservan su QR, pero no pueden estacionar.': 'This vehicle has no available QR. Unassigned vehicles keep their QR but cannot park.',
+  'Desasignado: sin plaza, conserva su QR propio.': 'Unassigned: no parking space; keeps its own QR.',
+  'El vehículo quedará Desasignado, sin plaza pero con su QR permanente.': 'The vehicle will remain unassigned, with no parking space but with its permanent QR.',
+  'El vehículo quedará en reserva y conservará su QR, sin autorización de estacionamiento.': 'The vehicle will remain on reserve with its QR, but without parking authorization.',
+  'Al aprobar, el vehículo recibirá un QR nuevo y quedará Desasignado hasta tener slot.': 'Once approved, the vehicle will receive a new QR and remain unassigned until a space is allocated.',
+  'El vehículo anterior quedará de baja con QR revocado.': 'The previous vehicle will be deactivated with its QR revoked.',
+  'El nuevo ocupará el Slot': 'The new vehicle will take Slot',
+  'El nuevo quedará registrado sin slot, con su propio QR nuevo.': 'The new vehicle will be registered without a space, with its own new QR.',
+  'El QR anterior quedará revocado permanentemente.': 'The previous QR will be permanently revoked.',
+
+  'ROOT · AUDITORÍA': 'ROOT · AUDIT',
+  'Corrección / unificación ROOT': 'ROOT correction / merge',
+  'Mantenimiento ROOT de incidencia': 'ROOT incident maintenance',
+  'Solo ROOT. Primero previsualiza; aplicar exige el mismo fingerprint y confirmación explícita.': 'ROOT only. Preview first; applying requires the same fingerprint and explicit confirmation.',
+  'Incidencia principal': 'Primary incident',
+  'Incidencia secundaria a absorber (opcional)': 'Secondary incident to absorb (optional)',
+  'No unificar; solo corregir': 'Do not merge; correction only',
+  'Matrícula observada': 'Observed plate',
+  'Matrícula infracción': 'Infraction plate',
+  'Matrícula autorizada / QR': 'Authorized / QR plate',
+  'Matrícula relacionada': 'Related plate',
+  'Situación': 'Situation',
+  'Causa': 'Cause',
+  'Descripción': 'Description',
+  'Prioridad': 'Priority',
+  'Motivo de corrección / unificación': 'Correction / merge reason',
+  'Explica por qué se corrige o unifica. Quedará en auditoría.': 'Explain why this is being corrected or merged. It will remain in the audit trail.',
+  'Previsualizar cambios': 'Preview changes',
+  'Aplicar cambios ROOT': 'Apply ROOT changes',
+  'Plan ROOT revisado': 'Reviewed ROOT plan',
+  'Intentos finales': 'Final attempts',
+  'Notificaciones pendientes/fallidas que quedarán obsoletas': 'Pending/failed notifications that will become obsolete',
+  'Notificaciones ya enviadas preservadas': 'Already sent notifications preserved',
+  'Los PDF y snapshots históricos ya sellados se conservan y no se regeneran.': 'Existing sealed historical PDFs and snapshots are preserved and are not regenerated.',
+  'Debes introducir una corrección o seleccionar una incidencia secundaria.': 'Enter a correction or select a secondary incident.',
+  'El motivo ROOT debe tener al menos 8 caracteres.': 'The ROOT reason must contain at least 8 characters.',
+  'La previsualización ROOT no devolvió un fingerprint válido.': 'The ROOT preview did not return a valid fingerprint.',
+  'Previsualiza de nuevo antes de aplicar.': 'Preview again before applying.',
+  'Vas a aplicar una corrección ROOT auditada. Los artefactos históricos sellados no se reescriben. ¿Continuar?': 'You are about to apply an audited ROOT correction. Sealed historical artifacts will not be rewritten. Continue?',
+  'Escribe exactamente APLICAR ROOT para confirmar.': 'Type APLICAR ROOT exactly to confirm.',
+  'Corrección / unificación ROOT aplicada.': 'ROOT correction / merge applied.',
+
+  'Previsualización de correos operativos': 'Operational email preview',
+  'HTML SHA-256: no disponible': 'HTML SHA-256: unavailable',
+  'Variables declaradas sin uso:': 'Declared variables not used:',
+  'Hay cambios en borrador no publicados': 'There are unpublished draft changes',
+  'Esto verifica publicación, variables, remitente y huella SHA-256 del HTML disponible. NO valida el diseño HTML frente al original, la fotografía CID, los enlaces finales ni autoriza enviar.': 'This verifies publication, variables, sender and SHA-256 fingerprint of available HTML. It does NOT validate the HTML design against the original, CID photo, final links or authorize sending.',
+  'Consulta eventos reales sin alterar su cola o utiliza ejemplos sintéticos de incidencias y solicitudes, sin escribir registros ni enviar correos.': 'Review real events without changing their queue, or use synthetic incident and request examples without writing records or sending emails.',
+  'Ejemplo sintético · Solicitud creada': 'Synthetic example · Request created',
+  'Ejemplo sintético · Solicitud aprobada': 'Synthetic example · Request approved',
+  'Ejemplo sintético · Solicitud rechazada': 'Synthetic example · Request rejected',
+  'Ejemplo sintético · Incidencia creada': 'Synthetic example · Incident created',
+  'Ejemplo sintético · Incidencia cerrada': 'Synthetic example · Incident closed',
+  'No hay eventos live disponibles. Puedes probar los cinco ejemplos sintéticos.': 'No live events are available. You can try the five synthetic examples.',
+  'EJEMPLO SINTÉTICO — sin datos ni destinatarios reales. No existe un expediente en Supabase; las fotos y PDFs no son pruebas reales.': 'SYNTHETIC EXAMPLE — no real records or recipients. No case exists in Supabase; photos and PDFs are not real evidence.',
+  'Ejemplo ficticio: nunca se puede enviar ni convertir en expediente real.': 'Fictitious example: it cannot be sent or converted into a real case.',
+  'Consulta incidencias y solicitudes reales sin crear registros nuevos ni alterar su cola. Las solicitudes se validan solo en modo lectura.': 'Review real incidents and requests without creating records or changing their queue. Requests are validated in read-only mode only.',
+  'Incidencias: la creación muestra foto y el cierre permite verificar el PDF. Solicitudes: se comprueban matrícula, vivienda, fechas y resultado. Los enlaces apuntan a la aplicación principal, NO a PRE.': 'Incidents: creation shows the photo and closure lets you verify the PDF. Requests: plate, property, dates and result are checked. Links point to the main application, NOT PRE.',
+  'Evento que quieres comprobar': 'Event to review',
+  'Cargando eventos…': 'Loading events…',
+  'Selecciona un evento y pulsa «Previsualizar sin enviar».': 'Select an event and choose “Preview without sending”.',
+  'Consultando eventos operativos en modo solo lectura…': 'Loading operational events in read-only mode…',
+  'Solicitud creada': 'Request created',
+  'Solicitud resuelta': 'Request resolved',
+  'Selecciona un evento…': 'Select an event…',
+  'Solo previsualización: los correos de solicitudes no pueden enviarse desde esta entrega.': 'Preview only: request emails cannot be sent from this release.',
+  'Matrícula de la solicitud:': 'Request plate:',
+  'Tipo de solicitud:': 'Request type:',
+  'Fecha y hora de resolución:': 'Resolution date and time:',
+  'Resultado:': 'Result:',
+  'Adjuntos:': 'Attachments:',
+  'No requiere adjunto.': 'No attachment required.',
+
   'Acciones rápidas': 'Quick actions',
   'Vehículo temporal': 'Temporary vehicle',
   'Usá otro vehículo temporalmente sin perder tu QR actual.': 'Use another vehicle temporarily without losing your current QR.',
@@ -407,6 +514,23 @@ const PARKING_UI_EN_EXACT={
   "Las solicitudes no descuentan puntos.": "Requests do not reduce the score.",
   "Reglas iniciales": "Initial rules",
   "Índice de cumplimiento": "Compliance index",
+  "Historial coincidente:": "Matching history:",
+  "Índices independientes:": "Independent scores:",
+  "vivienda y propietario incluyen exactamente las mismas incidencias atribuibles.": "property and owner include exactly the same attributable incidents.",
+  "vivienda y propietario incluyen las mismas incidencias atribuibles.": "property and owner include the same attributable incidents.",
+  "la vivienda incluye incidencias sin responsable histórico verificado. El propietario solo incluye hechos atribuidos a esa persona.": "the property includes incidents without verified historical ownership. The owner score only includes cases attributed to that person.",
+  "la vivienda incluye hechos sin responsable histórico verificado. Esos hechos no se atribuyen al propietario.": "the property includes cases without verified historical ownership. Those cases are not attributed to the owner.",
+  "tener una única vivienda no garantiza historiales atribuibles idénticos.": "owning one property does not guarantee identical attributable histories.",
+  "una sola vivienda no garantiza antecedentes atribuibles idénticos.": "owning one property does not guarantee identical attributable histories.",
+  "Vivienda única:": "One property:",
+  "Índice del propietario:": "Owner score:",
+  "Propietario con varias viviendas:": "Owner with multiple properties:",
+  "el índice del propietario coincide con el de su vivienda e incluye incidencias asociadas posteriormente por matrícula. No implica responsabilidad histórica.": "the owner score equals that of their only property and includes incidents linked later by plate. This does not imply historical responsibility.",
+  "combina las incidencias de sus": "combines incidents from their",
+  "viviendas actuales (sin duplicados), incluidas las vinculadas por matrícula. No equivale a propietario responsable en la fecha del hecho.": "current properties (without duplicates), including incidents linked by plate. This does not imply responsibility at the time.",
+  "el índice del propietario coincide con el de la vivienda, incluyendo matrículas regularizadas. No supone responsabilidad histórica por cada hecho.": "the owner score equals the property score, including plates registered later. This does not establish historical responsibility.",
+  "índice conjunto de sus": "combined score across their",
+  "viviendas actuales; se cuentan las incidencias vinculadas por matrícula una sola vez. No atribuye responsabilidad histórica.": "current properties; incidents linked by plate are counted only once. This does not establish past responsibility.",
   "Puntuación vivienda": "Property score",
   "Puntuación propietario": "Owner score",
   "Sin historial atribuible": "No attributable history",
@@ -573,6 +697,13 @@ const PARKING_UI_EN_EXACT={
   'Última actividad':'Last activity',
   'Último acceso':'Last access',
   'Último seguimiento':'Last follow-up',
+  'Último escaneo':'Last scan',
+  'Último QR':'Last QR scan',
+  'Última búsqueda':'Last plate lookup',
+  'Último control QR asociado durante la incidencia':'Latest QR scan associated with this incident',
+  'Última búsqueda de matrícula asociada durante la incidencia':'Latest plate lookup associated with this incident',
+  'Consulta de controles fallida':'Control lookup failed',
+  'No disponible':'Unavailable',
 
   'Matrícula':'Plate',
   'Matrícula habitual':'Main plate',
@@ -1013,6 +1144,8 @@ const PARKING_UI_EN_EXACT={
 };
 
 const PARKING_UI_EN_ATTRIBUTES={
+  'Último control QR o búsqueda de matrícula asociado durante la incidencia; no equivale a último seguimiento':'Last QR scan or plate lookup associated with the incident; not the same as the last follow-up',
+  'La consulta de último escaneo ha fallado; no significa que no haya controles':'The last-scan query failed; this does not mean there were no controls',
   'Buscar vivienda...':'Search property...',
   'Matrícula, temporal o vivienda...':'Plate, temporary plate or property...',
   'Matrícula, vivienda o tipo...':'Plate, property or type...',
@@ -1029,6 +1162,84 @@ const PARKING_UI_EN_ATTRIBUTES={
   'Buscar en matrículas o vivienda...':'Search plates or property...',
   'Buscar en matrículas o vivienda…':'Search plates or property...'
 };
+
+Object.assign(PARKING_UI_EN_EXACT,{
+  "Comprobar plantillas sin enviar": "Check templates without sending",
+  "Comprobación pendiente.": "Check pending.",
+  "Consulta en Resend publicación, remitente y variables sin enviar ni modificar la cola.": "Read publication, sender and variable details from Resend without sending emails or changing the queue.",
+  "Esto verifica publicación, nombres de variables y remitente. NO valida el diseño HTML, la fotografía CID, los enlaces finales ni autoriza enviar.": "This checks publishing, variable names and sender. It does NOT validate HTML layout, CID photos, final links or permit sending.",
+  "Plantillas publicadas (5 correos)": "Published templates (5 emails)",
+  "RESEND · COMPROBACIÓN SEGURA": "RESEND · SAFE CHECK",
+  "Comprobando metadatos publicados en Resend, sin enviar correos…": "Checking published Resend metadata without sending email…",
+  "Seguridad operativa:": "Operational safety:",
+  "Envíos bloqueados según flags consultados": "Email sending blocked according to checked flags",
+  "Revisar flags: la configuración no coincide con el modo seguro": "Review flags: settings do not match safe mode",
+  "Plantillas Resend:": "Resend templates:"
+});
+Object.assign(PARKING_UI_EN_EXACT,{
+  "Vivienda incluida en el correo:": "Dwelling in the email:",
+  "Vivienda vinculada actualmente (referencia):": "Currently associated dwelling (reference only):",
+  "El correo muestra la vivienda asociada actualmente. No se ha verificado que esta asociación existiera en la fecha del hecho; la distinción se conserva en los datos y no se modifica el destinatario original.": "The email shows the currently associated dwelling. This link has not been verified as existing at the time of the incident; the data retains that distinction and the original recipient is unchanged.",
+  "Existe una vivienda vinculada actualmente, pero no se cumplen las condiciones para incluirla en el correo original. No se atribuye al propietario del hecho.": "A dwelling is currently associated, but the conditions for including it in the original email are not met. No responsibility at the time is inferred.",
+  "Motivo registrado al ocurrir el hecho:": "Reason recorded at the time:",
+  "La matrícula o el expediente tiene una vivienda vinculada en los datos actuales. No se puede afirmar que esa vinculación existiera al producirse el hecho. El correo mantiene «No identificada» hasta que se acredite la vinculación original.":
+    "The plate or case has a dwelling in current records. This does not prove that the association existed at the time of the incident. The email retains Not identified until the original link is verified.",
+  "La matrícula figura como no registrada en el motivo original; el vehículo puede tener una vivienda vinculada actualmente. Esto no confirma su situación en la fecha del hecho ni habilita enviar una creación ya cerrada.":
+    "The original reason says the plate was not registered, although the vehicle may now have an associated dwelling. This does not prove its status at the time or permit a creation email for a closed case."
+});
+Object.assign(PARKING_UI_EN_EXACT,{
+  "Matrícula de la incidencia:": "Incident plate:",
+  "Vivienda del destinatario:": "Recipient's dwelling:",
+  "Fecha y hora de registro:": "Registration date and time:",
+  "Fecha y hora de cierre:": "Closure date and time:",
+  "La matrícula procede del evento original; la vivienda solo se identifica con vinculación histórica verificada.": "The plate comes from the original event; the dwelling is identified only through a verified historical association.",
+});
+
+Object.assign(PARKING_UI_EN_EXACT,{
+  "Backend de correo desactualizado o contrato incompleto. La previsualización y el envío permanecen bloqueados.": "Email backend is outdated or its contract is incomplete. Preview and sending remain blocked.",
+  "La vivienda está corroborada con el responsable original y la asociación actual; NO existe sello histórico inmutable. Puede haber cambios posteriores no registrados.": "The dwelling is corroborated by the original responsible person and current association; there is NO immutable historical seal. Later changes may not be recorded.",
+  "Pruebas de correo": "Email tests",
+  "Previsualización de correos de incidencia": "Incident email preview",
+  "Consulta una incidencia real sin crear registros nuevos ni alterar su cola. La fotografía es privada y solo se muestra a ADMIN.": "Review a real incident without creating records or changing its queue. The private photograph is only shown to ADMIN.",
+  "La creación muestra foto y botón «Ver incidencia». El cierre muestra «Ver incidencia» y «Ver PDF». Los enlaces actuales apuntan a la aplicación principal, NO a PRE.": "Creation shows the photo and View incident. Closure shows View incident and View PDF. Links currently point to the main app, NOT staging.",
+  "Evento que quieres comprobar": "Event to check",
+  "Cargando incidencias…": "Loading incidents…",
+  "Actualizar selección": "Refresh selection",
+  "Previsualizar sin enviar": "Preview without sending",
+  "La prueba todavía no se ha iniciado. No se envían correos al previsualizar.": "The test has not started. Preview does not send emails.",
+  "Cargando…": "Loading…",
+  "Selecciona un evento…": "Select an event…",
+  "Selecciona una incidencia y pulsa «Previsualizar sin enviar».": "Select an incident and press Preview without sending.",
+  "Consultando únicamente eventos de incidencia…": "Fetching incident events only…",
+  "Preparando vista previa privada. No se enviará correo…": "Preparing private preview. No email will be sent…",
+  "No se pudieron cargar las incidencias": "Could not load incidents",
+  "Sin imagen incrustada para este evento.": "No embedded image for this event.",
+  "Fotografía inicial de la incidencia": "Initial incident photograph",
+  "Fotografía original": "Original photograph",
+  "Motivo:": "Reason:",
+  "Estado actual:": "Current status:",
+  "Destinatario original:": "Original recipient:",
+  "CC originales:": "Original CC:",
+  "Destino del posible correo de prueba:": "Possible test email recipient:",
+  "Plantilla:": "Template:",
+  "PDF oficial de cierre:": "Official closure PDF:",
+  "Disponible": "Available",
+  "No disponible o no verificado": "Unavailable or unverified",
+  "La vista previa utiliza las mismas variables y evidencia del envío; no confirma que la aplicación principal esté actualizada.": "The preview uses the same variables and evidence as sending; it does not confirm the main app is updated.",
+  "Enviar UNA prueba al destinatario autorizado": "Send ONE test to the authorized recipient",
+  "Solo después de tu confirmación, sin modificar la cola real.": "Only after your confirmation, without modifying the live queue.",
+  "Envío deshabilitado: requiere lista de eventos, autorización independiente y validación de enlaces.": "Sending disabled: an event allowlist, independent approval and verified links are required.",
+  "No reintentar: una respuesta incierta exige conciliación manual.": "Do not retry: an uncertain response needs manual reconciliation.",
+  "Revisa el correo de prueba:": "Review the test email:",
+  "Para confirmar escribe exactamente ENVIAR PRUEBA": "To confirm, type exactly ENVIAR PRUEBA",
+  "Resend aceptó el mensaje de prueba para": "Resend accepted the test message for",
+  "El correo debe verificarse por separado.": "Email delivery must be verified separately.",
+  "Creación": "Creation",
+  "Cierre": "Closure",
+  "Vista previa:": "Preview:",
+  "Sin envío": "No sending",
+  "No se enviará correo…": "No email will be sent…",
+});
 
 Object.assign(PARKING_UI_EN_EXACT,{
   'Búsqueda global':'Global search',
@@ -1118,15 +1329,15 @@ Object.assign(PARKING_UI_EN_EXACT,{
   'Esta vivienda todavía no tiene vehículos registrados.':'This property does not have any registered vehicles yet.',
   'Contraseña temporal generada.':'Temporary password generated.',
   'Copiala ahora. No quedará visible después de cerrar esta pantalla.':'Copy it now. It will no longer be visible after this screen is closed.',
-  'Uno o dos perfiles. Se admite ADMIN + PROPIETARIO o CONTROL + PROPIETARIO; no ADMIN + CONTROL.':'One or two profiles. ADMIN + OWNER or ACCESS CONTROL + OWNER are allowed; ADMIN + ACCESS CONTROL is not.',
+  'Uno, dos o tres perfiles. ADMIN + CONTROL requiere también PROPIETARIO.':'One, two or three profiles. ADMIN + ACCESS CONTROL also requires OWNER.',
   'La moto quedará':'The motorcycle will remain',
   'Al guardar se asignará automáticamente el':'When saved, the following will be assigned automatically:',
   'Los dos slots están ocupados. El vehículo quedará':'Both slots are occupied. The vehicle will remain',
   'Este vehículo no tiene un QR válido. Debe estar Activo y con QR Activo.':'This vehicle does not have a valid QR code. It must be Active with an Active QR code.',
   'Contraseña copiada.':'Password copied.',
   'No se pudo copiar automáticamente.':'It could not be copied automatically.',
-  'Selecciona uno o dos perfiles.':'Select one or two profiles.',
-  'ADMIN + CONTROL no es una combinación permitida.':'ADMIN + ACCESS CONTROL is not an allowed combination.',
+  'Selecciona entre uno y tres perfiles.':'Select between one and three profiles.',
+  'ADMIN + CONTROL requiere también PROPIETARIO.':'ADMIN + ACCESS CONTROL also requires OWNER.',
   'Datos guardados.':'Data saved.',
   'Las motos se controlan por matrícula y no utilizan QR.':'Motorcycles are checked by plate and do not use QR codes.',
   'El QR anterior dejará de ser válido. ¿Continuar?':'The previous QR code will no longer be valid. Continue?',
@@ -1473,8 +1684,8 @@ function uiTranslateDynamic(text){
   );
 
   value=value.replace(
-    /^¿Liberar el Slot (.+) de (.+)\? El vehículo quedará registrado pero sin QR asociado\.$/,
-    'Release Slot $1 from $2? The vehicle will remain registered without an associated QR code.'
+    /^¿Liberar el Slot (.+) de (.+)\? El vehículo quedará en reserva y conservará su QR, sin autorización de estacionamiento\.$/,
+    'Release Slot $1 from $2? The vehicle will remain on reserve with its QR, but without parking authorization.'
   );
 
   value=value.replace(
@@ -1830,6 +2041,66 @@ function startParkingI18nObserver(){
     }
   );
 }
+
+// Inicio propietario: acción por vivienda para intercambiar QR permanentes.
+PARKING_I18N.es.ownerSwap={
+  action:'Cambiar coche de plaza',
+  title:'Cambiar qué coche aparca',
+  close:'Cancelar',
+  help:'Solo coches ya registrados en esta vivienda. Elige el que está en reserva y después la plaza que va a ocupar.',
+  none:'No hay coches registrados en reserva. Añade primero el otro coche en esta vivienda.',
+  noReserveHelp:'Para cambiar de coche, añade primero el coche que falta. No se utiliza matrícula temporal.',
+  onReserve:'Sin plaza · en reserva',
+  reserveOne:'1 coche en reserva',
+  reserveCount:'{count} coches en reserva',
+  chooseCar:'¿Qué coche quieres que aparque?',
+  chooseSlot:'¿En qué plaza va a aparcar?',
+  occupied:'La ocupa {plate}',
+  free:'Libre',
+  review:'3. Comprueba cómo quedarán las plazas',
+  before:'Antes',
+  after:'Después',
+  outgoing:'El coche {plate} pasará a reserva y NO podrá aparcar hasta tener plaza.',
+  noOutgoing:'La plaza estaba libre. No se retirará ningún coche.',
+  qrUnchanged:'Cada coche conserva su QR original. No se intercambian ni se regeneran códigos.',
+  agree:'He comprobado las matrículas y entiendo qué coche podrá aparcar y cuál quedará en reserva.',
+  selectCarAndSlot:'Selecciona un coche y después una plaza para ver el resultado antes de confirmar.',
+  confirmExchange:'Confirmar cambio de coche',
+  confirmFree:'Confirmar asignación de plaza',
+  saving:'Comprobando y guardando…',
+  done:'Plazas actualizadas: {plate} ya ocupa la plaza elegida.',
+  changed:'La situación de esta vivienda cambió. Se ha actualizado Inicio; revisa de nuevo antes de confirmar.',
+  uncertain:'No se pudo confirmar el resultado. Revisa Inicio antes de volver a intentarlo; no se repetirá automáticamente.'
+};
+PARKING_I18N.en.ownerSwap={
+  action:'Change parked car',
+  title:'Change which car may park',
+  close:'Cancel',
+  help:'Only cars already registered to this property. Select the reserved car and then the parking slot it will occupy.',
+  none:'There is no registered reserve car. Add the other car to this property first.',
+  noReserveHelp:'To change cars, first add the new car to this property. Do not use a temporary plate.',
+  onReserve:'No slot · on reserve',
+  reserveOne:'1 car on reserve',
+  reserveCount:'{count} cars on reserve',
+  chooseCar:'Which car do you want to park?',
+  chooseSlot:'Which parking slot will it take?',
+  occupied:'Occupied by {plate}',
+  free:'Free',
+  review:'3. Check how the slots will look',
+  before:'Before',
+  after:'After',
+  outgoing:'Car {plate} will move to reserve and CANNOT park until it has a slot.',
+  noOutgoing:'This slot was free. No car will be removed.',
+  qrUnchanged:'Each car keeps its original QR. Codes are never swapped or regenerated.',
+  agree:'I checked both plates and understand which car can park and which is on reserve.',
+  selectCarAndSlot:'Select a car, then a slot to see what will happen before confirming.',
+  confirmExchange:'Confirm car change',
+  confirmFree:'Confirm slot assignment',
+  saving:'Checking and saving…',
+  done:'Slots updated: {plate} now occupies the selected slot.',
+  changed:'This property changed while you were reviewing. Home has been refreshed; check again before confirming.',
+  uncertain:'The outcome could not be confirmed. Check Home before trying again; the action will not be retried automatically.'
+};
 
 function i18nGet(object,path){
   return String(path||'')
@@ -2392,6 +2663,27 @@ function parkingComplianceRecovery(raw,days,rules){
   return Math.min(raw,rules.recovery_cap_points,points);
 }
 
+// Current-owner portfolio view, separate from historical ownership at incident time.
+// One home: same incidents and score as that home. Multiple homes: all their
+// unique incident records enter the existing scorer together (no mean/weight).
+function parkingOwnerScoreScope(row,all,housing,_ownerAtEvent=''){
+ const homeId=row?.ID_Vivienda||'';
+ const homes=Array.isArray(housing)?housing:[];
+ const home=homeId?(all||[]).filter(x=>x.ID_Vivienda===homeId):[];
+ const dwelling=homes.find(h=>h.ID_Vivienda===homeId);
+ const ownerId=dwelling?.ResponsableUserId||'';
+ const ownerDwellings=ownerId?homes.filter(h=>h.ResponsableUserId===ownerId):[];
+ const homeIds=new Set(ownerDwellings.map(h=>h.ID_Vivienda).filter(Boolean));
+ const owned=ownerId?(all||[]).filter(x=>homeIds.has(x.ID_Vivienda)):[];
+ const soleDwelling=ownerDwellings.length===1;
+ const sameIds=home.length===owned.length&&
+   home.every(x=>owned.some(y=>String(y.ID_Incidencia)===String(x.ID_Incidencia)));
+ const aligned=!!ownerId&&soleDwelling&&sameIds;
+ const hasUnknownHistory=owned.some(x=>!x.ID_PropietarioAlHecho);
+ return {home,ownerId,owned,aligned,soleDwelling,hasUnknownHistory,
+   ownerDwellingCount:ownerDwellings.length,ownerDwellings};
+}
+
 function parkingScore(rows,options={}){
   const rules=parkingComplianceRules(options.rules||parkingComplianceActiveRules());
   const now=Number(options.now||Date.now()),cut=now-rules.window_days*86400000;
@@ -2496,9 +2788,6 @@ function preferredUiRole(roles=userRoles()){return roles.includes('ADMIN')?'ADMI
 function activeUiRole(){const roles=userRoles(),saved=loadUiState().activeRole;if(saved&&roles.includes(saved))return saved;return preferredUiRole(roles)}
 function setActiveUiRole(role){if(!userRoles().includes(role))return;saveUiState({activeRole:role});state.activeRole=role;shell();go(defaultViewForRole(role))}
 function restoredStartView(){const ui=loadUiState(),role=activeUiRole(),view=ui.view||'';const adminViews=['dashboard','search','dataReview','users','housing','vehicles','incidents','requests','audit','config','profile'];const allowed={ADMIN:adminViews,CONTROL:['control','search','incidents','profile'],PROPIETARIO:['ownerHome','ownerHousing','ownerVehicles','ownerIncidents','ownerRequests','profile']};return (allowed[role]||[]).includes(view)?view:defaultViewForRole(role)}
-// Keep the emailed PDF_URL stable. With a valid session, request the private
-// signed PDF and download it directly: never render the incident details page.
-// Without a session, login preserves the URL and resumes this action afterward.
 function officialPdfEmailLinkIncidentId(){
   const params=new URLSearchParams(location.search);
   const id=params.get('openIncident')||'';
@@ -2968,14 +3257,9 @@ function login(message=''){
 
 function isMobileViewport(){return window.matchMedia&&window.matchMedia('(max-width:720px)').matches}
 function userManualUrl(){
-  const file=currentLanguage()==='en'
-    ?'Community_Parking_User_Manual_EN.pdf'
-    :'Manual_Usuario_Parking_Comunidad_ES.pdf';
-
-  return new URL(
-    `./docs/user-manual/${file}`,
-    location.href
-  ).href;
+  const language=currentLanguage()==='en'?'en':'es';
+  // One shared Pages manual for PRE and PRO.
+  return 'https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang='+language;
 }
 
 function openUserManual(){
@@ -3766,7 +4050,7 @@ async function manager(kind){
     }
     if(kind==='vehicles'){state.cache.adminRequests=data.requests||[];state.cache.adminIncidents=data.incidents||[];const hm=new Map((opts?.housing||[]).map(h=>[h.ID_Vivienda,h]));rows=[...rows].sort((a,b)=>naturalSort(housingShort(hm.get(a.ID_Vivienda)),housingShort(hm.get(b.ID_Vivienda)))||naturalSort(a.MatriculaHabitual,b.MatriculaHabitual));state.cache[kind]=rows;}
     const actions=(r,i)=>{let inner='';if(kind==='users')inner=`<button class="secondary edit" data-i="${i}">Editar</button><button class="secondary password" data-i="${i}">Contraseña</button><button class="secondary close-sessions" data-i="${i}">Cerrar sesiones</button>`;else if(kind==='housing')inner=`<button class="secondary housing-detail" data-i="${i}">Ficha</button><button class="secondary edit" data-i="${i}">Editar</button><button class="secondary housing-vehicles" data-i="${i}">Vehículos</button>`;else if(kind==='vehicles'){const qr=r.Tipo==='Moto'?'':`<button class="secondary qr" data-i="${i}">QR</button>`,renew=r.Tipo!=='Moto'&&r.Estado==='Activo'&&['1','2'].includes(String(r.Slot||''))&&r.QR_Estado==='Revocado'?`<button class="secondary renew" data-i="${i}">Renovar QR</button>`:'';inner=`<button class="secondary vehicle-history" data-i="${i}">Historial</button>${r.Estado==='Activo'?`<button class="secondary replace-vehicle" data-i="${i}">Reemplazar</button>`:''}<button class="secondary edit" data-i="${i}">Editar</button><button class="secondary periods" data-i="${i}">Temporales</button>${qr}${renew}`}else inner=`<button class="secondary edit" data-i="${i}">Editar</button>`;return actionMenuHtml(inner)};
-    const tableHtml=kind==='vehicles'?`<div class="tablebox compact-table admin-data-view vehicles-admin-view"><table class="table responsive-data-table vehicles-admin-table"><thead><tr><th><input type="checkbox" id="bulk-all"></th><th>Matrícula habitual</th><th>Matrícula temporal</th><th>Vigencia temporal</th><th>Vivienda</th><th>Slot</th><th>Clase</th><th>Estado</th><th>QR</th><th>Solicitudes</th><th>Incidencias</th><th>Acciones</th></tr></thead><tbody id="data-body">${rows.map((r,i)=>{const tmp=r.PeriodoTemporalActual,hasSlot=r.Tipo!=='Moto'&&['1','2'].includes(String(r.Slot||''));return `<tr data-i="${i}"><td data-label="Seleccionar"><input class="bulk-vehicle" type="checkbox" value="${esc(r.ID_Vehiculo)}"></td><td data-label="Matrícula habitual"><b>${esc(r.MatriculaHabitual||'—')}</b></td><td data-label="Matrícula temporal">${tmp?`<b class="temp-active">${esc(tmp.MatriculaTemporal)}</b>`:'—'}</td><td data-label="Vigencia temporal">${tmp?`${esc(dateEs(tmp.Desde))} → ${esc(dateEs(tmp.Hasta))}`:'—'}</td><td data-label="Vivienda">${esc(displayCell('vehicles',r,'ID_Vivienda'))}</td><td data-label="Slot">${esc(r.Tipo==='Moto'?'No aplica':hasSlot?'Slot '+r.Slot:'Sin slot')}</td><td data-label="Clase">${r.Tipo==='Moto'?'Moto':'Vehículo'}</td><td data-label="Estado"><span class="status ${r.Estado==='Activo'?'':'bad'}">${esc(r.Estado||'—')}</span></td><td data-label="QR">${esc(r.Tipo==='Moto'?'No aplica':hasSlot?(r.QR_Estado||'—'):'—')}</td><td data-label="Solicitudes">${requestSummaryForVehicle(r.ID_Vehiculo)}</td><td data-label="Incidencias">${incidentSummaryForVehicle(r.ID_Vehiculo)}</td><td data-label="Acciones">${actions(r,i)}</td></tr>`}).join('')}</tbody></table>${rows.length?'':'<div class="empty">No hay registros.</div>'}</div>`:`<div class="tablebox compact-table admin-data-view"><table class="table responsive-data-table"><thead><tr>${c.cols.map(x=>{
+    const tableHtml=kind==='vehicles'?`<div class="tablebox compact-table admin-data-view vehicles-admin-view"><table class="table responsive-data-table vehicles-admin-table"><thead><tr><th><input type="checkbox" id="bulk-all"></th><th>Matrícula habitual</th><th>Matrícula temporal</th><th>Vigencia temporal</th><th>Vivienda</th><th>Slot</th><th>Clase</th><th>Estado</th><th>QR</th><th>Solicitudes</th><th>Incidencias</th><th>Acciones</th></tr></thead><tbody id="data-body">${rows.map((r,i)=>{const tmp=r.PeriodoTemporalActual,hasSlot=r.Tipo!=='Moto'&&['1','2'].includes(String(r.Slot||''));return `<tr data-i="${i}"><td data-label="Seleccionar"><input class="bulk-vehicle" type="checkbox" value="${esc(r.ID_Vehiculo)}"></td><td data-label="Matrícula habitual"><b>${esc(r.MatriculaHabitual||'—')}</b></td><td data-label="Matrícula temporal">${tmp?`<b class="temp-active">${esc(tmp.MatriculaTemporal)}</b>`:'—'}</td><td data-label="Vigencia temporal">${tmp?`${esc(dateEs(tmp.Desde))} → ${esc(dateEs(tmp.Hasta))}`:'—'}</td><td data-label="Vivienda">${esc(displayCell('vehicles',r,'ID_Vivienda'))}</td><td data-label="Slot">${esc(r.Tipo==='Moto'?'No aplica':hasSlot?'Slot '+r.Slot:'Sin slot')}</td><td data-label="Clase">${r.Tipo==='Moto'?'Moto':'Vehículo'}</td><td data-label="Estado"><span class="status ${r.Estado==='Activo'?'':'bad'}">${esc(r.Estado||'—')}</span></td><td data-label="QR">${esc(r.Tipo==='Moto'?'No aplica':(r.QR_Estado||'—'))}</td><td data-label="Solicitudes">${requestSummaryForVehicle(r.ID_Vehiculo)}</td><td data-label="Incidencias">${incidentSummaryForVehicle(r.ID_Vehiculo)}</td><td data-label="Acciones">${actions(r,i)}</td></tr>`}).join('')}</tbody></table>${rows.length?'':'<div class="empty">No hay registros.</div>'}</div>`:`<div class="tablebox compact-table admin-data-view"><table class="table responsive-data-table"><thead><tr>${c.cols.map(x=>{
   if(kind==='users'&&['Nombre','ViviendasAsignadas'].includes(x)){
     const active=userSort.key===x;
     const arrow=active?(userSort.dir==='asc'?' ↑':' ↓'):'';
@@ -3838,7 +4122,7 @@ async function housingVehicles(h){
     state.cache.vehicles=data.rows;state.cache.adminRequests=data.requests||[];state.cache.adminIncidents=data.incidents||[];if(opts)state.cache.formOptions=opts;
     const owner=(opts?.owners||[]).find(u=>u.Email===h.Responsable),ownerName=owner?.Nombre||h.Responsable||'Sin responsable';
     const active=rows.filter(v=>v.Estado==='Activo'&&v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||''))).length,motos=rows.filter(v=>v.Estado==='Activo'&&v.Tipo==='Moto').length;
-    $('#main').innerHTML=`<div class="head"><div><h1>Vehículos · ${esc(housingShort(h))}</h1><div class="muted">${esc(ownerName)} · ${active}/2 slots ocupados · ${motos} motos activas · ${rows.length} registrados</div></div><div class="actions"><button class="secondary" id="housing-back">← Viviendas</button><button id="housing-new-vehicle">＋ Nuevo vehículo</button></div></div><div id="editor"></div><div class="tablebox compact-table admin-data-view"><table class="table responsive-data-table"><thead><tr><th>Matrícula habitual</th><th>Matrícula temporal</th><th>Vigencia temporal</th><th>Vivienda</th><th>Slot</th><th>Clase</th><th>Estado</th><th>QR</th><th>Solicitudes</th><th>Incidencias</th><th>Acciones</th></tr></thead><tbody>${rows.map((v,i)=>{const tmp=v.PeriodoTemporalActual,hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||''));return `<tr><td data-label="Matrícula habitual"><b>${esc(v.MatriculaHabitual||'—')}</b></td><td data-label="Matrícula temporal">${tmp?`<b class="temp-active">${esc(tmp.MatriculaTemporal)}</b>`:'—'}</td><td data-label="Vigencia temporal">${tmp?`${esc(dateEs(tmp.Desde))} → ${esc(dateEs(tmp.Hasta))}`:'—'}</td><td data-label="Vivienda">${esc(housingShort(h))}</td><td data-label="Slot">${esc(v.Tipo==='Moto'?'No aplica':hasSlot?'Slot '+v.Slot:'Sin slot')}</td><td data-label="Clase">${v.Tipo==='Moto'?'Moto':'Vehículo'}</td><td data-label="Estado"><span class="status ${v.Estado==='Activo'?'':'bad'}">${esc(v.Estado||'—')}</span></td><td data-label="QR">${esc(v.Tipo==='Moto'?'No aplica':hasSlot?(v.QR_Estado||'—'):'—')}</td><td data-label="Solicitudes">${requestSummaryForVehicle(v.ID_Vehiculo)}</td><td data-label="Incidencias">${incidentSummaryForVehicle(v.ID_Vehiculo)}</td><td data-label="Acciones">${actionMenuHtml(`<button class="secondary hv-edit" data-i="${i}">Editar</button><button class="secondary hv-periods" data-i="${i}">Temporales</button>${v.Tipo==='Moto'?'':`<button class="secondary hv-qr" data-i="${i}">QR</button>${v.Estado==='Activo'&&hasSlot&&v.QR_Estado==='Revocado'?`<button class="secondary hv-renew" data-i="${i}">Renovar QR</button>`:''}`}`)}</td></tr>`}).join('')}</tbody></table>${rows.length?'':'<div class="empty">Esta vivienda todavía no tiene vehículos registrados.</div>'}</div>`;
+    $('#main').innerHTML=`<div class="head"><div><h1>Vehículos · ${esc(housingShort(h))}</h1><div class="muted">${esc(ownerName)} · ${active}/2 slots ocupados · ${motos} motos activas · ${rows.length} registrados</div></div><div class="actions"><button class="secondary" id="housing-back">← Viviendas</button><button id="housing-new-vehicle">＋ Nuevo vehículo</button></div></div><div id="editor"></div><div class="tablebox compact-table admin-data-view"><table class="table responsive-data-table"><thead><tr><th>Matrícula habitual</th><th>Matrícula temporal</th><th>Vigencia temporal</th><th>Vivienda</th><th>Slot</th><th>Clase</th><th>Estado</th><th>QR</th><th>Solicitudes</th><th>Incidencias</th><th>Acciones</th></tr></thead><tbody>${rows.map((v,i)=>{const tmp=v.PeriodoTemporalActual,hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||''));return `<tr><td data-label="Matrícula habitual"><b>${esc(v.MatriculaHabitual||'—')}</b></td><td data-label="Matrícula temporal">${tmp?`<b class="temp-active">${esc(tmp.MatriculaTemporal)}</b>`:'—'}</td><td data-label="Vigencia temporal">${tmp?`${esc(dateEs(tmp.Desde))} → ${esc(dateEs(tmp.Hasta))}`:'—'}</td><td data-label="Vivienda">${esc(housingShort(h))}</td><td data-label="Slot">${esc(v.Tipo==='Moto'?'No aplica':hasSlot?'Slot '+v.Slot:'Sin slot')}</td><td data-label="Clase">${v.Tipo==='Moto'?'Moto':'Vehículo'}</td><td data-label="Estado"><span class="status ${v.Estado==='Activo'?'':'bad'}">${esc(v.Estado||'—')}</span></td><td data-label="QR">${esc(v.Tipo==='Moto'?'No aplica':(v.QR_Estado||'—'))}</td><td data-label="Solicitudes">${requestSummaryForVehicle(v.ID_Vehiculo)}</td><td data-label="Incidencias">${incidentSummaryForVehicle(v.ID_Vehiculo)}</td><td data-label="Acciones">${actionMenuHtml(`<button class="secondary hv-edit" data-i="${i}">Editar</button><button class="secondary hv-periods" data-i="${i}">Temporales</button>${v.Tipo==='Moto'?'':`<button class="secondary hv-qr" data-i="${i}">QR</button>${v.Estado==='Activo'&&hasSlot&&v.QR_Estado==='Revocado'?`<button class="secondary hv-renew" data-i="${i}">Renovar QR</button>`:''}`}`)}</td></tr>`}).join('')}</tbody></table>${rows.length?'':'<div class="empty">Esta vivienda todavía no tiene vehículos registrados.</div>'}</div>`;
     $('#housing-back').onclick=housing;
     $('#housing-new-vehicle').onclick=()=>vehicleEditor(null,h);
     document.querySelectorAll('.hv-edit').forEach(b=>b.onclick=()=>vehicleEditor(rows[b.dataset.i],h));
@@ -3896,22 +4180,22 @@ function passwordEditor(user){
   $('#editor').scrollIntoView({behavior:'smooth'});
 }
 
-function field([name,label,type],row={}){const val=esc(row[name]||'');if(type==='roles'){const selected=String(row[name]||'').split(',');return `<div class="field wide"><label>${label}</label><div class="actions">${['ADMIN','CONTROL','PROPIETARIO'].map(role=>`<label class="btn secondary" style="cursor:pointer"><input class="role-check" type="checkbox" value="${role}" ${selected.includes(role)?'checked':''}> ${role}</label>`).join('')}</div><span class="muted" style="font-size:.8rem">Uno o dos perfiles. Se admite ADMIN + PROPIETARIO o CONTROL + PROPIETARIO; no ADMIN + CONTROL.</span></div>`}if(type==='owner'){const options=(state.cache.formOptions?.owners||[]).map(u=>`<option value="${esc(u.Email)}" ${u.Email===row[name]?'selected':''}>${esc(ownerLabel(u))}</option>`).join('');return `<div class="field"><label>${label}</label><select name="${name}"><option value="">Sin responsable</option>${options}</select></div>`}if(type==='housing'){const options=(state.cache.formOptions?.housing||[]).map(h=>`<option value="${esc(h.ID_Vivienda)}" ${h.ID_Vivienda===row[name]?'selected':''}>${esc(housingLabel(h))}</option>`).join('');return `<div class="field wide"><label>${label}</label><select name="${name}" required><option value="">Selecciona vivienda</option>${options}</select></div>`}if(type.startsWith('select:'))return `<div class="field"><label>${label}</label><select name="${name}">${type.slice(7).split('|').map(o=>`<option ${o===row[name]?'selected':''}>${o}</option>`).join('')}</select></div>`;if(type==='textarea')return `<div class="field"><label>${label}</label><textarea name="${name}">${val}</textarea></div>`;return `<div class="field"><label>${label}</label><input name="${name}" type="${type}" value="${val}"></div>`}
-function editor(kind,row){if(kind==='vehicles')return vehicleEditor(row);const c=configs[kind],housingInfo=kind==='users'&&row?(()=>{const hs=userAssignedHousing(row);return `<div class="field wide"><label>Viviendas asignadas</label><div class="message">${hs.length?hs.map(h=>`<b>${esc(housingShort(h))}</b>`).join(' · '):'Sin viviendas asignadas.'}</div><span class="muted" style="font-size:.8rem">La asignación se gestiona desde Viviendas mediante el propietario responsable.</span></div>`})():'';$('#editor').innerHTML=`<form class="card form" id="edit-form"><h2 class="wide">${row?'Editar':'Nuevo'} ${c.title.toLowerCase()}</h2>${c.fields.map(f=>field(f,row||{})).join('')}${housingInfo}<div class="wide actions"><button>Guardar</button><button type="button" class="secondary" id="cancel">Cancelar</button></div></form>`;$('#cancel').onclick=()=>$('#editor').innerHTML='';$('#edit-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;busy(b);const data=Object.fromEntries(new FormData(e.target));if(kind==='users'){const roles=[...e.target.querySelectorAll('.role-check:checked')].map(x=>x.value);if(!roles.length||roles.length>2){toast('Selecciona uno o dos perfiles.',true);busy(b,false);return}if(roles.includes('ADMIN')&&roles.includes('CONTROL')){toast('ADMIN + CONTROL no es una combinación permitida.',true);busy(b,false);return}data.Rol=roles.join(',')}if(row)data[c.id]=row[c.id];try{const out=await call(c.save,data);toast(kind==='users'&&out?.created&&out?.inviteEmailSent?'Usuario creado. Invitación enviada por correo.':'Datos guardados.');manager(kind)}catch(x){toast(x.message,true);busy(b,false)}};$('#editor').scrollIntoView({behavior:'smooth'})}
+function field([name,label,type],row={}){const val=esc(row[name]||'');if(type==='roles'){const selected=String(row[name]||'').split(',');return `<div class="field wide"><label>${label}</label><div class="actions">${['ADMIN','CONTROL','PROPIETARIO'].map(role=>`<label class="btn secondary" style="cursor:pointer"><input class="role-check" type="checkbox" value="${role}" ${selected.includes(role)?'checked':''}> ${role}</label>`).join('')}</div><span class="muted" style="font-size:.8rem">Uno, dos o tres perfiles. ADMIN + CONTROL requiere también PROPIETARIO.</span></div>`}if(type==='owner'){const options=(state.cache.formOptions?.owners||[]).map(u=>`<option value="${esc(u.Email)}" ${u.Email===row[name]?'selected':''}>${esc(ownerLabel(u))}</option>`).join('');return `<div class="field"><label>${label}</label><select name="${name}"><option value="">Sin responsable</option>${options}</select></div>`}if(type==='housing'){const options=(state.cache.formOptions?.housing||[]).map(h=>`<option value="${esc(h.ID_Vivienda)}" ${h.ID_Vivienda===row[name]?'selected':''}>${esc(housingLabel(h))}</option>`).join('');return `<div class="field wide"><label>${label}</label><select name="${name}" required><option value="">Selecciona vivienda</option>${options}</select></div>`}if(type.startsWith('select:'))return `<div class="field"><label>${label}</label><select name="${name}">${type.slice(7).split('|').map(o=>`<option ${o===row[name]?'selected':''}>${o}</option>`).join('')}</select></div>`;if(type==='textarea')return `<div class="field"><label>${label}</label><textarea name="${name}">${val}</textarea></div>`;return `<div class="field"><label>${label}</label><input name="${name}" type="${type}" value="${val}"></div>`}
+function editor(kind,row){if(kind==='vehicles')return vehicleEditor(row);const c=configs[kind],housingInfo=kind==='users'&&row?(()=>{const hs=userAssignedHousing(row);return `<div class="field wide"><label>Viviendas asignadas</label><div class="message">${hs.length?hs.map(h=>`<b>${esc(housingShort(h))}</b>`).join(' · '):'Sin viviendas asignadas.'}</div><span class="muted" style="font-size:.8rem">La asignación se gestiona desde Viviendas mediante el propietario responsable.</span></div>`})():'';$('#editor').innerHTML=`<form class="card form" id="edit-form"><h2 class="wide">${row?'Editar':'Nuevo'} ${c.title.toLowerCase()}</h2>${c.fields.map(f=>field(f,row||{})).join('')}${housingInfo}<div class="wide actions"><button>Guardar</button><button type="button" class="secondary" id="cancel">Cancelar</button></div></form>`;$('#cancel').onclick=()=>$('#editor').innerHTML='';$('#edit-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;busy(b);const data=Object.fromEntries(new FormData(e.target));if(kind==='users'){const roles=[...e.target.querySelectorAll('.role-check:checked')].map(x=>x.value);if(!roles.length||roles.length>3){toast('Selecciona entre uno y tres perfiles.',true);busy(b,false);return}if(roles.length===2&&roles.includes('ADMIN')&&roles.includes('CONTROL')){toast('ADMIN + CONTROL requiere también PROPIETARIO.',true);busy(b,false);return}data.Rol=roles.join(',')}if(row)data[c.id]=row[c.id];try{const out=await call(c.save,data);toast(kind==='users'&&out?.created&&out?.inviteEmailSent?'Usuario creado. Invitación enviada por correo.':'Datos guardados.');manager(kind)}catch(x){toast(x.message,true);busy(b,false)}};$('#editor').scrollIntoView({behavior:'smooth'})}
 function availableSlotsClient(housingId,excludeId=''){const used=(state.cache.vehicles||[]).filter(v=>v.ID_Vivienda===housingId&&v.Estado==='Activo'&&v.Tipo!=='Moto'&&v.ID_Vehiculo!==excludeId).map(v=>String(v.Slot));return ['1','2'].filter(x=>!used.includes(x))}
 function vehicleEditor(row,contextHousing=null){
   const hOpts=state.cache.formOptions?.housing||[],base=row||{},selectedHousing=base.ID_Vivienda||contextHousing?.ID_Vivienda||'',housingOptions=hOpts.map(h=>`<option value="${esc(h.ID_Vivienda)}" ${h.ID_Vivienda===selectedHousing?'selected':''}>${esc(housingLabel(h))}</option>`).join('');
   if(!row){
     $('#editor').innerHTML=`<form class="card form" id="edit-form"><h2 class="wide">Nuevo vehículo</h2><div class="message wide"><b>Asignación automática de slot:</b> se utilizará primero el Slot 1 y luego el Slot 2. Si ambos están ocupados, el vehículo quedará <b>Desasignado</b>. Las motos no ocupan slot.</div><div class="field wide"><label>Vivienda</label><select name="ID_Vivienda" id="veh-housing" required><option value="">Selecciona vivienda</option>${housingOptions}</select></div><div class="field"><label>Tipo</label><select name="Tipo" id="veh-type">${['Particular','Empresa','Alquiler','Moto','Otro'].map(x=>`<option>${x}</option>`).join('')}</select></div>${[['MatriculaHabitual','Matrícula habitual','text'],['Marca','Marca','text'],['Modelo','Modelo','text'],['Observaciones','Observaciones','textarea']].map(f=>field(f,base)).join('')}<div class="wide" id="auto-slot-preview"></div><div class="wide actions"><button>Crear vehículo</button><button type="button" class="secondary" id="cancel">Cancelar</button></div></form>`;
-    const preview=()=>{const hid=$('#veh-housing').value,type=$('#veh-type').value,free=availableSlotsClient(hid,''),host=$('#auto-slot-preview');if(type==='Moto')host.innerHTML='<div class="message">La moto quedará <b>Activa</b> y no ocupará slot ni utilizará QR.</div>';else if(free.length)host.innerHTML=`<div class="message">Al guardar se asignará automáticamente el <b>Slot ${esc(free[0])}</b> y se generará su QR.</div>`;else host.innerHTML='<div class="message">Los dos slots están ocupados. El vehículo quedará <b>Desasignado</b>, sin QR, hasta que se le asigne un slot.</div>'};
+    const preview=()=>{const hid=$('#veh-housing').value,type=$('#veh-type').value,free=availableSlotsClient(hid,''),host=$('#auto-slot-preview');if(type==='Moto')host.innerHTML='<div class="message">La moto quedará <b>Activa</b> y no ocupará slot ni utilizará QR.</div>';else if(free.length)host.innerHTML=`<div class="message">Al guardar se asignará automáticamente el <b>Slot ${esc(free[0])}</b> y se generará su QR.</div>`;else host.innerHTML='<div class="message">Los dos slots están ocupados. El vehículo quedará <b>Desasignado</b>, sin plaza pero con su QR permanente.</div>'};
     $('#veh-housing').onchange=preview;$('#veh-type').onchange=preview;preview();$('#cancel').onclick=()=>contextHousing?housingVehicles(contextHousing):$('#editor').innerHTML='';$('#edit-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;busy(b);const data=Object.fromEntries(new FormData(e.target));try{const out=await call('saveVehicle',data);invalidateClientParkingData();toast(out.Tipo==='Moto'?'Moto creada.':out.Slot?`Vehículo creado y asignado automáticamente al Slot ${out.Slot}.`:'Vehículo creado. No había slot libre y quedó Desasignado.');contextHousing?housingVehicles(contextHousing):manager('vehicles')}catch(x){toast(x.message,true);busy(b,false)}};$('#editor').scrollIntoView({behavior:'smooth'});return;
   }
   $('#editor').innerHTML=`<form class="card form" id="edit-form"><h2 class="wide">Editar vehículo</h2><div class="field wide"><label>Vivienda</label><select name="ID_Vivienda" id="veh-housing" required><option value="">Selecciona vivienda</option>${housingOptions}</select></div><div class="field"><label>Estado</label><select name="Estado" id="veh-state">${['Activo','Desasignado','Suspendido','Baja'].map(x=>`<option ${x===(base.Estado||'Desasignado')?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Tipo</label><select name="Tipo" id="veh-type">${['Particular','Empresa','Alquiler','Moto','Otro'].map(x=>`<option ${x===(base.Tipo||'Particular')?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Slot</label><select name="Slot" id="veh-slot"></select><span class="muted" id="slot-help" style="font-size:.78rem"></span></div>${[['MatriculaHabitual','Matrícula habitual','text'],['Marca','Marca','text'],['Modelo','Modelo','text'],['Observaciones','Observaciones','textarea']].map(f=>field(f,base)).join('')}<div class="field"><label>Estado QR</label><select name="QR_Estado" id="veh-qr"><option value="" ${!base.QR_Estado?'selected':''}>Sin QR</option><option value="Activo" ${base.QR_Estado==='Activo'?'selected':''}>Activo</option><option value="Revocado" ${base.QR_Estado==='Revocado'?'selected':''}>Revocado</option></select></div><div class="wide message">Las matrículas temporales se gestionan desde el botón <b>Temporales</b> del vehículo y admiten varios períodos.</div><div class="wide actions"><button>Guardar</button><button type="button" class="secondary" id="cancel">Cancelar</button></div></form>`;
-  const refresh=()=>{const hid=$('#veh-housing').value,stateVal=$('#veh-state').value,type=$('#veh-type').value,slot=$('#veh-slot'),qr=$('#veh-qr'),free=availableSlotsClient(hid,row.ID_Vehiculo),moto=type==='Moto';if(stateVal==='Desasignado'){slot.innerHTML='<option value="">Sin slot</option>';slot.disabled=true;qr.value='';qr.disabled=true;$('#slot-help').textContent='Desasignado: registrado sin slot y sin QR.';return}if(stateVal!=='Activo'){slot.innerHTML='<option value="">Liberado</option>';slot.disabled=true;qr.value='';qr.disabled=true;$('#slot-help').textContent='Suspendido/Baja: sin slot y sin QR asignado. La vuelta al circuito requiere una solicitud de activación aprobada.';return}if(moto){slot.innerHTML='<option value="">No aplica</option>';slot.disabled=true;qr.value='';qr.disabled=true;$('#slot-help').textContent='Las motos no ocupan slot y se controlan por matrícula.'}else{slot.disabled=false;const current=row.Estado==='Activo'&&row.ID_Vivienda===hid&&row.Tipo!=='Moto'?String(row.Slot||''):'';slot.innerHTML=free.map(x=>`<option value="${x}" ${x===current?'selected':''}>Slot ${x}</option>`).join('');if(current&&!free.includes(current))slot.insertAdjacentHTML('afterbegin',`<option value="${current}" selected>Slot ${current}</option>`);$('#slot-help').textContent=free.length?'Activo requiere slot. Libres: '+free.map(x=>'Slot '+x).join(', '):'No hay slots libres. Cambia el estado a Desasignado para registrarlo sin plaza.';qr.disabled=false;if(!qr.value)qr.value='Activo'}};
+  const refresh=()=>{const hid=$('#veh-housing').value,stateVal=$('#veh-state').value,type=$('#veh-type').value,slot=$('#veh-slot'),qr=$('#veh-qr'),free=availableSlotsClient(hid,row.ID_Vehiculo),moto=type==='Moto';if(stateVal==='Desasignado'){slot.innerHTML='<option value="">Sin slot</option>';slot.disabled=true;qr.value='';qr.disabled=true;$('#slot-help').textContent='Desasignado: sin plaza, conserva su QR propio.';return}if(stateVal!=='Activo'){slot.innerHTML='<option value="">Liberado</option>';slot.disabled=true;qr.value='';qr.disabled=true;$('#slot-help').textContent='Suspendido/Baja: sin slot y sin QR asignado. La vuelta al circuito requiere una solicitud de activación aprobada.';return}if(moto){slot.innerHTML='<option value="">No aplica</option>';slot.disabled=true;qr.value='';qr.disabled=true;$('#slot-help').textContent='Las motos no ocupan slot y se controlan por matrícula.'}else{slot.disabled=false;const current=row.Estado==='Activo'&&row.ID_Vivienda===hid&&row.Tipo!=='Moto'?String(row.Slot||''):'';slot.innerHTML=free.map(x=>`<option value="${x}" ${x===current?'selected':''}>Slot ${x}</option>`).join('');if(current&&!free.includes(current))slot.insertAdjacentHTML('afterbegin',`<option value="${current}" selected>Slot ${current}</option>`);$('#slot-help').textContent=free.length?'Activo requiere slot. Libres: '+free.map(x=>'Slot '+x).join(', '):'No hay slots libres. Cambia el estado a Desasignado para registrarlo sin plaza.';qr.disabled=false;if(!qr.value)qr.value='Activo'}};
   $('#veh-housing').onchange=refresh;$('#veh-state').onchange=refresh;$('#veh-type').onchange=refresh;refresh();$('#cancel').onclick=()=>contextHousing?housingVehicles(contextHousing):$('#editor').innerHTML='';$('#edit-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;busy(b);const data=Object.fromEntries(new FormData(e.target));if($('#veh-slot').disabled)data.Slot='';if($('#veh-qr').disabled)data.QR_Estado=$('#veh-qr').value;data.ID_Vehiculo=row.ID_Vehiculo;try{await call('saveVehicle',data);invalidateClientParkingData();toast('Datos guardados.');contextHousing?housingVehicles(contextHousing):manager('vehicles')}catch(x){toast(x.message,true);busy(b,false)}};$('#editor').scrollIntoView({behavior:'smooth'})
 }
 
-async function showQr(v,backFn=null){if(v.Tipo==='Moto'){toast('Las motos se controlan por matrícula y no utilizan QR.',true);return}const valid=v.Estado==='Activo'&&['1','2'].includes(String(v.Slot||''))&&v.QR_Estado==='Activo'&&!!v.QR_Token;$('#main').innerHTML=`<div class="head"><h1>QR del vehículo</h1><button class="secondary" id="back-list">Volver</button></div><div class="grid qr-print-layout" data-print-plate="${esc(v.MatriculaHabitual||'—')}"><div class="card result ${valid?'':'bad'}"><span class="status ${valid?'':'bad'}">${esc(v.Estado)} · QR ${esc(v.QR_Estado)}</span>${qrVehicleIdentityHtml(v)}<div class="actions" style="justify-content:center;margin-top:1rem"><button class="secondary" id="qr-view-vehicle">Ver vehículo</button>${hasUiRole('ADMIN')&&v.Estado==='Activo'&&['1','2'].includes(String(v.Slot||''))?`${v.QR_Estado==='Revocado'?'<button class="secondary" id="qr-renew">Renovar QR</button>':''}${v.QR_Estado==='Activo'?'<button class="danger" id="qr-revoke">Revocar QR</button>':''}`:''}</div></div><div class="card" style="text-align:center"><h2>Código QR</h2>${valid?`<div id="qr"><div class="spinner"></div></div><p class="muted">Este QR identifica al vehículo y valida la matrícula habitual o la temporal vigente.</p><button id="print">Imprimir</button>`:`<div class="message bad">Este vehículo no tiene un QR válido. Debe estar Activo y con QR Activo.</div>`}</div></div>`;$('#back-list').onclick=backFn||vehicles;$('#qr-view-vehicle').onclick=()=>vehicleDetailView(v.ID_Vehiculo,backFn||(()=>go('vehicles')));if($('#qr-renew'))$('#qr-renew').onclick=async()=>{if(!confirm('El QR anterior dejará de ser válido. ¿Generar uno nuevo?'))return;try{const out=await call('renewQr',{id:v.ID_Vehiculo});invalidateClientParkingData();toast('QR renovado.');showQr(out,backFn)}catch(e){err(e)}};if($('#qr-revoke'))$('#qr-revoke').onclick=async()=>{if(!confirm('El QR quedará revocado y dejará de autorizar accesos. ¿Continuar?'))return;try{const out=await call('saveVehicle',Object.assign({},v,{QR_Estado:'Revocado'}));invalidateClientParkingData();toast('QR revocado.');showQr(out,backFn)}catch(e){err(e)}};if(!valid)return;$('#print').onclick=async()=>{
+async function showQr(v,backFn=null){if(v.Tipo==='Moto'){toast('Las motos se controlan por matrícula y no utilizan QR.',true);return}const valid=['Activo','Desasignado'].includes(v.Estado)&&v.QR_Estado==='Activo'&&!!v.QR_Token;$('#main').innerHTML=`<div class="head"><h1>QR del vehículo</h1><button class="secondary" id="back-list">Volver</button></div><div class="grid qr-print-layout" data-print-plate="${esc(v.MatriculaHabitual||'—')}"><div class="card result ${valid?'':'bad'}"><span class="status ${valid?'':'bad'}">${esc(v.Estado)} · QR ${esc(v.QR_Estado)}</span>${qrVehicleIdentityHtml(v)}<div class="actions" style="justify-content:center;margin-top:1rem"><button class="secondary" id="qr-view-vehicle">Ver vehículo</button>${hasUiRole('ADMIN')&&v.Estado==='Activo'&&['1','2'].includes(String(v.Slot||''))?`${v.QR_Estado==='Revocado'?'<button class="secondary" id="qr-renew">Renovar QR</button>':''}${v.QR_Estado==='Activo'?'<button class="danger" id="qr-revoke">Revocar QR</button>':''}`:''}</div></div><div class="card" style="text-align:center"><h2>Código QR</h2>${valid?`<div id="qr"><div class="spinner"></div></div><p class="muted">Este QR identifica al vehículo; solo autoriza estacionar si está Activo con plaza asignada.</p><button id="print">Imprimir</button>`:`<div class="message bad">Este vehículo no tiene un QR disponible. Los Desasignados conservan su QR, pero no pueden estacionar.</div>`}</div></div>`;$('#back-list').onclick=backFn||vehicles;$('#qr-view-vehicle').onclick=()=>vehicleDetailView(v.ID_Vehiculo,backFn||(()=>go('vehicles')));if($('#qr-renew'))$('#qr-renew').onclick=async()=>{if(!confirm('El QR anterior dejará de ser válido. ¿Generar uno nuevo?'))return;try{const out=await call('renewQr',{id:v.ID_Vehiculo});invalidateClientParkingData();toast('QR renovado.');showQr(out,backFn)}catch(e){err(e)}};if($('#qr-revoke'))$('#qr-revoke').onclick=async()=>{if(!confirm('El QR quedará revocado y dejará de autorizar accesos. ¿Continuar?'))return;try{const out=await call('saveVehicle',Object.assign({},v,{QR_Estado:'Revocado'}));invalidateClientParkingData();toast('QR revocado.');showQr(out,backFn)}catch(e){err(e)}};if(!valid)return;$('#print').onclick=async()=>{
   const img=$('#qr img');
   try{
     if(img&&!img.complete){
@@ -4001,7 +4285,9 @@ async function housingDetailView(id){
     const openInc=incs.filter(x=>(x.Estado||'Abierta')!=='Cerrada');
     const pendingReq=reqs.filter(x=>x.Estado==='Abierta');
     const ownerIncs=d.ownerIncidents||[];
-    const homeScore=parkingScore(incs),ownerScore=h.ResponsableUserId?parkingScore(ownerIncs):null;
+    const scoreCases=[...new Map([...incs,...ownerIncs].map(x=>[x.ID_Incidencia,x])).values()];
+    const ownerScope=parkingOwnerScoreScope({ID_Vivienda:h.ID_Vivienda},scoreCases,d.ownerDwellings||[],h.ResponsableUserId||'');
+    const homeScore=parkingScore(incs),ownerScore=ownerScope.ownerId?parkingScore(ownerScope.owned):null;
     const now=Date.now(),withinDays=(x,n)=>{const t=Date.parse(x.FechaHora||'');return Number.isFinite(t)&&t<=now&&t>=now-n*86400000};
     const historic=(items,openTest)=>({
       total:items.length,
@@ -4041,11 +4327,12 @@ async function housingDetailView(id){
       <section class="summary-section"><div class="head"><h2>Índice de cumplimiento</h2></div><div class="summary-grid">
 ${card(homeScore.score+"/100","Puntuación vivienda",homeScore.open+" abiertas · "+homeScore.closed+" cerradas con actuación · "+homeScore.followups+" seguimientos")}
 ${card(ownerScore?ownerScore.score+"/100":"Sin datos","Puntuación propietario",ownerScore?ownerScore.open+" abiertas · "+ownerScore.closed+" cerradas con actuación · "+ownerScore.followups+" seguimientos":"Sin atribución verificada")}
+${ownerScope.aligned?'<p class="muted"><b>Vivienda única:</b> el índice del propietario coincide con el de la vivienda, incluyendo matrículas regularizadas. No supone responsabilidad histórica por cada hecho.</p>':ownerScope.ownerId?'<p class="muted"><b>Propietario con varias viviendas:</b> índice conjunto de sus '+ownerScope.ownerDwellingCount+' viviendas actuales; se cuentan las incidencias vinculadas por matrícula una sola vez. No atribuye responsabilidad histórica.</p>':''}
 </div></section>
 <section class="summary-section"><div class="head"><h2>Historial y reincidencias</h2></div><div class="summary-grid">
         ${card(houseStats.total,'Incidencias históricas',`${houseStats.open} abiertas · ${houseStats.total-houseStats.open} cerradas`,'history-incidents')}
         ${card(houseStats.last30,'Últimos 30 días',`${houseStats.last90} en 90 días · ${houseStats.last365} en 365 días`,'history-incidents')}
-        ${card(ownerStats.total,'Por propietario (histórico)',`${ownerStats.last365} en 365 días · ${ownerStats.open} abiertas`,'owner-history')}
+        ${card(ownerStats.total,'Por propietario (viviendas actuales)',`${ownerStats.last365} en 365 días · ${ownerStats.open} abiertas`,'owner-history')}
         ${card(reqs.length,'Solicitudes históricas',`${pendingReq.length} abiertas · ${historicRequests.length} resueltas`,'history-requests')}
       </div></section>
       <section class="card housing-detail-card"><div class="head"><h2>Reincidencias registradas</h2></div><div class="details">
@@ -4883,183 +5170,12 @@ async function requests(openId=''){
     renderMode();if(dossierFocus)showDossier(dossierFocus);if(focusId){const target=rows.find(r=>r.ID_Solicitud===focusId);if(target)detail(target)}
   }catch(e){err(e)}
 }
-// Calculate previous week (Mon-Sun) in Europe/Madrid timezone - matches Edge Function's previousWeek()
-function currentWeekMadrid() {
-  const now=new Date();
-  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
-    timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'
-  }).formatToParts(now).map(p=>[p.type,p.value]));
-  const today=parts.year+'-'+parts.month+'-'+parts.day;
-  const monday=new Date(today+'T12:00:00Z');
-  monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
-  const next=new Date(monday);
-  next.setUTCDate(next.getUTCDate()+7);
-  return {start:monday.toISOString().slice(0,10),end:next.toISOString().slice(0,10)};
-}
-function previousWeekMadrid() {
-  const now = new Date();
-  const formatter = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short'
-  });
-  const parts = Object.fromEntries(formatter.formatToParts(now).map(x => [x.type, x.value]));
-  const current = parts.year + '-' + parts.month + '-' + parts.day;
-  const dow = new Date(current + 'T12:00:00Z').getUTCDay(); // 0=Sun, 1=Mon...
-  const thisMonday = new Date(current + 'T12:00:00Z');
-  thisMonday.setUTCDate(thisMonday.getUTCDate() - ((dow + 6) % 7));
-  const start = new Date(thisMonday);
-  start.setUTCDate(start.getUTCDate() - 7);
-  const end = thisMonday;
-  return {
-    start: start.toISOString().slice(0, 10),
-    end: end.toISOString().slice(0, 10)
-  };
-}
-
-function incidentIsQrLinkedCase(row){
-  row=row||{};const type=String(row.Tipo||''),situation=String(row.Situacion||''),origin=String(row.OrigenControl||'');
-  return origin==='QR'&&((type==='Uso indebido'&&(situation==='Cesión de QR'||situation==='Uso de QR ajeno'))||type==='Matrícula no registrada'||type==='QR no corresponde con matrícula');
-}
-function incidentEventIdsClient(row){
-  row=row||{};return new Set([row.ID_Evento,...(row.Seguimientos||[]).map(s=>s.ID_EventoSeguimiento)].filter(Boolean));
-}
-function incidentRowsShareEventClient(a,b){
-  const aa=incidentEventIdsClient(a),bb=incidentEventIdsClient(b);for(const id of aa)if(bb.has(id))return true;return false;
-}
-function incidentRelatedCasesClient(row,rows){
-  const related=(rows||[]).filter(x=>x&&x.ID_Incidencia!==row.ID_Incidencia&&incidentRowsShareEventClient(row,x));
-  // FIX11.6 - En flujos QR solo son vinculadas las patas del propio dominio QR.
-  // Excluye Acceso no autorizado heredado de eventos creados antes de FIX11.5.
-  return incidentIsQrLinkedCase(row)?related.filter(incidentIsQrLinkedCase):related;
-}
-function incidentRelatedPlatesClient(row,relatedCases,plateOf){
-  if(!incidentIsQrLinkedCase(row))return [];
-  const own=normalizePlateClient(plateOf(row)),values=[row.MatriculaRelacionada,...(row.Seguimientos||[]).map(s=>s.MatriculaRelacionada),...(relatedCases||[]).map(plateOf)];
-  return [...new Set(values.map(normalizePlateClient).filter(x=>x&&x!==own))];
-}
-
-function incidentPhotoUrls(row){
-  return [...new Set([
-    ...(Array.isArray(row?.Fotos) ? row.Fotos : []),
-    row?.Foto
-  ].filter(Boolean))];
-}
-function incidentEvidenceLinks(row,label='Evidencia'){
-  const photos=incidentPhotoUrls(row);
-  if(!photos.length)return '';
-  return `<div class="actions incident-evidence-links">${photos.map((url,i)=>`<a class="btn secondary" href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ${i+1}</a>`).join('')}</div>`;
-}
-async function incidentPdfImage(url){
-  try{
-    const res=await fetch(url,{cache:'no-store'});
-    if(!res.ok)throw new Error('image');
-    const blob=await res.blob();
-    return await new Promise((ok,no)=>{
-      const r=new FileReader();
-      r.onload=()=>ok(r.result);
-      r.onerror=no;
-      r.readAsDataURL(blob);
-    });
-  }catch(_){return ''}
-}
-function incidentPdfFilename(row){
-  const token=v=>String(v??'').trim().normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'').toUpperCase()
-    .replace(/[^A-Z0-9_-]/g,'').slice(0,100);
-  const id=token(row?.ID_Incidencia)||'SIN_ID';
-  // Nombre legible: Bloque N, planta N y puerta A/B (ej. Bloque_3_2A).
-  // La vivienda histórica se identifica por sus campos, no por una asociación posterior.
-  const block=token(row?.Bloque).replace(/^BLOQUE_?/,'');
-  const floor=token(row?.Planta);
-  const door=token(row?.Apartamento);
-  const vivienda=block&&floor&&door
-    ? 'Bloque_'+block+'_'+floor+door
-    : token(row?.Vivienda||[row?.Bloque,row?.Planta,row?.Apartamento].filter(Boolean).join('_')||
-      row?.ID_Vivienda)||'SIN_VIVIENDA';
-  const plate=token(row?.MatriculaObservada||row?.MatriculaInfraccion||
-    row?.MatriculaHabitualOrigen||row?.MatriculaHabitualVehiculo)||'SIN_MATRICULA';
-  return `Informe_${vivienda}_${plate}_${id}.pdf`;
-}
-// Keep the emailed PDF name identical to the normal download button.
-async function incidentPdfEmailFilename(incidentId){
-  const uuid=String(incidentId||'').toLowerCase();
-  const roles=userRoles();
-  const isAdmin=state.user?.IsRoot===true||roles.includes('ADMIN');
-  if(!isAdmin&&!roles.includes('PROPIETARIO'))
-    throw new Error('No autorizado para descargar este informe.');
-  const result=await call(isAdmin?'listIncidentsPayload':'ownerBundle');
-  const rows=isAdmin
-    ?(Array.isArray(result)?result:result?.rows)
-    :result?.incidents;
-  if(!Array.isArray(rows))throw new Error('No se pudo consultar la incidencia.');
-  const row=rows.find(item=>String(item?.ID_Incidencia||'').toLowerCase()===uuid);
-  if(!row||row.Estado!=='Cerrada')
-    throw new Error('No tienes acceso al PDF oficial de esta incidencia cerrada.');
-  return incidentPdfFilename(row);
-}
-
-async function downloadIncidentPdfFile(url,row){
-  const response=await fetch(url,{cache:'no-store'});
-  if(!response.ok)throw new Error('No se pudo descargar el PDF oficial.');
-  const blob=await response.blob();
-  if(blob.type&&!/pdf|octet-stream/i.test(blob.type))throw new Error('El archivo recibido no es un PDF.');
-  const objectUrl=URL.createObjectURL(blob);
-  try{
-    const anchor=document.createElement('a');
-    anchor.href=objectUrl;
-    anchor.download=incidentPdfFilename(row);
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  }finally{setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);}
-}
-// Email PDF_URL is a private, authenticated download request, not a document
-// address or public Storage URL. The authenticated server grants short-lived
-// access only to authorized ADMIN/PROPIETARIO users; no incident page is opened.
-async function downloadIncidentPdfFromEmailLink(incidentId){
-  const id=String(incidentId||'');
-  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id))
-    throw new Error('Identificador de incidencia no válido.');
-  const filename=await incidentPdfEmailFilename(id);
-  const result=await call('downloadIncidentPdf',{id});
-  if(result?.missing||!result?.url)
-    throw new Error('El PDF oficial todavía no está disponible.');
-  const apiUrl=window.parkingSupabase?.supabaseUrl;
-  const signed=new URL(result.url);
-  if(!apiUrl||signed.protocol!=='https:'||
-     signed.origin!==new URL(apiUrl).origin||
-     !signed.pathname.startsWith('/storage/v1/object/sign/parking-private-reports/'))
-    throw new Error('El enlace del PDF oficial no es válido.');
-  const response=await fetch(signed.href,{cache:'no-store'});
-  if(!response.ok)throw new Error('No se pudo descargar el PDF oficial.');
-  const blob=await response.blob();
-  if(blob.size<5||await blob.slice(0,5).text()!=='%PDF-'||
-     (blob.type&&!/pdf|octet-stream/i.test(blob.type)))
-    throw new Error('El documento recibido no es un PDF válido.');
-  const url=URL.createObjectURL(blob);
-  try{
-    const anchor=document.createElement('a');
-    anchor.href=url;
-    anchor.download=filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  }finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
-}
-
-async function generateIncidentPdf(row,housingLabel='',options={}){
-  // parking_pdf_pre_restauracion_v1: conservar el formato documental PRE.
-  // Un único documento; autorización a destinatarios se gestiona en servidor.
-  const lib=await loadExternal(
-    'jspdf',
-    [
-      'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
-      'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js'
-    ],
-    'jspdf'
-  );
-
-  const doc=new lib.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+/* Canonical incident report layout, with injected dependencies. */
+async function renderOfficialIncidentPdf(row,housingLabel='',deps={}){
+  const {JsPDF,appDisplayName,incidentPdfImage,strictPhotos=false,shortDateTime,parkingScore,
+    parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls}=deps;
+  if(typeof JsPDF!=='function')throw new Error('jsPDF constructor required');
+  const doc=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
   const pageW=210,pageH=297,left=16,right=16,contentW=178,bottom=17;
   const green=[31,103,84],dark=[25,38,48],muted=[100,116,139],line=[226,232,240],soft=[246,248,250],softGreen=[240,248,244];
   const incidentUuid=String(row.ID_Incidencia||'').trim().toUpperCase();
@@ -5165,6 +5281,7 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
       need(rowH);
       const loaded=await Promise.all(pair.map(incidentPdfImage));
       loaded.forEach((data,j)=>{
+        if(strictPhotos&&!data)throw new Error('OFFICIAL_PDF_PHOTO_UNAVAILABLE');
         const x=left+j*(w+gap);
         doc.setFillColor(250,251,252);doc.setDrawColor(...line);
         doc.roundedRect(x,y,w,height,2,2,'FD');
@@ -5176,7 +5293,7 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
             const rw=prop.width*scale,rh=prop.height*scale;
             doc.addImage(data,prop.fileType||'JPEG',x+(w-rw)/2,y+(height-rh)/2,rw,rh,undefined,'FAST');
             rendered=true;
-          }catch(_){}
+          }catch(error){if(strictPhotos)throw error;}
         }
         if(!rendered){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...muted);doc.text('Imagen no disponible',x+w/2,y+height/2,{align:'center'});}
         doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...muted);
@@ -5347,7 +5464,7 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
   y+=1.5;
 
   const total=doc.getNumberOfPages();
-  const generated=parkingMadridDateTime(new Date());
+  const generated=parkingMadridDateTime(deps.generatedAt||new Date());
   for(let p=1;p<=total;p++){
     doc.setPage(p);doc.setDrawColor(...line);doc.line(left,pageH-12,pageW-right,pageH-12);
     doc.setFont('helvetica','normal');doc.setFontSize(6.7);doc.setTextColor(...muted);
@@ -5355,6 +5472,186 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
     doc.text(`Página ${p} de ${total}`,pageW-right,pageH-7,{align:'right'});
   }
 
+  return doc;
+}
+
+// Same classic-renderer implementation is imported by Deno without cloning it.
+globalThis.ParkingOfficialRenderer=renderOfficialIncidentPdf;
+// Calculate previous week (Mon-Sun) in Europe/Madrid timezone - matches Edge Function's previousWeek()
+function currentWeekMadrid() {
+  const now=new Date();
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(now).map(p=>[p.type,p.value]));
+  const today=parts.year+'-'+parts.month+'-'+parts.day;
+  const monday=new Date(today+'T12:00:00Z');
+  monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
+  const next=new Date(monday);
+  next.setUTCDate(next.getUTCDate()+7);
+  return {start:monday.toISOString().slice(0,10),end:next.toISOString().slice(0,10)};
+}
+function previousWeekMadrid() {
+  const now = new Date();
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short'
+  });
+  const parts = Object.fromEntries(formatter.formatToParts(now).map(x => [x.type, x.value]));
+  const current = parts.year + '-' + parts.month + '-' + parts.day;
+  const dow = new Date(current + 'T12:00:00Z').getUTCDay(); // 0=Sun, 1=Mon...
+  const thisMonday = new Date(current + 'T12:00:00Z');
+  thisMonday.setUTCDate(thisMonday.getUTCDate() - ((dow + 6) % 7));
+  const start = new Date(thisMonday);
+  start.setUTCDate(start.getUTCDate() - 7);
+  const end = thisMonday;
+  return {
+    start: start.toISOString().slice(0, 10),
+    end: end.toISOString().slice(0, 10)
+  };
+}
+
+function incidentIsQrLinkedCase(row){
+  row=row||{};const type=String(row.Tipo||''),situation=String(row.Situacion||''),origin=String(row.OrigenControl||'');
+  return origin==='QR'&&((type==='Uso indebido'&&(situation==='Cesión de QR'||situation==='Uso de QR ajeno'))||type==='Matrícula no registrada'||type==='QR no corresponde con matrícula');
+}
+function incidentEventIdsClient(row){
+  row=row||{};return new Set([row.ID_Evento,...(row.Seguimientos||[]).map(s=>s.ID_EventoSeguimiento)].filter(Boolean));
+}
+function incidentRowsShareEventClient(a,b){
+  const aa=incidentEventIdsClient(a),bb=incidentEventIdsClient(b);for(const id of aa)if(bb.has(id))return true;return false;
+}
+function incidentRelatedCasesClient(row,rows){
+  const related=(rows||[]).filter(x=>x&&x.ID_Incidencia!==row.ID_Incidencia&&incidentRowsShareEventClient(row,x));
+  // FIX11.6 - En flujos QR solo son vinculadas las patas del propio dominio QR.
+  // Excluye Acceso no autorizado heredado de eventos creados antes de FIX11.5.
+  return incidentIsQrLinkedCase(row)?related.filter(incidentIsQrLinkedCase):related;
+}
+function incidentRelatedPlatesClient(row,relatedCases,plateOf){
+  if(!incidentIsQrLinkedCase(row))return [];
+  const own=normalizePlateClient(plateOf(row)),values=[row.MatriculaRelacionada,...(row.Seguimientos||[]).map(s=>s.MatriculaRelacionada),...(relatedCases||[]).map(plateOf)];
+  return [...new Set(values.map(normalizePlateClient).filter(x=>x&&x!==own))];
+}
+
+function incidentPhotoUrls(row){
+  return [...new Set([
+    ...(Array.isArray(row?.Fotos) ? row.Fotos : []),
+    row?.Foto
+  ].filter(Boolean))];
+}
+function incidentEvidenceLinks(row,label='Evidencia'){
+  const photos=incidentPhotoUrls(row);
+  if(!photos.length)return '';
+  return `<div class="actions incident-evidence-links">${photos.map((url,i)=>`<a class="btn secondary" href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ${i+1}</a>`).join('')}</div>`;
+}
+async function incidentPdfImage(url){
+  try{
+    const res=await fetch(url,{cache:'no-store'});
+    if(!res.ok)throw new Error('image');
+    const blob=await res.blob();
+    return await new Promise((ok,no)=>{
+      const r=new FileReader();
+      r.onload=()=>ok(r.result);
+      r.onerror=no;
+      r.readAsDataURL(blob);
+    });
+  }catch(_){return ''}
+}
+function incidentPdfFilename(row){
+  const token=v=>String(v??'').trim().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'').toUpperCase()
+    .replace(/[^A-Z0-9_-]/g,'').slice(0,100);
+  const id=token(row?.ID_Incidencia)||'SIN_ID';
+  // Nombre legible: Bloque N, planta N y puerta A/B (ej. Bloque_3_2A).
+  // La vivienda histórica se identifica por sus campos, no por una asociación posterior.
+  const block=token(row?.Bloque).replace(/^BLOQUE_?/,'');
+  const floor=token(row?.Planta);
+  const door=token(row?.Apartamento);
+  const vivienda=block&&floor&&door
+    ? 'Bloque_'+block+'_'+floor+door
+    : token(row?.Vivienda||[row?.Bloque,row?.Planta,row?.Apartamento].filter(Boolean).join('_')||
+      row?.ID_Vivienda)||'SIN_VIVIENDA';
+  const plate=token(row?.MatriculaObservada||row?.MatriculaInfraccion||
+    row?.MatriculaHabitualOrigen||row?.MatriculaHabitualVehiculo)||'SIN_MATRICULA';
+  return `Informe_${vivienda}_${plate}_${id}.pdf`;
+}
+// Keep the emailed PDF name identical to the normal download button.
+async function incidentPdfEmailFilename(incidentId){
+  const uuid=String(incidentId||'').toLowerCase();
+  const roles=userRoles();
+  const isAdmin=state.user?.IsRoot===true||roles.includes('ADMIN');
+  if(!isAdmin&&!roles.includes('PROPIETARIO'))
+    throw new Error('No autorizado para descargar este informe.');
+  const result=await call(isAdmin?'listIncidentsPayload':'ownerBundle');
+  const rows=isAdmin
+    ?(Array.isArray(result)?result:result?.rows)
+    :result?.incidents;
+  if(!Array.isArray(rows))throw new Error('No se pudo consultar la incidencia.');
+  const row=rows.find(item=>String(item?.ID_Incidencia||'').toLowerCase()===uuid);
+  if(!row||row.Estado!=='Cerrada')
+    throw new Error('No tienes acceso al PDF oficial de esta incidencia cerrada.');
+  return incidentPdfFilename(row);
+}
+
+async function downloadIncidentPdfFile(url,row){
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw new Error('No se pudo descargar el PDF oficial.');
+  const blob=await response.blob();
+  if(blob.type&&!/pdf|octet-stream/i.test(blob.type))throw new Error('El archivo recibido no es un PDF.');
+  const objectUrl=URL.createObjectURL(blob);
+  try{
+    const anchor=document.createElement('a');
+    anchor.href=objectUrl;
+    anchor.download=incidentPdfFilename(row);
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  }finally{setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);}
+}
+async function downloadIncidentPdfFromEmailLink(incidentId){
+  const id=String(incidentId||'');
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id))
+    throw new Error('Identificador de incidencia no válido.');
+  const filename=await incidentPdfEmailFilename(id);
+  const result=await call('downloadIncidentPdf',{id});
+  if(result?.missing||!result?.url)
+    throw new Error('El PDF oficial todavía no está disponible.');
+  const apiUrl=window.parkingSupabase?.supabaseUrl;
+  const signed=new URL(result.url);
+  if(!apiUrl||signed.protocol!=='https:'||
+     signed.origin!==new URL(apiUrl).origin||
+     !signed.pathname.startsWith('/storage/v1/object/sign/parking-private-reports/'))
+    throw new Error('El enlace del PDF oficial no es válido.');
+  const response=await fetch(signed.href,{cache:'no-store'});
+  if(!response.ok)throw new Error('No se pudo descargar el PDF oficial.');
+  const blob=await response.blob();
+  if(blob.size<5||await blob.slice(0,5).text()!=='%PDF-'||
+     (blob.type&&!/pdf|octet-stream/i.test(blob.type)))
+    throw new Error('El documento recibido no es un PDF válido.');
+  const url=URL.createObjectURL(blob);
+  try{
+    const anchor=document.createElement('a');
+    anchor.href=url;
+    anchor.download=filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  }finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
+}
+
+async function generateIncidentPdf(row,housingLabel='',options={}){
+  const lib=await loadExternal(
+    'jspdf',
+    [
+      'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js'
+    ],
+    'jspdf'
+  );
+  const doc=await renderOfficialIncidentPdf(row,housingLabel,{
+    JsPDF:lib.jsPDF,appDisplayName,incidentPdfImage,
+    strictPhotos:options.requireAllPhotos===true,shortDateTime,
+    parkingScore,parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls
+  });
   if(options.asBlob)return doc.output('blob');
   doc.save(incidentPdfFilename(row));
 }
@@ -5370,6 +5667,22 @@ async function uploadIncidentCloseReports(row,housingLabel){
   const pdf=await generateIncidentPdf(row,housingLabel,{asBlob:true});
   if(pdf.size>10*1024*1024)throw new Error('El PDF supera 10 MB.');
   await call('uploadIncidentPdf',{id:row.ID_Incidencia,audience:'ADMIN',pdfBase64:await to64(pdf)});
+}
+
+// Authenticated email deep-link; URL ownership never bypasses RLS.
+async function openIncidentPdfForRow(row,housingLabel=''){
+  if(!row||!row.ID_Incidencia)throw new Error('Incidencia no identificada.');
+  if(row.Estado!=='Cerrada')return generateIncidentPdf(row,housingLabel,{requireAllPhotos:true});
+  const result=await call('downloadIncidentPdf',{id:row.ID_Incidencia});
+  if(result?.missing||!result?.url)throw new Error('El PDF final todavía no está disponible.');
+  return downloadIncidentPdfFile(result.url,row);
+}
+function consumeIncidentPdfDeepLink(incidentId){
+  const u=new URL(location.href);
+  if(u.searchParams.get('viewPdf')!=='1'||u.searchParams.get('openIncident')!==incidentId)return false;
+  u.searchParams.delete('viewPdf');
+  history.replaceState(history.state,'',u.pathname+u.search+u.hash);
+  return true;
 }
 
 function unregisteredCollageItems(rows){
@@ -5485,11 +5798,12 @@ function saveIncidentBulkZip(blob){
   }finally{setTimeout(()=>URL.revokeObjectURL(objectUrl),30000)}
 }
 function parkingScorePanel(row,all,ownerId,options={}){
- const home=all.filter(x=>row.ID_Vivienda&&x.ID_Vivienda===row.ID_Vivienda),owned=ownerId?all.filter(x=>x.ID_PropietarioAlHecho===ownerId):[];
+ const scope=parkingOwnerScoreScope(row,all,state.cache.formOptions?.housing||[],ownerId);
+ const {home,owned}=scope;
  const rules=options.rules||parkingComplianceActiveRules();
- const current=parkingScore(home,{rules}),person=ownerId?parkingScore(owned,{rules}):null;
+ const current=parkingScore(home,{rules}),person=scope.ownerId?parkingScore(owned,{rules}):null;
  const prospective=options.action?parkingScore(home,{rules,closeId:row.ID_Incidencia,action:options.action}):null;
- const nextOwner=options.action&&ownerId?parkingScore(owned,{rules,closeId:row.ID_Incidencia,action:options.action}):null;
+ const nextOwner=options.action&&scope.ownerId?parkingScore(owned,{rules,closeId:row.ID_Incidencia,action:options.action}):null;
  const result=(name,score,after)=>`<div class="card incident-stat-card" style="flex:1;min-width:220px">
    <span>${name}</span><b>${score?score.score+'/100':'Sin atribución verificada'}</b>
    <small>${score?`${score.open} abiertas · ${score.closed} confirmadas · ${score.excluded} excluidas · ${score.followups} seguimientos`:'Sin historial atribuible'}</small>
@@ -5501,6 +5815,7 @@ function parkingScorePanel(row,all,ownerId,options={}){
    <div class="head"><h3>Antecedentes y puntuación de cumplimiento</h3><span class="system-pill ok">Reglas v${esc(rules.version||0)}</span></div>
    <p class="muted">Índice explicable de ${esc(rules.window_days)} días. Las solicitudes no descuentan puntos. Los cierres anulados, infundados, sin actuación o con datos corregidos se excluyen.</p>
    <div style="display:flex;flex-wrap:wrap;gap:.75rem">${result('Vivienda',current,prospective)}${result('Propietario',person,nextOwner)}</div>
+   ${scope.aligned?'<p class="muted"><b>Vivienda única:</b> el índice del propietario coincide con el de su vivienda e incluye incidencias asociadas posteriormente por matrícula. No implica responsabilidad histórica.</p>':scope.ownerId?'<p class="muted"><b>Índice del propietario:</b> combina las incidencias de sus '+scope.ownerDwellingCount+' viviendas actuales (sin duplicados), incluidas las vinculadas por matrícula. No equivale a propietario responsable en la fecha del hecho.</p>':''}
    <p class="muted">Origen: reglas activas de la comunidad y fundamentos congelados al cerrar. Eventos vinculados se computan una sola vez (${current.duplicates} duplicado${current.duplicates===1?'':'s'} excluido${current.duplicates===1?'':'s'}).</p>
    <details><summary>Ver antecedentes y desglose</summary>
    <ul>${entries.map(x=>`<li>${esc(shortDateTime(x.row.FechaHora))} · ${esc(x.row.Tipo)} · ${esc(x.row.Estado)} · ${x.attempts+1} intentos · ${x.loss?`−${x.loss}`:'0'} puntos · ${esc(x.origin)}${x.linked>1?` · ${x.linked} eventos vinculados`:''}</li>`).join('')||'<li>Sin antecedentes computables.</li>'}</ul>
@@ -5512,7 +5827,10 @@ function parkingCompliancePanel(row,allRows,options={}){return parkingScorePanel
 async function incidents(openId=''){
   try{
     const focusId=openId||state.cache.incidentFocus||'';delete state.cache.incidentFocus;const navPreset=state.cache.incidentPreset||null;delete state.cache.incidentPreset;
-    const response=await call('listIncidentsPayload');const rows=Array.isArray(response)?response:(Array.isArray(response?.rows)?response.rows:[]);if(!Array.isArray(rows))throw new Error('Respuesta inválida al cargar incidencias.');if(response?.complianceRules)parkingComplianceSetRules(response.complianceRules);state.cache.incidents=rows;const ui=viewUiState('incidents');let page=navPreset?.resetFilters?1:(ui.page||1),sortKey=navPreset?.resetFilters?'FechaHora':(ui.sortKey||'FechaHora'),sortDir=navPreset?.resetFilters?'desc':(ui.sortDir||'desc'),viewMode=navPreset?.resetFilters?'list':(ui.viewMode||'dossiers');
+    const [response,scoreHousing]=await Promise.all([call('listIncidentsPayload'),call('listHousing')]);
+    state.cache.formOptions={...(state.cache.formOptions||{}),housing:scoreHousing||[]};
+    const rows=Array.isArray(response)?response:(Array.isArray(response?.rows)?response.rows:[]);if(!Array.isArray(rows))throw new Error('Respuesta inválida al cargar incidencias.');if(response?.complianceRules)parkingComplianceSetRules(response.complianceRules);state.cache.incidents=rows;const ui=viewUiState('incidents');let page=navPreset?.resetFilters?1:(ui.page||1),sortKey=navPreset?.resetFilters?'FechaHora':(ui.sortKey||'FechaHora'),sortDir=navPreset?.resetFilters?'desc':(ui.sortDir||'desc'),viewMode=navPreset?.resetFilters?'list':(ui.viewMode||'dossiers');
+    if(sortKey==='UltimoEscaneo')sortKey='UltimaBusquedaMatricula';
     const types=['Matrícula no registrada','Acceso no autorizado','QR no presentado','QR no corresponde con matrícula','Uso indebido','Vehículo inmovilizado / posible abandono','Estacionamiento o ubicación indebida','Fuga / pérdida de líquidos','Otro'];
     const priorities=[...new Set(rows.map(r=>r.Prioridad).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'es'));
     // Auto-calculate previous week (Mon-Sun) in Madrid timezone
@@ -5522,7 +5840,7 @@ async function incidents(openId=''){
       <button type="button" class="secondary mobile-filter-toggle" id="incident-filter-toggle">
         Filtros
       </button>
-    </div><div class="incident-viewbar"><div class="incident-view-tabs"><button type="button" class="secondary" id="incident-view-housing">Por vivienda</button><button type="button" class="secondary" id="incident-view-owner">Por propietario</button><button type="button" class="secondary" id="incident-view-dossiers">Por matrícula</button><button type="button" class="secondary" id="incident-view-list">Lista de incidencias</button></div><span class="count" id="incident-count"></span></div><div class="filterbar admin-record-filterbar admin-incident-filters"><div class="field filter-search"><label>Buscar</label><input id="incident-search" class="search" placeholder="Matrícula, vivienda, propietario, tipo o descripción..."></div>${periodFilterFields('incident')}<div class="field"><label>Estado</label><select id="incident-state"><option value="Abierta" selected>Abiertas</option><option value="">Todas</option><option>Cerrada</option></select></div><div class="field"><label>Prioridad</label><select id="incident-priority"><option value="">Todas</option>${priorities.map(v=>`<option>${esc(v)}</option>`).join('')}</select></div><div class="field"><label>Tipo</label><select id="incident-type"><option value="">Todos</option>${types.map(v=>`<option>${esc(v)}</option>`).join('')}</select></div><div class="field"><label>Origen</label><select id="incident-origin"><option value="">Todos</option>${[...new Set(rows.map(r=>r.OrigenControl||'Manual'))].sort().map(v=>`<option>${esc(v)}</option>`).join('')}</select></div></div><div id="incident-dossier-list" class="incident-dossier-list"></div><div id="incident-flat-list" class="tablebox compact-table admin-record-tablebox hide"><table class="table responsive-data-table admin-record-table admin-incident-table"><thead><tr>${hasUiRole('ADMIN')?'<th><input type="checkbox" id="incident-select-visible" aria-label="Seleccionar incidencias de esta página"></th>':''}<th class="sortable-th" data-sort="FechaHora">Fecha</th><th class="sortable-th" data-sort="MatriculaObservada">Matrícula</th><th class="sortable-th" data-sort="Vivienda">Vivienda</th><th class="sortable-th" data-sort="Tipo">Incidencia</th><th class="sortable-th" data-sort="Prioridad">Prioridad</th><th class="sortable-th" data-sort="Intentos">Intentos</th><th class="sortable-th" data-sort="Estado">Estado</th><th>Acciones</th></tr></thead><tbody id="incident-body"></tbody></table><div id="incident-empty" class="empty hide">No hay incidencias.</div></div><div id="incident-pager"></div>`;
+    </div><div class="incident-viewbar"><div class="incident-view-tabs"><button type="button" class="secondary" id="incident-view-housing">Por vivienda</button><button type="button" class="secondary" id="incident-view-owner">Por propietario</button><button type="button" class="secondary" id="incident-view-dossiers">Por matrícula</button><button type="button" class="secondary" id="incident-view-list">Lista de incidencias</button></div><span class="count" id="incident-count"></span></div><div class="filterbar admin-record-filterbar admin-incident-filters"><div class="field filter-search"><label>Buscar</label><input id="incident-search" class="search" placeholder="Matrícula, vivienda, propietario, tipo o descripción..."></div>${periodFilterFields('incident')}<div class="field"><label>Estado</label><select id="incident-state"><option value="Abierta" selected>Abiertas</option><option value="">Todas</option><option>Cerrada</option></select></div><div class="field"><label>Prioridad</label><select id="incident-priority"><option value="">Todas</option>${priorities.map(v=>`<option>${esc(v)}</option>`).join('')}</select></div><div class="field"><label>Tipo</label><select id="incident-type"><option value="">Todos</option>${types.map(v=>`<option>${esc(v)}</option>`).join('')}</select></div><div class="field"><label>Origen</label><select id="incident-origin"><option value="">Todos</option>${[...new Set(rows.map(r=>r.OrigenControl||'Manual'))].sort().map(v=>`<option>${esc(v)}</option>`).join('')}</select></div></div><div id="incident-dossier-list" class="incident-dossier-list"></div><div id="incident-flat-list" class="tablebox compact-table admin-record-tablebox hide"><table class="table responsive-data-table admin-record-table admin-incident-table"><thead><tr>${hasUiRole('ADMIN')?'<th><input type="checkbox" id="incident-select-visible" aria-label="Seleccionar incidencias de esta página"></th>':''}<th class="sortable-th" data-sort="FechaHora">Fecha</th><th class="sortable-th" data-sort="UltimoQR" title="Último control QR asociado durante la incidencia">Último QR</th><th class="sortable-th" data-sort="UltimaBusquedaMatricula" title="Última búsqueda de matrícula asociada durante la incidencia">Última búsqueda</th><th class="sortable-th" data-sort="MatriculaObservada">Matrícula</th><th class="sortable-th" data-sort="Vivienda">Vivienda</th><th class="sortable-th" data-sort="Tipo">Incidencia</th><th class="sortable-th" data-sort="Prioridad">Prioridad</th><th class="sortable-th" data-sort="Intentos">Intentos</th><th class="sortable-th" data-sort="Estado">Estado</th><th>Acciones</th></tr></thead><tbody id="incident-body"></tbody></table><div id="incident-empty" class="empty hide">No hay incidencias.</div></div><div id="incident-pager"></div>`;
     const housingMap=Object.fromEntries((state.cache.formOptions?.housing||[]).map(h=>[h.ID_Vivienda,h]));
     const incidentPlate=r=>normalizePlateClient(r.MatriculaInfraccion||r.MatriculaHabitualOrigen||r.MatriculaObservada||r.MatriculaHabitualVehiculo||'')||'SIN MATRÍCULA';
     const incidentHouse=r=>{
@@ -5530,7 +5848,7 @@ async function incidents(openId=''){
       if(r.ID_Vivienda)return r.ViviendaAtribuidaPosteriormente
         ? recordHousingLabel(r,housingMap[r.ID_Vivienda])+' (atribuida posteriormente por matrícula)'
         : recordHousingLabel(r,housingMap[r.ID_Vivienda]);
-      if(r.Tipo==='Matrícula no registrada'&&r.ViviendaRegularizada){
+      if(!r.ID_Vivienda&&r.ViviendaRegularizada){
         const current=housingMap[r.ViviendaRegularizada];
         const label=r.EtiquetaViviendaRegularizada
           || (current ? recordHousingLabel(r,current) : '');
@@ -5541,7 +5859,8 @@ async function incidents(openId=''){
       return recordHousingLabel(r,housingMap[r.ID_Vivienda]);
     };
     let groupByHousing=ui.groupMode?ui.groupMode==='housing':ui.groupByHousing!==false,groupByOwner=ui.groupMode==='owner';
-    const dossierKey=r=>groupByOwner?(r.ID_PropietarioAlHecho?`OWNER:${r.ID_PropietarioAlHecho}`:'OWNER:UNASSIGNED'):groupByHousing?`HOUSING:${r.ID_Vivienda||'unassigned'}`:(incidentPlate(r)==='SIN MATRÍCULA'?`INC:${r.ID_Incidencia||''}`:`PLATE:${incidentPlate(r)}`);
+    const currentIncidentOwner=r=>housingMap[r.ID_Vivienda]?.ResponsableUserId||'';
+    const dossierKey=r=>groupByOwner?(currentIncidentOwner(r)?`OWNER:${currentIncidentOwner(r)}`:'OWNER:UNASSIGNED'):groupByHousing?`HOUSING:${r.ID_Vivienda||'unassigned'}`:(incidentPlate(r)==='SIN MATRÍCULA'?`INC:${r.ID_Incidencia||''}`:`PLATE:${incidentPlate(r)}`);
     const rowsForDossier=key=>String(key||'').startsWith('PLATE:')?rows.filter(r=>dossierKey(r)===key):rows.filter(r=>dossierKey(r)===key);
     const lastActivity=r=>{const fs=Array.isArray(r.Seguimientos)?r.Seguimientos:[];return r.UltimoSeguimiento||(fs.length?fs[fs.length-1].FechaHora:'')||r.FechaHora||''};
     const activityTs=r=>{const t=Date.parse(lastActivity(r));return Number.isFinite(t)?t:0};
@@ -5555,7 +5874,139 @@ async function incidents(openId=''){
       const q=$('#incident-search').value.trim().toLowerCase(),type=$('#incident-type').value,status=$('#incident-state').value,origin=$('#incident-origin').value,priority=$('#incident-priority').value,period=$('#incident-period').value,from=$('#incident-from').value,to=$('#incident-to').value;
       saveViewUiState('incidents',{q,type,status,origin,priority,period,from,to,page,sortKey,sortDir,viewMode,groupByHousing,groupMode:groupByOwner?'owner':groupByHousing?'housing':'plate',v:'1.2.13.14-FIX11.10'});
       const val=(r,k)=>k==='Vivienda'?incidentHouse(r):k==='MatriculaObservada'?incidentPlate(r):k==='Intentos'?Number(r.Intentos||1):r[k]||'';
-      return rows.filter(r=>(!focusHousingId||r.ID_Vivienda===focusHousingId)&&(!focusOwnerId||r.ID_PropietarioAlHecho===focusOwnerId)&&(!type||r.Tipo===type)&&(!status||r.Estado===status)&&(!origin||(r.OrigenControl||'Manual')===origin)&&(!priority||r.Prioridad===priority)&&(!repeatOnly||Number(r.Intentos||1)>1)&&periodMatches(r.FechaHora,period,from,to)&&[...Object.values(r),recordHousingLabel(r,housingMap[r.ID_Vivienda])].join(' ').toLowerCase().includes(q)).sort((a,b)=>{const c=String(val(a,sortKey)).localeCompare(String(val(b,sortKey)),'es',{numeric:true,sensitivity:'base'});return sortDir==='asc'?c:-c});
+      return rows.filter(r=>(!focusHousingId||r.ID_Vivienda===focusHousingId)&&(!focusOwnerId||currentIncidentOwner(r)===focusOwnerId)&&(!type||r.Tipo===type)&&(!status||r.Estado===status)&&(!origin||(r.OrigenControl||'Manual')===origin)&&(!priority||r.Prioridad===priority)&&(!repeatOnly||Number(r.Intentos||1)>1)&&periodMatches(r.FechaHora,period,from,to)&&[...Object.values(r),recordHousingLabel(r,housingMap[r.ID_Vivienda])].join(' ').toLowerCase().includes(q)).sort((a,b)=>{const c=String(val(a,sortKey)).localeCompare(String(val(b,sortKey)),'es',{numeric:true,sensitivity:'base'});return sortDir==='asc'?c:-c});
+    };
+
+    const openRootMaintenance=(r)=>{
+      if(state.user?.IsRoot!==true)return;
+      const host=$('#incident-editor');
+      const c={
+        title:uiText('Mantenimiento ROOT de incidencia'),
+        auditEyebrow:uiText('ROOT · AUDITORÍA'),
+        warning:uiText('Solo ROOT. Primero previsualiza; aplicar exige el mismo fingerprint y confirmación explícita.'),
+        primary:uiText('Incidencia principal'),
+        secondary:uiText('Incidencia secundaria a absorber (opcional)'),
+        noMerge:uiText('No unificar; solo corregir'),
+        observed:uiText('Matrícula observada'),
+        infraction:uiText('Matrícula infracción'),
+        authorized:uiText('Matrícula autorizada / QR'),
+        related:uiText('Matrícula relacionada'),
+        type:uiText('Tipo'),
+        situation:uiText('Situación'),
+        cause:uiText('Causa'),
+        description:uiText('Descripción'),
+        priority:uiText('Prioridad'),
+        reason:uiText('Motivo de corrección / unificación'),
+        reasonHint:uiText('Explica por qué se corrige o unifica. Quedará en auditoría.'),
+        preview:uiText('Previsualizar cambios'),
+        apply:uiText('Aplicar cambios ROOT'),
+        cancel:uiText('Cancelar'),
+        reviewed:uiText('Plan ROOT revisado'),
+        attempts:uiText('Intentos finales'),
+        obsolete:uiText('Notificaciones pendientes/fallidas que quedarán obsoletas'),
+        preserved:uiText('Notificaciones ya enviadas preservadas'),
+        sealed:uiText('Los PDF y snapshots históricos ya sellados se conservan y no se regeneran.'),
+        noChanges:uiText('Debes introducir una corrección o seleccionar una incidencia secundaria.'),
+        shortReason:uiText('El motivo ROOT debe tener al menos 8 caracteres.'),
+        badPreview:uiText('La previsualización ROOT no devolvió un fingerprint válido.'),
+        stale:uiText('Previsualiza de nuevo antes de aplicar.'),
+        confirm:uiText('Vas a aplicar una corrección ROOT auditada. Los artefactos históricos sellados no se reescriben. ¿Continuar?'),
+        prompt:uiText('Escribe exactamente APLICAR ROOT para confirmar.'),
+        applied:uiText('Corrección / unificación ROOT aplicada.')
+      };
+      const principalDate=Date.parse(r.FechaHora||'')||0;
+      const candidates=rows.filter(x=>x.ID_Incidencia!==r.ID_Incidencia&&
+        (!principalDate||(Date.parse(x.FechaHora||'')||0)>=principalDate));
+      const option=x=>{
+        const label=[shortDateTime(x.FechaHora),incidentPlate(x),x.Tipo||'',x.Estado||'',
+          String(x.ID_Incidencia).slice(0,8)].join(' · ');
+        return '<option value="'+esc(x.ID_Incidencia)+'">'+esc(label)+'</option>';
+      };
+      const typeOptions=types.map(x=>'<option value="'+esc(x)+'" '+(x===r.Tipo?'selected':'')+'>'+esc(x)+'</option>').join('');
+      const priorityValues=['Normal','Atención','Alta','Crítica'];
+      const priorityOptions=priorityValues.map(x=>'<option value="'+esc(x)+'" '+(x===r.Prioridad?'selected':'')+'>'+esc(x)+'</option>').join('');
+      host.innerHTML='<section class="card" id="root-incident-maintenance" style="border:2px solid #8a5a00;margin:1rem 0">'+
+        '<div class="head"><div><div class="eyebrow">'+esc(c.auditEyebrow)+'</div><h3>'+esc(c.title)+'</h3>'+
+        '<p class="muted">'+esc(c.warning)+'</p></div><button type="button" class="secondary" id="root-maint-cancel">'+esc(c.cancel)+'</button></div>'+
+        '<div class="message">'+esc(c.sealed)+'</div>'+
+        '<form class="form" id="root-maint-form">'+
+        '<div class="field wide"><label>'+esc(c.primary)+'</label><input value="'+esc(shortDateTime(r.FechaHora)+' · '+incidentPlate(r)+' · '+r.Tipo)+'" disabled></div>'+
+        '<div class="field wide"><label>'+esc(c.secondary)+'</label><select name="SecondaryId"><option value="">'+esc(c.noMerge)+'</option>'+candidates.map(option).join('')+'</select></div>'+
+        '<div class="field"><label>'+esc(c.observed)+'</label><input name="ObservedPlate" value="'+esc(r.MatriculaObservada||'')+'"></div>'+
+        '<div class="field"><label>'+esc(c.infraction)+'</label><input name="InfractionPlate" value="'+esc(r.MatriculaInfraccion||'')+'"></div>'+
+        '<div class="field"><label>'+esc(c.authorized)+'</label><input name="AuthorizedPlate" value="'+esc(r.MatriculaAutorizada||'')+'"></div>'+
+        '<div class="field"><label>'+esc(c.related)+'</label><input name="RelatedPlate" value="'+esc(r.MatriculaRelacionada||'')+'"></div>'+
+        '<div class="field"><label>'+esc(c.type)+'</label><select name="Type">'+typeOptions+'</select></div>'+
+        '<div class="field"><label>'+esc(c.priority)+'</label><select name="Priority">'+priorityOptions+'</select></div>'+
+        '<div class="field"><label>'+esc(c.situation)+'</label><input name="Situation" value="'+esc(r.Situacion||'')+'"></div>'+
+        '<div class="field"><label>'+esc(c.cause)+'</label><input name="Cause" value="'+esc(r.Causa||'')+'"></div>'+
+        '<div class="field wide"><label>'+esc(c.description)+'</label><textarea name="Description">'+esc(r.Descripcion||'')+'</textarea></div>'+
+        '<div class="field wide"><label>'+esc(c.reason)+'</label><textarea name="Reason" required placeholder="'+esc(c.reasonHint)+'"></textarea></div>'+
+        '<div class="wide actions"><button type="button" class="secondary" id="root-maint-preview">'+esc(c.preview)+'</button>'+
+        '<button type="button" id="root-maint-apply" disabled>'+esc(c.apply)+'</button></div>'+
+        '</form><div id="root-maint-result" aria-live="polite"></div></section>';
+      const form=$('#root-maint-form'),previewButton=$('#root-maint-preview'),applyButton=$('#root-maint-apply'),resultBox=$('#root-maint-result');
+      let reviewed=null;
+      const same=(a,b)=>String(a??'').trim()===String(b??'').trim();
+      const samePlate=(a,b)=>normalizePlateClient(a||'')===normalizePlateClient(b||'');
+      const payload=()=>{
+        const data=Object.fromEntries(new FormData(form));
+        const patch={};
+        if(!samePlate(data.ObservedPlate,r.MatriculaObservada))patch.observed_plate=normalizePlateClient(data.ObservedPlate||'');
+        if(!samePlate(data.InfractionPlate,r.MatriculaInfraccion))patch.infraction_plate=normalizePlateClient(data.InfractionPlate||'');
+        if(!samePlate(data.AuthorizedPlate,r.MatriculaAutorizada))patch.authorized_plate=normalizePlateClient(data.AuthorizedPlate||'');
+        if(!samePlate(data.RelatedPlate,r.MatriculaRelacionada))patch.related_plate=normalizePlateClient(data.RelatedPlate||'');
+        if(!same(data.Type,r.Tipo))patch.type=String(data.Type||'').trim();
+        if(!same(data.Situation,r.Situacion))patch.situation=String(data.Situation||'').trim();
+        if(!same(data.Cause,r.Causa))patch.cause=String(data.Cause||'').trim();
+        if(!same(data.Description,r.Descripcion))patch.description=String(data.Description||'').trim();
+        if(!same(data.Priority,r.Prioridad))patch.priority=String(data.Priority||'').trim();
+        const secondaryId=String(data.SecondaryId||'').trim();
+        const reason=String(data.Reason||'').trim();
+        if(!secondaryId&&!Object.keys(patch).length)throw new Error(c.noChanges);
+        if(reason.length<8)throw new Error(c.shortReason);
+        return {primaryId:r.ID_Incidencia,secondaryId,patch,reason};
+      };
+      const invalidateReview=()=>{reviewed=null;applyButton.disabled=true;resultBox.innerHTML='';};
+      form.addEventListener('input',invalidateReview);
+      form.addEventListener('change',invalidateReview);
+      $('#root-maint-cancel').onclick=()=>host.innerHTML='';
+      previewButton.onclick=async()=>{
+        busy(previewButton,true);
+        try{
+          const request=payload();
+          const plan=await call('rootIncidentMaintenancePreview',request);
+          if(plan?.readOnly!==true||plan?.rootOnly!==true||!/^[0-9a-f]{32}$/i.test(String(plan?.fingerprint||'')))
+            throw new Error(c.badPreview);
+          reviewed={request,plan};
+          applyButton.disabled=false;
+          const changed=Object.keys(plan.patch||{}).map(k=>esc(k)).join(', ')||'—';
+          resultBox.innerHTML='<div class="message"><b>'+esc(c.reviewed)+'</b>'+
+            '<div>'+esc(c.attempts)+': <b>'+esc(plan.attemptsAfter)+'</b></div>'+
+            '<div>'+esc(c.obsolete)+': <b>'+esc(Number(plan.groupedUnsentToObsolete||0)+Number(plan.legacyUnsentToObsolete||0))+'</b></div>'+
+            '<div>'+esc(c.preserved)+': <b>'+esc(Number(plan.groupedSentPreserved||0)+Number(plan.legacySentPreserved||0))+'</b></div>'+
+            '<div>Patch: <b>'+changed+'</b></div><div class="muted">'+esc(c.sealed)+'</div></div>';
+        }catch(e){reviewed=null;applyButton.disabled=true;resultBox.innerHTML='<div class="message bad">'+esc(e.message||String(e))+'</div>'}
+        finally{busy(previewButton,false)}
+      };
+      applyButton.onclick=async()=>{
+        if(!reviewed){toast(c.stale,true);return}
+        if(!confirm(c.confirm))return;
+        if(prompt(c.prompt)!=='APLICAR ROOT')return;
+        busy(applyButton,true);
+        try{
+          const answer=await call('rootIncidentMaintenanceApply',{
+            ...reviewed.request,fingerprint:reviewed.plan.fingerprint
+          });
+          if(answer?.applied!==true)throw new Error(c.stale);
+          toast(c.applied);
+          invalidateClientParkingData();
+          host.innerHTML='';
+          incidents(r.ID_Incidencia);
+        }catch(e){toast(e.message||String(e),true);applyButton.disabled=true}
+        finally{busy(applyButton,false)}
+      };
+      host.scrollIntoView({behavior:'smooth',block:'start'});
     };
     const detail=r=>{
       const canSeeActors=hasUiRole('ADMIN');
@@ -5567,13 +6018,16 @@ async function incidents(openId=''){
       const eventParticipants=event=>{const participants=event?rows.filter(row=>row.ID_Evento===event||(row.Seguimientos||[]).some(s=>s.ID_EventoSeguimiento===event)):[];return qrLinked?participants.filter(incidentIsQrLinkedCase):participants};
       const eventFollowupCount=x=>eventParticipants(x.ID_EventoSeguimiento||'').length||1;
       const eventFollowupRelated=x=>eventParticipants(x.ID_EventoSeguimiento||'').filter(row=>row.ID_Incidencia!==r.ID_Incidencia).map(linkedLabel);
-      const topActions=`<div class="actions">${hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
+      const rootActionLabel=esc(uiText('Corrección / unificación ROOT'));
+      const topActions=`<div class="actions">${state.user?.IsRoot===true?'<button class="secondary" id="inc-root-maintenance">'+rootActionLabel+'</button>':''}${hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
       const relationHtml=qrLinked&&relatedPlates.length?`<div class="message"><b>Vehículos relacionados (${relatedPlates.length}):</b><div>${relatedPlates.map(x=>`<span class="subtle"><b>${esc(x)}</b></span>`).join(' · ')}</div></div>`:(!qrLinked&&r.MatriculaRelacionada?`<div class="message"><b>Relacionado con:</b> ${esc(r.MatriculaRelacionada)}${r.ID_Evento?` · Evento ${esc(r.ID_Evento)}`:''}</div>`:'');
       const linkedHtml=relatedCases.length?`<div class="message"><b>${qrLinked?'Incidencias vinculadas por uso de QR':'Incidencias vinculadas'}:</b><div class="actions">${relatedCases.map(x=>`<button type="button" class="secondary inc-linked" data-id="${esc(x.ID_Incidencia)}">${esc(linkedLabel(x))}</button>`).join('')}</div></div>`:'';
       const meaningful=v=>{const x=String(v??'').trim();return x&&!['—','-','No aplica'].includes(x)};
       const attributionNote=r.ViviendaAtribuidaPosteriormente
-        ? '<div class="message"><b>Vivienda atribuida posteriormente por matrícula.</b> La incidencia cuenta en el índice de esta vivienda, pero no identifica al propietario responsable en la fecha del hecho.</div>'
-        : '';
+        ? '<div class="message"><b>Vivienda atribuida posteriormente por matrícula.</b> La incidencia cuenta en el índice de esta vivienda y en el índice conjunto de su propietario actual. No identifica al responsable en la fecha del hecho.</div>'
+        : r.AsociacionActualNoHistorica
+          ? '<div class="message"><b>Coincidencia actual de matrícula y vivienda.</b> La vivienda se muestra como referencia para revisar el expediente. No modifica la vivienda ni el propietario atribuidos en la fecha de la incidencia ni sus puntuaciones.</div>'
+          : '';
       const identificationMethod=r.OrigenControl==='QR'?'QR':(r.Tipo==='QR no presentado'?'Matrícula · QR no presentado':'Matrícula');
       const observedIncidentPlate=r.MatriculaObservada||r.MatriculaInfraccion||r.MatriculaHabitualOrigen||r.MatriculaHabitualVehiculo||'';
       const qrAssociatedPlate=r.OrigenControl==='QR'?(r.MatriculaAutorizada||r.MatriculaRelacionada||''):'';
@@ -5716,7 +6170,9 @@ async function incidents(openId=''){
           <div id="incident-close-editor"></div>
         </div>
       </section>`;
-      $('#inc-detail-close').onclick=()=>host.innerHTML='';const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await generateIncidentPdf(r,recordHousingLabel(r,h));toast('PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
+      const rootMaintenance=$('#inc-root-maintenance');
+      if(rootMaintenance)rootMaintenance.onclick=()=>openRootMaintenance(r);
+      $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await generateIncidentPdf(r,recordHousingLabel(r,h));toast('PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
       // parking_official_pdf_single_button_v1: download only the stored, shared final report.
       const officialPdf=$('#inc-detail-official-pdf');
       let prepareOfficialPdf=false;
@@ -5767,16 +6223,16 @@ async function incidents(openId=''){
     const dossierIncidentItem=(r,closed)=>{const rel=relationCount(r),when=lastActivity(r)||r.FechaHora;return `<article class="incident-dossier-item ${closed?'is-closed':''}"><div class="incident-dossier-item-main"><div class="incident-dossier-item-title"><b>${esc(r.Tipo||'Incidencia')}</b>${r.Situacion?`<span>${esc(r.Situacion)}</span>`:''}</div><div class="incident-dossier-item-meta"><span class="incident-priority ${String(r.Prioridad||'Normal').toLowerCase()}">${esc(r.Prioridad||'Normal')}</span><span>${esc(r.Intentos||1)} intento(s)</span><span>${esc(shortDateTime(when))}</span>${rel?`<span>${rel} relacionado(s)</span>`:''}</div>${r.Descripcion?`<div class="subtle incident-dossier-description">${esc(r.Descripcion)}</div>`:''}</div><button type="button" class="secondary inc-dossier-incident" data-id="${esc(r.ID_Incidencia)}">Ver detalle</button></article>`};
     const showDossier=key=>{
       const items=rowsForDossier(key).sort((a,b)=>activityTs(b)-activityTs(a)),host=$('#incident-dossier');if(!items.length){host.innerHTML='';return}
-      const current=items[0],plate=incidentPlate(current),house=incidentHouse(current),dossierTitle=groupByOwner?(key==='OWNER:UNASSIGNED'?'Sin propietario atribuido':current.NombrePropietarioAlHecho||'Propietario sin nombre'):groupByHousing?(key==='HOUSING:unassigned'?'Vivienda sin identificar':house):plate,dossierSubtitle=groupByOwner?`${new Set(items.map(r=>r.ID_Vivienda).filter(Boolean)).size} vivienda(s) vinculada(s)`:groupByHousing?`${new Set(items.map(incidentPlate).filter(p=>p!=='SIN MATRÍCULA')).size} matrícula(s) vinculada(s)`:(house||'Sin vivienda asociada'),open=items.filter(r=>r.Estado!=='Cerrada'),closed=items.filter(r=>r.Estado==='Cerrada'),attempts=open.reduce((n,r)=>n+Number(r.Intentos||1),0),relations=[...new Set(items.flatMap(r=>incidentRelatedPlatesClient(r,incidentRelatedCasesClient(r,rows),incidentPlate)))],vehicleState=current.EstadoVehiculo||current.EstadoVehiculoOrigen||'';
+      const current=items[0],plate=incidentPlate(current),house=incidentHouse(current),dossierTitle=groupByOwner?(key==='OWNER:UNASSIGNED'?'Vivienda sin propietario actual':housingMap[current.ID_Vivienda]?.Propietario||'Propietario actual sin nombre'):groupByHousing?(key==='HOUSING:unassigned'?'Vivienda sin identificar':house):plate,dossierSubtitle=groupByOwner?`${new Set(items.map(r=>r.ID_Vivienda).filter(Boolean)).size} vivienda(s) vinculada(s)`:groupByHousing?`${new Set(items.map(incidentPlate).filter(p=>p!=='SIN MATRÍCULA')).size} matrícula(s) vinculada(s)`:(house||'Sin vivienda asociada'),open=items.filter(r=>r.Estado!=='Cerrada'),closed=items.filter(r=>r.Estado==='Cerrada'),attempts=open.reduce((n,r)=>n+Number(r.Intentos||1),0),relations=[...new Set(items.flatMap(r=>incidentRelatedPlatesClient(r,incidentRelatedCasesClient(r,rows),incidentPlate)))],vehicleState=current.EstadoVehiculo||current.EstadoVehiculoOrigen||'';
       host.innerHTML=`<section class="card incident-dossier-detail"><div class="head"><div><div class="eyebrow">EXPEDIENTE</div><h2>${esc(dossierTitle)}</h2><div class="muted">${esc(dossierSubtitle)}${!groupByOwner&&!groupByHousing&&vehicleState?` · Estado del vehículo: ${esc(vehicleState)}`:''}</div></div><button type="button" class="secondary" id="incident-dossier-close">Cerrar expediente</button></div><div class="incident-dossier-metrics"><div><b>${open.length}</b><span>Abiertas</span></div><div><b>${attempts}</b><span>Intentos abiertos</span></div><div><b>${closed.length}</b><span>Resueltas</span></div><div><b>${relations.length}</b><span>Relacionados</span></div></div>${relations.length?`<div class="message incident-dossier-relations"><b>Vehículos relacionados:</b> ${relations.map(x=>`<span>${esc(x)}</span>`).join(' · ')}</div>`:''}<div class="incident-dossier-section"><div class="incident-dossier-section-head"><h3>Incidencias abiertas</h3><span>${open.length}</span></div>${open.length?open.map(r=>dossierIncidentItem(r,false)).join(''):'<div class="empty compact-empty">No hay incidencias abiertas.</div>'}</div><div class="incident-dossier-section"><div class="incident-dossier-section-head"><h3>Histórico resuelto</h3><span>${closed.length}</span></div>${closed.length?closed.slice(0,8).map(r=>dossierIncidentItem(r,true)).join(''):'<div class="empty compact-empty">No hay incidencias resueltas.</div>'}${closed.length>8?`<div class="subtle">Se muestran las 8 más recientes de ${closed.length}.</div>`:''}</div></section>`;
       $('#incident-dossier-close').onclick=()=>host.innerHTML='';document.querySelectorAll('.inc-dossier-incident').forEach(b=>b.onclick=()=>{const target=rows.find(r=>r.ID_Incidencia===b.dataset.id);if(target)detail(target)});host.scrollIntoView({behavior:'smooth',block:'start'});
     };
     const renderSummary=()=>{const open=rows.filter(r=>r.Estado!=='Cerrada'),critical=open.filter(r=>String(r.Prioridad||'').toLowerCase()==='crítica'),vehicleKeys=new Set(open.map(incidentPlate).filter(x=>x!=='SIN MATRÍCULA')),attempts=open.reduce((n,r)=>n+Number(r.Intentos||1),0);$('#inc-stat-open').textContent=open.length;$('#inc-stat-critical').textContent=critical.length;$('#inc-stat-vehicles').textContent=vehicleKeys.size;$('#inc-stat-attempts').textContent=attempts};
     const renderDossiers=list=>{
       const grouped=new Map();list.forEach(r=>{const key=dossierKey(r);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r)});
-      const groups=[...grouped.entries()].map(([key,items])=>{const all=rowsForDossier(key),openAll=all.filter(r=>r.Estado!=='Cerrada'),latest=all.slice().sort((a,b)=>activityTs(b)-activityTs(a))[0]||items[0],rank=Math.max(0,...openAll.map(r=>priorityRank(r.Prioridad)));const score=(groupByOwner?!!latest.ID_PropietarioAlHecho:groupByHousing?!!latest.ID_Vivienda:false)?parkingScore(all,{rules:parkingComplianceActiveRules()}).score:null,openAttempts=[...new Map(openAll.map(r=>[r.ID_Incidencia,r])).values()].reduce((n,r)=>n+Math.max(1,Number(r.Intentos)||1),0);return {key,items,all,openAll,latest,rank,score,openAttempts}}).sort((a,b)=>!groupByOwner&&!groupByHousing?(b.openAttempts-a.openAttempts||b.all.length-a.all.length||activityTs(b.latest)-activityTs(a.latest)):(Number(a.score===null)-Number(b.score===null)||(a.score??0)-(b.score??0)||b.openAll.length-a.openAll.length||activityTs(b.latest)-activityTs(a.latest)));
+      const groups=[...grouped.entries()].map(([key,items])=>{const all=rowsForDossier(key),openAll=all.filter(r=>r.Estado!=='Cerrada'),latest=all.slice().sort((a,b)=>activityTs(b)-activityTs(a))[0]||items[0],rank=Math.max(0,...openAll.map(r=>priorityRank(r.Prioridad)));const score=(groupByOwner?!!currentIncidentOwner(latest):groupByHousing?!!latest.ID_Vivienda:false)?parkingScore(all,{rules:parkingComplianceActiveRules()}).score:null,openAttempts=[...new Map(openAll.map(r=>[r.ID_Incidencia,r])).values()].reduce((n,r)=>n+Math.max(1,Number(r.Intentos)||1),0);return {key,items,all,openAll,latest,rank,score,openAttempts}}).sort((a,b)=>!groupByOwner&&!groupByHousing?(b.openAttempts-a.openAttempts||b.all.length-a.all.length||activityTs(b.latest)-activityTs(a.latest)):(Number(a.score===null)-Number(b.score===null)||(a.score??0)-(b.score??0)||b.openAll.length-a.openAll.length||activityTs(b.latest)-activityTs(a.latest)));
       const pages=Math.max(1,Math.ceil(groups.length/PAGE_SIZE));page=Math.min(page,pages);const slice=groups.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);$('#incident-count').textContent=`${groups.length} expediente${groups.length===1?'':'s'} · ${list.length} incidencia${list.length===1?'':'s'}`;
-      $('#incident-dossier-list').innerHTML=slice.map(g=>{const plate=incidentPlate(g.latest),house=incidentHouse(g.latest),owner=g.key==='OWNER:UNASSIGNED'?'Sin propietario atribuido':g.latest.NombrePropietarioAlHecho||'Propietario sin nombre',attempts=g.openAll.reduce((n,r)=>n+Number(r.Intentos||1),0),relations=[...new Set(g.all.flatMap(r=>incidentRelatedPlatesClient(r,incidentRelatedCasesClient(r,rows),incidentPlate)))],openTypes=[...new Set(g.openAll.map(r=>r.Tipo+(r.Situacion?` · ${r.Situacion}`:'')))],critical=g.openAll.some(r=>priorityRank(r.Prioridad)===4),last=lastActivity(g.latest),title=groupByOwner?owner:groupByHousing?(g.key==='HOUSING:unassigned'?'Vivienda sin identificar':house):plate,subtitle=groupByOwner?`${new Set(g.all.map(r=>r.ID_Vivienda).filter(Boolean)).size} vivienda(s) vinculada(s)`:house||'Sin vivienda asociada';return `<article class="card incident-dossier-card ${critical?'has-critical':''}"><div class="incident-dossier-card-main"><div class="incident-dossier-card-title"><div><b class="incident-dossier-plate">${esc(title)}</b><span class="subtle">${esc(subtitle)}</span></div><div class="incident-dossier-status">${critical?'<span class="incident-priority crítica">Crítica</span>':''}<span class="status ${g.openAll.length?'bad':''}">${g.openAll.length} abierta${g.openAll.length===1?'':'s'}</span></div></div><div class="incident-dossier-card-metrics"><span><b>${groupByOwner||groupByHousing?(g.score===null?'No evaluable':g.score+'/100'):g.openAttempts}</b> ${groupByOwner||groupByHousing?'índice de cumplimiento':'intentos abiertos'}</span><span><b>${attempts}</b> intentos abiertos</span><span><b>${relations.length}</b> relacionados</span><span>Última actividad <b>${esc(shortDateTime(last))}</b></span></div><div class="incident-dossier-tags">${openTypes.slice(0,3).map(x=>`<span>${esc(x)}</span>`).join('')}${openTypes.length>3?`<span>+${openTypes.length-3}</span>`:''}</div></div><div class="incident-dossier-card-action"><button type="button" class="secondary inc-open-dossier" data-key="${esc(g.key)}">Ver expediente</button></div></article>`}).join('')||'<div class="card empty">No hay expedientes que coincidan con los filtros.</div>';
+      $('#incident-dossier-list').innerHTML=slice.map(g=>{const plate=incidentPlate(g.latest),house=incidentHouse(g.latest),owner=g.key==='OWNER:UNASSIGNED'?'Vivienda sin propietario actual':housingMap[g.latest.ID_Vivienda]?.Propietario||'Propietario actual sin nombre',attempts=g.openAll.reduce((n,r)=>n+Number(r.Intentos||1),0),relations=[...new Set(g.all.flatMap(r=>incidentRelatedPlatesClient(r,incidentRelatedCasesClient(r,rows),incidentPlate)))],openTypes=[...new Set(g.openAll.map(r=>r.Tipo+(r.Situacion?` · ${r.Situacion}`:'')))],critical=g.openAll.some(r=>priorityRank(r.Prioridad)===4),last=lastActivity(g.latest),title=groupByOwner?owner:groupByHousing?(g.key==='HOUSING:unassigned'?'Vivienda sin identificar':house):plate,subtitle=groupByOwner?`${new Set(g.all.map(r=>r.ID_Vivienda).filter(Boolean)).size} vivienda(s) vinculada(s)`:house||'Sin vivienda asociada';return `<article class="card incident-dossier-card ${critical?'has-critical':''}"><div class="incident-dossier-card-main"><div class="incident-dossier-card-title"><div><b class="incident-dossier-plate">${esc(title)}</b><span class="subtle">${esc(subtitle)}</span></div><div class="incident-dossier-status">${critical?'<span class="incident-priority crítica">Crítica</span>':''}<span class="status ${g.openAll.length?'bad':''}">${g.openAll.length} abierta${g.openAll.length===1?'':'s'}</span></div></div><div class="incident-dossier-card-metrics"><span><b>${groupByOwner||groupByHousing?(g.score===null?'No evaluable':g.score+'/100'):g.openAttempts}</b> ${groupByOwner||groupByHousing?'índice de cumplimiento':'intentos abiertos'}</span><span><b>${attempts}</b> intentos abiertos</span><span><b>${relations.length}</b> relacionados</span><span>Última actividad <b>${esc(shortDateTime(last))}</b></span></div><div class="incident-dossier-tags">${openTypes.slice(0,3).map(x=>`<span>${esc(x)}</span>`).join('')}${openTypes.length>3?`<span>+${openTypes.length-3}</span>`:''}</div></div><div class="incident-dossier-card-action"><button type="button" class="secondary inc-open-dossier" data-key="${esc(g.key)}">Ver expediente</button></div></article>`}).join('')||'<div class="card empty">No hay expedientes que coincidan con los filtros.</div>';
       $('#incident-pager').innerHTML=pagerHtml('incident',page,groups.length);document.querySelectorAll('.inc-open-dossier').forEach(b=>b.onclick=()=>showDossier(b.dataset.key));const prev=$('#incident-prev'),next=$('#incident-next');if(prev)prev.onclick=()=>{page--;render()};if(next)next.onclick=()=>{page++;render()};
     };
     const bulkSelection=new Set();
@@ -5877,7 +6333,7 @@ async function incidents(openId=''){
     };
     const renderList=list=>{
       const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));page=Math.min(page,pages);const slice=list.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);$('#incident-count').textContent=`Mostrando ${slice.length?((page-1)*PAGE_SIZE+1):0}–${Math.min(page*PAGE_SIZE,list.length)} de ${list.length}`;
-      $('#incident-body').innerHTML=slice.map(r=>{const plate=incidentPlate(r),house=incidentHouse(r);return `<tr>${bulkEnabled?`<td data-label="Seleccionar"><input type="checkbox" class="incident-bulk-check" data-id="${esc(r.ID_Incidencia)}" ${bulkSelection.has(String(r.ID_Incidencia))?'checked':''} aria-label="Seleccionar incidencia ${esc(r.ID_Incidencia)}"></td>`:''}<td data-label="Fecha">${esc(shortDateTime(r.FechaHora))}</td><td data-label="Matrícula"><b>${esc(plate)}</b></td><td data-label="Vivienda">${esc(house)}</td><td data-label="Incidencia"><b>${esc(r.Tipo)}</b>${r.Situacion?`<div class="subtle">Situación: ${esc(r.Situacion)}</div>`:''}${r.Causa?`<div class="subtle">Causa: ${esc(r.Causa)}</div>`:''}</td><td data-label="Prioridad"><span class="incident-priority ${String(r.Prioridad||'Normal').toLowerCase()}">${esc(r.Prioridad||'Normal')}</span></td><td data-label="Intentos"><b>${esc(r.Intentos||1)}</b>${r.UltimoSeguimiento?`<span class="subtle">${esc(shortDateTime(r.UltimoSeguimiento))}</span>`:''}</td><td data-label="Estado"><span class="status ${r.Estado==='Cerrada'?'':'bad'}">${esc(r.Estado||'Abierta')}</span></td><td data-label="Acciones">${actionMenuHtml(`<button class="secondary inc-view" data-id="${esc(r.ID_Incidencia)}">Ver</button><button class="secondary inc-row-dossier" data-key="${esc(dossierKey(r))}">Expediente</button>`)}</td></tr>`}).join('');$('#incident-empty').classList.toggle('hide',!!list.length);$('#incident-pager').innerHTML=pagerHtml('incident',page,list.length);document.querySelectorAll('.inc-view').forEach(b=>b.onclick=()=>detail(rows.find(r=>r.ID_Incidencia===b.dataset.id)));document.querySelectorAll('.inc-row-dossier').forEach(b=>b.onclick=()=>showDossier(b.dataset.key));if(bulkEnabled){document.querySelectorAll('.incident-bulk-check').forEach(b=>b.onchange=()=>{b.checked?bulkSelection.add(b.dataset.id):bulkSelection.delete(b.dataset.id);updateBulkControls(list)});const selectVisible=$('#incident-select-visible');if(selectVisible)selectVisible.onchange=()=>{const pageRows=list.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);pageRows.forEach(row=>selectVisible.checked?bulkSelection.add(String(row.ID_Incidencia)):bulkSelection.delete(String(row.ID_Incidencia)));renderList(list)}}updateBulkControls(list);const prev=$('#incident-prev'),next=$('#incident-next');if(prev)prev.onclick=()=>{page--;render()};if(next)next.onclick=()=>{page++;render()};
+      $('#incident-body').innerHTML=slice.map(r=>{const plate=incidentPlate(r),house=incidentHouse(r);return `<tr>${bulkEnabled?`<td data-label="Seleccionar"><input type="checkbox" class="incident-bulk-check" data-id="${esc(r.ID_Incidencia)}" ${bulkSelection.has(String(r.ID_Incidencia))?'checked':''} aria-label="Seleccionar incidencia ${esc(r.ID_Incidencia)}"></td>`:''}<td data-label="Fecha">${esc(shortDateTime(r.FechaHora))}</td><td data-label="Último QR">${r.UltimoControlError?'<span class="subtle" title="Consulta de controles fallida">No disponible</span>':r.UltimoQR?esc(shortDateTime(r.UltimoQR)):'—'}</td><td data-label="Última búsqueda">${r.UltimoControlError?'<span class="subtle" title="Consulta de controles fallida">No disponible</span>':r.UltimaBusquedaMatricula?esc(shortDateTime(r.UltimaBusquedaMatricula)):'—'}</td><td data-label="Matrícula"><b>${esc(plate)}</b></td><td data-label="Vivienda">${esc(house)}</td><td data-label="Incidencia"><b>${esc(r.Tipo)}</b>${r.Situacion?`<div class="subtle">Situación: ${esc(r.Situacion)}</div>`:''}${r.Causa?`<div class="subtle">Causa: ${esc(r.Causa)}</div>`:''}</td><td data-label="Prioridad"><span class="incident-priority ${String(r.Prioridad||'Normal').toLowerCase()}">${esc(r.Prioridad||'Normal')}</span></td><td data-label="Intentos"><b>${esc(r.Intentos||1)}</b>${r.UltimoSeguimiento?`<span class="subtle">${esc(shortDateTime(r.UltimoSeguimiento))}</span>`:''}</td><td data-label="Estado"><span class="status ${r.Estado==='Cerrada'?'':'bad'}">${esc(r.Estado||'Abierta')}</span></td><td data-label="Acciones">${actionMenuHtml(`<button class="secondary inc-view" data-id="${esc(r.ID_Incidencia)}">Ver</button><button class="secondary inc-row-dossier" data-key="${esc(dossierKey(r))}">Expediente</button>`)}</td></tr>`}).join('');$('#incident-empty').classList.toggle('hide',!!list.length);$('#incident-pager').innerHTML=pagerHtml('incident',page,list.length);document.querySelectorAll('.inc-view').forEach(b=>b.onclick=()=>detail(rows.find(r=>r.ID_Incidencia===b.dataset.id)));document.querySelectorAll('.inc-row-dossier').forEach(b=>b.onclick=()=>showDossier(b.dataset.key));if(bulkEnabled){document.querySelectorAll('.incident-bulk-check').forEach(b=>b.onchange=()=>{b.checked?bulkSelection.add(b.dataset.id):bulkSelection.delete(b.dataset.id);updateBulkControls(list)});const selectVisible=$('#incident-select-visible');if(selectVisible)selectVisible.onchange=()=>{const pageRows=list.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);pageRows.forEach(row=>selectVisible.checked?bulkSelection.add(String(row.ID_Incidencia)):bulkSelection.delete(String(row.ID_Incidencia)));renderList(list)}}updateBulkControls(list);const prev=$('#incident-prev'),next=$('#incident-next');if(prev)prev.onclick=()=>{page--;render()};if(next)next.onclick=()=>{page++;render()};
     };
     const render=()=>{const list=filtered();state.cache.incidentsFiltered=list;const eligible=new Set(list.map(r=>String(r.ID_Incidencia)));for(const id of bulkSelection)if(!eligible.has(id))bulkSelection.delete(id);renderSummary();const dossiers=viewMode==='dossiers';$('#incident-dossier-list').classList.toggle('hide',!dossiers);$('#incident-flat-list').classList.toggle('hide',dossiers);$('#incident-view-dossiers').classList.toggle('active',dossiers&&!groupByHousing&&!groupByOwner);$('#incident-view-housing').classList.toggle('active',dossiers&&groupByHousing);$('#incident-view-owner').classList.toggle('active',dossiers&&groupByOwner);$('#incident-view-list').classList.toggle('active',!dossiers);if(dossiers)renderDossiers(list);else renderList(list);updateBulkControls(list)};
     // Load historical reports from parking_weekly_reports table
@@ -6058,7 +6514,7 @@ async function incidents(openId=''){
       }catch(e){toast(e.message||'No se pudo descargar el informe.',true)}
     };
     const incidentExportRows=()=> (state.cache.incidentsFiltered||filtered()).map(row=>Object.fromEntries(Object.entries(row).map(([key,value])=>[
-      key,/^(FechaHora|FechaCierre|UltimoSeguimiento|FechaResolucion)$/.test(key)&&value?parkingMadridDateTime(value):value
+      key,/^(FechaHora|FechaCierre|UltimoSeguimiento|UltimoQR|UltimaBusquedaMatricula|FechaResolucion)$/.test(key)&&value?parkingMadridDateTime(value):value
     ])));
     $('#incidents-export-xlsx').onclick=()=>downloadXlsx(`incidencias_${parkingMadridDateOnly(new Date())}.xlsx`,incidentExportRows(),null,'Incidencias').catch(err);
     $('#incidents-export-csv').onclick=()=>downloadCsv(`incidencias_${parkingMadridDateOnly(new Date())}.csv`,incidentExportRows());
@@ -6076,7 +6532,13 @@ async function incidents(openId=''){
       };
     }
 
-    render();if(focusId){const target=rows.find(r=>r.ID_Incidencia===focusId);if(target){showDossier(dossierKey(target));detail(target)}}
+    render();if(focusId){const target=rows.find(r=>r.ID_Incidencia===focusId);if(target){
+      showDossier(dossierKey(target));detail(target);
+      if(consumeIncidentPdfDeepLink(target.ID_Incidencia)){
+        try{await openIncidentPdfForRow(target,recordHousingLabel(target,housingMap[target.ID_Vivienda]));}
+        catch(error){toast(error.message||'No se pudo consultar el PDF.',true)}
+      }
+    }}
   }catch(e){err(e)}
 }
 
@@ -6168,7 +6630,7 @@ function incidentForm(prefill=state.scanResult){
   }
   photoInputs.forEach(input=>input.onchange=addIncidentPhotos);
   refreshIncidentPhotos();
-  $('#incident-form').onsubmit=async e=>{e.preventDefault();if(incidentPhotoUploading){toast('Termina de subir las fotografías antes de registrar.',true);return}const b=e.submitter;busy(b);const data=Object.fromEntries(new FormData(e.target));try{data.Fotos=JSON.parse(data.FotosJson||'[]')}catch(_){data.Fotos=[]}delete data.FotosJson;if(!data.Fotos.length){toast('Debes adjuntar al menos una fotografía antes de registrar la incidencia.',true);busy(b,false);return}data.Foto=data.Fotos[0];if(origin==='QR'&&['QR no corresponde con matrícula','Uso indebido'].includes(data.Tipo)){if(!normalizePlateClient(data.MatriculaObservada)){toast('Indica la matrícula realmente observada.',true);busy(b,false);return}if(normalizePlateClient(data.MatriculaObservada)===normalizePlateClient(data.MatriculaAutorizada)){toast('La matrícula observada debe ser distinta de la asociada al QR.',true);busy(b,false);return}}Object.assign(data,{ID_Vivienda:v.ID_Vivienda||'',ID_Vehiculo:v.ID_Vehiculo||''});try{const out=await call('saveIncident',data);if(out.mode==='BLOCKED'){toast(out.message||'Ya existe una incidencia equivalente hoy.',true);busy(b,false);return}if(out.mode==='FOLLOWUP_REQUIRED'){const refs=(out.existing||[]).map(x=>`${x.ID_Incidencia} · ${x.Tipo}${x.Situacion?' · '+x.Situacion:''}`).join('\n');if(!confirm(`Ya existe una incidencia abierta equivalente:\n\n${refs}\n\n¿Registrar el intento de hoy como seguimiento?`)){busy(b,false);return}await call('saveIncidentFollowup',Object.assign({},data,{ids:out.existingIds,Observacion:data.Descripcion}));toast('Seguimiento diario registrado.');state.scanResult=null;state.view==='control'?control():incidents(out.existingIds[0]);return}const count=(out.IDs||[]).length;const linked=(out.created||[]).map(x=>x.Tipo+(x.Situacion?` · ${x.Situacion}`:'')).join(' / ');toast(count>1?`${count} incidencias vinculadas registradas${linked?`: ${linked}`:''}.`:`Incidencia ${out.ID_Incidencia} registrada.`);state.scanResult=null;state.view==='control'?control():incidents(out.ID_Incidencia)}catch(x){toast(x.message,true);busy(b,false)}};
+  $('#incident-form').onsubmit=async e=>{e.preventDefault();if(incidentPhotoUploading){toast('Termina de subir las fotografías antes de registrar.',true);return}const b=e.submitter;busy(b);const data=Object.fromEntries(new FormData(e.target));try{data.Fotos=JSON.parse(data.FotosJson||'[]')}catch(_){data.Fotos=[]}delete data.FotosJson;if(!data.Fotos.length){toast('Debes adjuntar al menos una fotografía antes de registrar la incidencia.',true);busy(b,false);return}data.Foto=data.Fotos[0];if(origin==='QR'&&['QR no corresponde con matrícula','Uso indebido'].includes(data.Tipo)){if(!normalizePlateClient(data.MatriculaObservada)){toast('Indica la matrícula realmente observada.',true);busy(b,false);return}if(normalizePlateClient(data.MatriculaObservada)===normalizePlateClient(data.MatriculaAutorizada)){toast('La matrícula observada debe ser distinta de la asociada al QR.',true);busy(b,false);return}}Object.assign(data,{ID_Vivienda:v.ID_Vivienda||'',ID_Vehiculo:v.ID_Vehiculo||''});try{const out=await call('saveIncident',data);if(out.mode==='BLOCKED'){toast(out.message||'Ya existe una incidencia equivalente hoy.',true);busy(b,false);return}if(out.mode==='FOLLOWUP_REQUIRED'){const refs=(out.existing||[]).map(x=>`${x.ID_Incidencia} · ${x.Tipo}${x.Situacion?' · '+x.Situacion:''}`).join('\n');if(!confirm(`Ya existe una incidencia abierta equivalente:\n\n${refs}\n\n¿Registrar el intento de hoy como seguimiento?`)){busy(b,false);return}await call('saveIncidentFollowup',Object.assign({},data,{ids:out.existingIds,Observacion: data.Descripcion || ''}));toast('Seguimiento diario registrado.');state.scanResult=null;state.view==='control'?control():incidents(out.existingIds[0]);return}const count=(out.IDs||[]).length;const linked=(out.created||[]).map(x=>x.Tipo+(x.Situacion?` · ${x.Situacion}`:'')).join(' / ');toast(count>1?`${count} incidencias vinculadas registradas${linked?`: ${linked}`:''}.`:`Incidencia ${out.ID_Incidencia} registrada.`);state.scanResult=null;state.view==='control'?control():incidents(out.ID_Incidencia)}catch(x){toast(x.message,true);busy(b,false)}};
   host.scrollIntoView({behavior:'smooth'});
 }
 function fileData(file){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)})}
@@ -6251,8 +6713,8 @@ async function ownerData(force=false){
 }
 function ownerHousingMap(hs){const out={};(hs||[]).forEach(h=>out[h.ID_Vivienda]=h);return out}
 function ownerHousingCard(h,vs){const own=vs.filter(v=>v.ID_Vivienda===h.ID_Vivienda),slots=own.filter(v=>v.Estado==='Activo'&&v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||''))).length,motos=own.filter(v=>v.Estado==='Activo'&&v.Tipo==='Moto').length,canAdd=h.Estado==='Activa';return `<div class="owner-list-row"><div class="owner-list-main"><div class="owner-list-title">${esc(housingShort(h))}</div><div class="owner-list-meta"><span>${esc(h.Estado)}</span><span>${slots}/2 slots ocupados</span><span>${Math.max(0,2-slots)} libres</span><span>${own.length} vehículos</span><span>${motos} motos activas</span></div></div><div class="actions"><button class="secondary owner-housing-vehicles" data-id="${esc(h.ID_Vivienda)}">Ver vehículos</button>${canAdd?`<button class="owner-housing-add" data-id="${esc(h.ID_Vivienda)}">＋ Añadir vehículo</button>`:''}</div></div>`}
-function ownerVehicle(v,i,h){const temporary=temporaryActive(v),pending=(state.cache.ownerRequests||[]).filter(r=>r.ID_Vehiculo===v.ID_Vehiculo&&r.Estado==='Abierta'),hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),hasQr=hasSlot&&v.QR_Estado==='Activo'&&v.QR_Token,canRenew=hasSlot&&v.Estado==='Activo'&&v.QR_Estado==='Revocado';return `<div class="owner-list-row"><div class="owner-list-main"><div class="owner-list-title"><span class="owner-plate">${esc(temporary?v.MatriculaTemporal:v.MatriculaHabitual)}</span><span class="status ${v.Estado==='Activo'?'':'bad'}">${esc(v.Estado)}</span></div><div class="owner-list-meta"><span>${esc(v.Tipo)}</span><span>${hasSlot?'Slot '+esc(v.Slot):(v.Tipo==='Moto'?'Sin slot (moto)':'Sin slot')}</span>${hasSlot?`<span>QR ${esc(v.QR_Estado||'—')}</span>`:''}${v.Marca||v.Modelo?`<span>${esc([v.Marca,v.Modelo].filter(Boolean).join(' '))}</span>`:''}</div>${temporary?`<div class="subtle">Temporal vigente hasta ${esc(dateEs(v.TemporalHasta))} · habitual ${esc(v.MatriculaHabitual)}</div>`:''}${pending.length?`<div class="subtle">Solicitud abierta: ${esc(pending.map(x=>requestTypeLabel(x.Tipo)).join(', '))}</div>`:''}</div><div class="actions owner-row-actions"><button class="secondary owner-edit" data-i="${i}">Editar</button><button class="secondary owner-periods" data-i="${i}">Temporales</button>${hasQr?`<button class="secondary owner-qr" data-i="${i}">QR</button>`:''}${v.Tipo!=='Moto'&&['Activo','Desasignado'].includes(v.Estado)?`<button class="secondary owner-slot" data-i="${i}">${hasSlot?'Cambiar slot':'Asignar slot'}</button>${hasSlot?`<button class="secondary owner-release-slot" data-i="${i}">Liberar slot</button>`:''}${v.Estado==='Activo'?`<button class="secondary owner-replace" data-i="${i}">Reemplazar</button>`:''}`:''}${v.Estado==='Activo'?`<button class="secondary owner-longstay" data-i="${i}">Avisar permanencia</button>${canRenew?`<button class="secondary owner-renew" data-i="${i}">Solicitar renovación QR</button>`:''}<button class="danger owner-low" data-i="${i}">Dar de baja</button>`:['Suspendido','Baja'].includes(v.Estado)?`<button class="secondary owner-reactivate" data-i="${i}">Solicitar activación</button>`:''}</div></div>`}
-async function ownerQr(v){if(v.Tipo==='Moto'){toast('Las motos se controlan por matrícula y no utilizan QR.',true);return}const available=v.Estado==='Activo'&&['1','2'].includes(String(v.Slot||''))&&v.QR_Estado==='Activo'&&!!v.QR_Token;$('#main').innerHTML=`<div class="head"><h1>QR de mi vehículo</h1><button class="secondary" id="owner-qr-back">Volver</button></div><div class="grid qr-print-layout" data-print-plate="${esc(v.MatriculaHabitual||'—')}"><div class="card result ${available?'':'bad'}"><span class="status ${available?'':'bad'}">${esc(v.Estado)} · QR ${esc(v.QR_Estado)}</span>${qrVehicleIdentityHtml(v)}<div class="details" style="margin-top:.8rem"><div><small>Estado vehículo</small>${esc(v.Estado)}</div><div><small>Slot</small>${esc(v.Slot||'Liberado')}</div></div></div><div class="card" style="text-align:center"><h2>Código QR</h2>${available?`<div id="owner-qr-code" style="display:inline-block"></div><p class="muted">Este QR identifica al vehículo y valida la matrícula habitual o la temporal vigente.</p><div class="actions" style="justify-content:center;margin-top:1rem"><button class="secondary" id="owner-qr-print">Imprimir</button></div>`:`<div class="message bad">Este QR no está disponible.</div>`}</div></div>`;$('#owner-qr-back').onclick=ownerVehicles;if(!available)return;$('#owner-qr-print').onclick=async()=>{
+function ownerVehicle(v,i,h){const temporary=temporaryActive(v),pending=(state.cache.ownerRequests||[]).filter(r=>r.ID_Vehiculo===v.ID_Vehiculo&&r.Estado==='Abierta'),hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),hasQr=['Activo','Desasignado'].includes(v.Estado)&&v.QR_Estado==='Activo'&&!!v.QR_Token,canRenew=hasSlot&&v.Estado==='Activo'&&v.QR_Estado==='Revocado';return `<div class="owner-list-row"><div class="owner-list-main"><div class="owner-list-title"><span class="owner-plate">${esc(temporary?v.MatriculaTemporal:v.MatriculaHabitual)}</span><span class="status ${v.Estado==='Activo'?'':'bad'}">${esc(v.Estado)}</span></div><div class="owner-list-meta"><span>${esc(v.Tipo)}</span><span>${hasSlot?'Slot '+esc(v.Slot):(v.Tipo==='Moto'?'Sin slot (moto)':'Sin slot')}</span>${hasSlot?`<span>QR ${esc(v.QR_Estado||'—')}</span>`:''}${v.Marca||v.Modelo?`<span>${esc([v.Marca,v.Modelo].filter(Boolean).join(' '))}</span>`:''}</div>${temporary?`<div class="subtle">Temporal vigente hasta ${esc(dateEs(v.TemporalHasta))} · habitual ${esc(v.MatriculaHabitual)}</div>`:''}${pending.length?`<div class="subtle">Solicitud abierta: ${esc(pending.map(x=>requestTypeLabel(x.Tipo)).join(', '))}</div>`:''}</div><div class="actions owner-row-actions"><button class="secondary owner-edit" data-i="${i}">Editar</button>${v.Estado==='Activo'? `<button class="secondary owner-periods" data-i="${i}">Temporales</button>` : ''}${hasQr?`<button class="secondary owner-qr" data-i="${i}">QR</button>`:''}${v.Tipo!=='Moto'&&['Activo','Desasignado'].includes(v.Estado)?`<button class="secondary owner-slot" data-i="${i}">${hasSlot?'Cambiar slot':'Asignar slot'}</button>${hasSlot?`<button class="secondary owner-release-slot" data-i="${i}">Liberar slot</button>`:''}${v.Estado==='Activo'?`<button class="secondary owner-replace" data-i="${i}">Reemplazar</button>`:''}`:''}${v.Estado==='Activo'?`<button class="secondary owner-longstay" data-i="${i}">Avisar permanencia</button>${canRenew?`<button class="secondary owner-renew" data-i="${i}">Solicitar renovación QR</button>`:''}<button class="danger owner-low" data-i="${i}">Dar de baja</button>`:['Suspendido','Baja'].includes(v.Estado)?`<button class="secondary owner-reactivate" data-i="${i}">Solicitar activación</button>`:''}</div></div>`}
+async function ownerQr(v){if(v.Tipo==='Moto'){toast('Las motos se controlan por matrícula y no utilizan QR.',true);return}const available=['Activo','Desasignado'].includes(v.Estado)&&v.QR_Estado==='Activo'&&!!v.QR_Token;$('#main').innerHTML=`<div class="head"><h1>QR de mi vehículo</h1><button class="secondary" id="owner-qr-back">Volver</button></div><div class="grid qr-print-layout" data-print-plate="${esc(v.MatriculaHabitual||'—')}"><div class="card result ${available?'':'bad'}"><span class="status ${available?'':'bad'}">${esc(v.Estado)} · QR ${esc(v.QR_Estado)}</span>${qrVehicleIdentityHtml(v)}<div class="details" style="margin-top:.8rem"><div><small>Estado vehículo</small>${esc(v.Estado)}</div><div><small>Slot</small>${esc(v.Slot||'Liberado')}</div></div></div><div class="card" style="text-align:center"><h2>Código QR</h2>${available?`<div id="owner-qr-code" style="display:inline-block"></div><p class="muted">Este QR identifica al vehículo; solo autoriza estacionar si está Activo con plaza asignada.</p><div class="actions" style="justify-content:center;margin-top:1rem"><button class="secondary" id="owner-qr-print">Imprimir</button></div>`:`<div class="message bad">Este QR no está disponible.</div>`}</div></div>`;$('#owner-qr-back').onclick=ownerVehicles;if(!available)return;$('#owner-qr-print').onclick=async()=>{
   const img=$('#owner-qr-code img');
   try{
     if(img&&!img.complete){
@@ -6279,15 +6741,15 @@ function ownerAddVehicle(preselectedHousing=''){
 
 async function ownerGiveLow(v){const question=currentLanguage()==='en'
   ?`Deactivate ${v.MatriculaHabitual}? Its slot will be released where applicable and the vehicle will no longer have an assigned QR.`
-  :`¿Dar de baja ${v.MatriculaHabitual}? Se liberará el slot si corresponde y el vehículo quedará sin QR asignado.`;
+  :`¿Dar de baja ${v.MatriculaHabitual}? Se liberará el slot si corresponde y el QR anterior quedará revocado permanentemente.`;
 if(!confirm(question))return;try{await call('saveVehicle',{ID_Vehiculo:v.ID_Vehiculo,MatriculaHabitual:v.MatriculaHabitual,Marca:v.Marca,Modelo:v.Modelo,Tipo:v.Tipo,Estado:'Baja',ModoPropietario:'1'});toast('Vehículo dado de baja.');await ownerData(true);ownerVehicles()}catch(e){err(e)}}
-async function ownerRequest(v,type){const existing=(state.cache.ownerRequests||[]).some(r=>r.ID_Vehiculo===v.ID_Vehiculo&&r.Tipo===type&&r.Estado==='Abierta');if(existing){toast('Ya existe una solicitud abierta de este tipo.',true);return}if(type==='REACTIVACION_VEHICULO'&&!['Suspendido','Baja'].includes(v.Estado)){toast('Este vehículo no está en un estado que permita solicitar activación.',true);return}if(type==='RENOVACION_QR'&&(v.Tipo==='Moto'||v.Estado!=='Activo'||!['1','2'].includes(String(v.Slot||''))||v.QR_Estado!=='Revocado')){toast(v.Tipo==='Moto'?'Las motos no utilizan QR.':!v.Slot?'El vehículo no tiene slot asignado.':'Solo se puede solicitar renovación cuando el QR está revocado.',true);return}const titulo=type==='REACTIVACION_VEHICULO'?'Solicitar activación':'Solicitar renovación QR',detalle=type==='REACTIVACION_VEHICULO'?(v.Tipo==='Moto'?'Al aprobar, la moto quedará Activa.':'Al aprobar, el vehículo quedará Desasignado. Después podrás asignarle un slot desde Mis vehículos; al asignarlo se generará un QR nuevo.'):'Al aprobar, el QR revocado será reemplazado por uno nuevo.';if(!confirm(`${titulo} para ${v.MatriculaHabitual}?\n\n${detalle}`))return;const motivo=prompt(type==='REACTIVACION_VEHICULO'?'Motivo de la activación (opcional):':'Motivo de la renovación QR (opcional):','');if(motivo===null)return;if(!motivo.trim()){toast('Indica el motivo de la solicitud.',true);return}try{await call('createRequest',{ID_Vehiculo:v.ID_Vehiculo,Tipo:type,Motivo:motivo});toast(type==='REACTIVACION_VEHICULO'?'Solicitud de activación registrada.':'Solicitud de renovación QR registrada.');await ownerData(true);ownerVehicles()}catch(e){err(e)}}
+async function ownerRequest(v,type){const existing=(state.cache.ownerRequests||[]).some(r=>r.ID_Vehiculo===v.ID_Vehiculo&&r.Tipo===type&&r.Estado==='Abierta');if(existing){toast('Ya existe una solicitud abierta de este tipo.',true);return}if(type==='REACTIVACION_VEHICULO'&&!['Suspendido','Baja'].includes(v.Estado)){toast('Este vehículo no está en un estado que permita solicitar activación.',true);return}if(type==='RENOVACION_QR'&&(v.Tipo==='Moto'||v.Estado!=='Activo'||!['1','2'].includes(String(v.Slot||''))||v.QR_Estado!=='Revocado')){toast(v.Tipo==='Moto'?'Las motos no utilizan QR.':!v.Slot?'El vehículo no tiene slot asignado.':'Solo se puede solicitar renovación cuando el QR está revocado.',true);return}const titulo=type==='REACTIVACION_VEHICULO'?'Solicitar activación':'Solicitar renovación QR',detalle=type==='REACTIVACION_VEHICULO'?(v.Tipo==='Moto'?'Al aprobar, la moto quedará Activa.':'Al aprobar, el vehículo recibirá un QR nuevo y quedará Desasignado hasta tener slot.'):'Al aprobar, el QR revocado será reemplazado por uno nuevo.';if(!confirm(`${titulo} para ${v.MatriculaHabitual}?\n\n${detalle}`))return;const motivo=prompt(type==='REACTIVACION_VEHICULO'?'Motivo de la activación (opcional):':'Motivo de la renovación QR (opcional):','');if(motivo===null)return;if(!motivo.trim()){toast('Indica el motivo de la solicitud.',true);return}try{await call('createRequest',{ID_Vehiculo:v.ID_Vehiculo,Tipo:type,Motivo:motivo});toast(type==='REACTIVACION_VEHICULO'?'Solicitud de activación registrada.':'Solicitud de renovación QR registrada.');await ownerData(true);ownerVehicles()}catch(e){err(e)}}
 
-function ownerAssignSlot(v,allVehicles){if(v.Tipo==='Moto'||!['Activo','Desasignado'].includes(v.Estado)){toast('Este vehículo no puede ocupar un slot.',true);return}const same=(allVehicles||[]).filter(x=>x.ID_Vivienda===v.ID_Vivienda&&x.ID_Vehiculo!==v.ID_Vehiculo&&x.Estado==='Activo'&&x.Tipo!=='Moto'),bySlot={};same.forEach(x=>{if(['1','2'].includes(String(x.Slot||'')))bySlot[String(x.Slot)]=x});const host=$('#owner-editor');host.innerHTML=`<form class="card form" id="owner-slot-form"><h2 class="wide">${v.Slot?'Cambiar':'Asignar'} slot · ${esc(v.MatriculaHabitual)}</h2><div class="field wide"><label>Selecciona slot</label><select name="Slot" id="owner-slot-select"><option value="1" ${String(v.Slot)==='1'?'selected':''}>Slot 1${bySlot['1']?' · actualmente '+esc(bySlot['1'].MatriculaHabitual):' · libre'}</option><option value="2" ${String(v.Slot)==='2'?'selected':''}>Slot 2${bySlot['2']?' · actualmente '+esc(bySlot['2'].MatriculaHabitual):' · libre'}</option></select></div><div class="message wide" id="owner-slot-info"></div><div class="wide actions"><button>Confirmar asignación</button><button type="button" class="secondary" id="owner-slot-cancel">Cancelar</button></div></form>`;const select=$('#owner-slot-select'),info=$('#owner-slot-info');const refresh=()=>{const occ=bySlot[select.value];info.innerHTML=occ?`El Slot ${esc(select.value)} está asignado a <b>${esc(occ.MatriculaHabitual)}</b>. Al confirmar, ese vehículo quedará Desasignado y ${esc(v.MatriculaHabitual)} pasará a ocupar el slot con su propia credencial.`:`El Slot ${esc(select.value)} está libre. Se asociará a ${esc(v.MatriculaHabitual)}${v.Estado==='Desasignado'?' y se generará un QR nuevo':''}.`};select.onchange=refresh;refresh();$('#owner-slot-cancel').onclick=()=>host.innerHTML='';$('#owner-slot-form').onsubmit=async e=>{e.preventDefault();const slot=select.value,occ=bySlot[slot];if(occ&&!confirm(`El Slot ${slot} está asignado a ${occ.MatriculaHabitual}.\n\n¿Liberarlo y asignarlo a ${v.MatriculaHabitual}?\n\nEl vehículo anterior quedará Desasignado y no se transferirá su QR.`))return;const b=e.submitter;busy(b);try{const out=await call('assignVehicleSlot',{ID_Vehiculo:v.ID_Vehiculo,Slot:slot,confirmReplace:!!occ});toast(out.message||'Slot actualizado.');await ownerData(true);ownerVehicles()}catch(x){toast(x.message,true);busy(b,false)}};host.scrollIntoView({behavior:'smooth'})}
+function ownerAssignSlot(v,allVehicles){if(v.Tipo==='Moto'||!['Activo','Desasignado'].includes(v.Estado)){toast('Este vehículo no puede ocupar un slot.',true);return}const same=(allVehicles||[]).filter(x=>x.ID_Vivienda===v.ID_Vivienda&&x.ID_Vehiculo!==v.ID_Vehiculo&&x.Estado==='Activo'&&x.Tipo!=='Moto'),bySlot={};same.forEach(x=>{if(['1','2'].includes(String(x.Slot||'')))bySlot[String(x.Slot)]=x});const host=$('#owner-editor');host.innerHTML=`<form class="card form" id="owner-slot-form"><h2 class="wide">${v.Slot?'Cambiar':'Asignar'} slot · ${esc(v.MatriculaHabitual)}</h2><div class="field wide"><label>Selecciona slot</label><select name="Slot" id="owner-slot-select"><option value="1" ${String(v.Slot)==='1'?'selected':''}>Slot 1${bySlot['1']?' · actualmente '+esc(bySlot['1'].MatriculaHabitual):' · libre'}</option><option value="2" ${String(v.Slot)==='2'?'selected':''}>Slot 2${bySlot['2']?' · actualmente '+esc(bySlot['2'].MatriculaHabitual):' · libre'}</option></select></div><div class="message wide" id="owner-slot-info"></div><div class="wide actions"><button>Confirmar asignación</button><button type="button" class="secondary" id="owner-slot-cancel">Cancelar</button></div></form>`;const select=$('#owner-slot-select'),info=$('#owner-slot-info');const refresh=()=>{const occ=bySlot[select.value];info.innerHTML=occ?`El Slot ${esc(select.value)} está asignado a <b>${esc(occ.MatriculaHabitual)}</b>. Al confirmar, ese vehículo quedará Desasignado y ${esc(v.MatriculaHabitual)} pasará a ocupar el slot con su propia credencial.`:`El Slot ${esc(select.value)} está libre. Se asociará a ${esc(v.MatriculaHabitual)}${v.Estado==='Desasignado'?' y conservará su QR original':''}.`};select.onchange=refresh;refresh();$('#owner-slot-cancel').onclick=()=>host.innerHTML='';$('#owner-slot-form').onsubmit=async e=>{e.preventDefault();const slot=select.value,occ=bySlot[slot];if(occ&&!confirm(`El Slot ${slot} está asignado a ${occ.MatriculaHabitual}.\n\n¿Liberarlo y asignarlo a ${v.MatriculaHabitual}?\n\nEl vehículo anterior quedará Desasignado y no se transferirá su QR.`))return;const b=e.submitter;busy(b);try{const fresh=await ownerData(true);const current=fresh.vs.find(x=>x.ID_Vehiculo===v.ID_Vehiculo);const actual=fresh.vs.find(x=>x.ID_Vivienda===v.ID_Vivienda&&x.ID_Vehiculo!==v.ID_Vehiculo&&x.Estado==='Activo'&&String(x.Slot||'')===String(slot));if(!current||current.Estado!==v.Estado||String(current.Slot||'')!==String(v.Slot||'')||(actual?.ID_Vehiculo||null)!==(occ?.ID_Vehiculo||null)){toast(t('ownerSwap.changed'),true);busy(b,false);ownerVehicles();return}const out=await call('assignVehicleSlot',{ID_Vehiculo:v.ID_Vehiculo,Slot:slot,confirmReplace:!!occ});toast(out.message||'Slot actualizado.');await ownerData(true);ownerVehicles()}catch(x){toast(x.message,true);busy(b,false)}};host.scrollIntoView({behavior:'smooth'})}
 
-async function ownerReleaseSlot(v){if(!v.Slot)return;if(!confirm(`¿Liberar el Slot ${v.Slot} de ${v.MatriculaHabitual}?\n\nEl vehículo quedará registrado pero sin QR asociado.`))return;try{await call('releaseVehicleSlot',{ID_Vehiculo:v.ID_Vehiculo});toast('Slot liberado.');await ownerData(true);ownerVehicles()}catch(e){err(e)}}
+async function ownerReleaseSlot(v){if(!v.Slot)return;if(!confirm(`¿Liberar el Slot ${v.Slot} de ${v.MatriculaHabitual}?\n\nEl vehículo quedará en reserva y conservará su QR, sin autorización de estacionamiento.`))return;try{await call('releaseVehicleSlot',{ID_Vehiculo:v.ID_Vehiculo});toast('Slot liberado.');await ownerData(true);ownerVehicles()}catch(e){err(e)}}
 
-function ownerReplaceVehicle(v){const host=$('#owner-editor');host.innerHTML=`<form class="card form" id="owner-replace-form"><h2 class="wide">Reemplazar vehículo · ${esc(v.MatriculaHabitual)}</h2><div class="message wide">El vehículo actual quedará de baja. ${v.Slot?`El nuevo conservará el Slot ${esc(v.Slot)} y el mismo QR asociado.`:'El nuevo quedará registrado sin slot.'}</div><div class="field"><label>Matrícula nueva</label><input name="MatriculaHabitual" required></div><div class="field"><label>Tipo</label><select name="Tipo">${['Particular','Empresa','Alquiler','Moto','Otro'].map(x=>`<option ${x===v.Tipo?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Marca <span class="muted">(opcional)</span></label><input name="Marca"></div><div class="field"><label>Modelo <span class="muted">(opcional)</span></label><input name="Modelo"></div><div class="wide actions"><button>Reemplazar vehículo</button><button type="button" class="secondary" id="owner-replace-cancel">Cancelar</button></div></form>`;$('#owner-replace-cancel').onclick=()=>host.innerHTML='';$('#owner-replace-form').onsubmit=async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));if(!confirm(`¿Confirmar el reemplazo de ${v.MatriculaHabitual} por ${data.MatriculaHabitual}?`))return;const b=e.submitter;busy(b);try{await call('replaceVehicle',Object.assign(data,{ID_Vehiculo:v.ID_Vehiculo}));toast('Vehículo reemplazado.');await ownerData(true);ownerVehicles()}catch(x){toast(x.message,true);busy(b,false)}};host.scrollIntoView({behavior:'smooth'})}
+function ownerReplaceVehicle(v){const host=$('#owner-editor');host.innerHTML=`<form class="card form" id="owner-replace-form"><h2 class="wide">Reemplazar vehículo · ${esc(v.MatriculaHabitual)}</h2><div class="message wide">El vehículo anterior quedará de baja con QR revocado. ${v.Slot?`El nuevo ocupará el Slot ${esc(v.Slot)} con su propio QR nuevo.`:'El nuevo quedará registrado sin slot, con su propio QR nuevo.'}</div><div class="field"><label>Matrícula nueva</label><input name="MatriculaHabitual" required></div><div class="field"><label>Tipo</label><select name="Tipo">${['Particular','Empresa','Alquiler','Moto','Otro'].map(x=>`<option ${x===v.Tipo?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Marca <span class="muted">(opcional)</span></label><input name="Marca"></div><div class="field"><label>Modelo <span class="muted">(opcional)</span></label><input name="Modelo"></div><div class="wide actions"><button>Reemplazar vehículo</button><button type="button" class="secondary" id="owner-replace-cancel">Cancelar</button></div></form>`;$('#owner-replace-cancel').onclick=()=>host.innerHTML='';$('#owner-replace-form').onsubmit=async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));if(!confirm(`¿Confirmar el reemplazo de ${v.MatriculaHabitual} por ${data.MatriculaHabitual}?`))return;const b=e.submitter;busy(b);try{await call('replaceVehicle',Object.assign(data,{ID_Vehiculo:v.ID_Vehiculo}));toast('Vehículo reemplazado.');await ownerData(true);ownerVehicles()}catch(x){toast(x.message,true);busy(b,false)}};host.scrollIntoView({behavior:'smooth'})}
 function ownerLongStayRequest(v){const existing=(state.cache.ownerRequests||[]).some(r=>r.ID_Vehiculo===v.ID_Vehiculo&&r.Tipo==='PERMANENCIA_PROLONGADA'&&r.Estado==='Abierta');if(existing){toast('Ya existe una solicitud de permanencia abierta para este vehículo.',true);return}const host=$('#owner-editor');host.innerHTML=`<form class="card form" id="owner-longstay-form"><h2 class="wide">Solicitar permanencia prolongada · ${esc(v.MatriculaHabitual)}</h2><div class="message wide">La solicitud debe ser aprobada por administración. Una vez aprobada, Control verá que la permanencia está autorizada durante el período indicado.</div><div class="field"><label>Fecha inicio</label><input type="date" name="FechaInicio" required></div><div class="field"><label>Fecha fin prevista</label><input type="date" name="FechaFin" required></div><div class="field"><label>Motivo de permanencia</label><select name="MotivoTipo" id="owner-longstay-type" required><option value="">Seleccionar…</option><option>Viaje prolongado</option><option>Vehículo inmovilizado</option><option>Otro</option></select></div><div class="field wide"><label id="owner-longstay-detail-label">Detalle del motivo <span class="muted">(opcional)</span></label><textarea name="MotivoDetalle" id="owner-longstay-detail" placeholder="Podés agregar un detalle si lo considerás necesario."></textarea></div><div class="wide actions"><button>Enviar solicitud</button><button type="button" class="secondary" id="owner-longstay-cancel">Cancelar</button></div></form>`;const type=$('#owner-longstay-type'),detail=$('#owner-longstay-detail'),label=$('#owner-longstay-detail-label');const refresh=()=>{const required=type.value==='Otro';detail.required=required;label.innerHTML=required?'Detalle del motivo <b>(obligatorio)</b>':'Detalle del motivo <span class="muted">(opcional)</span>';detail.placeholder=required?'Indica el motivo de la permanencia.':'Podés agregar un detalle si lo considerás necesario.'};type.onchange=refresh;refresh();$('#owner-longstay-cancel').onclick=()=>host.innerHTML='';$('#owner-longstay-form').onsubmit=async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target)),motivoTipo=(data.MotivoTipo||'').trim(),motivoDetalle=(data.MotivoDetalle||'').trim();if(motivoTipo==='Otro'&&!motivoDetalle){toast('Para Otro tenés que indicar el detalle del motivo.',true);detail.focus();return}data.Motivo=`${motivoTipo}${motivoDetalle?' · '+motivoDetalle:''}`;delete data.MotivoTipo;delete data.MotivoDetalle;if(data.FechaFin<data.FechaInicio){toast('La fecha fin no puede ser anterior a la fecha inicio.',true);return}const b=e.submitter;busy(b);try{await call('createRequest',Object.assign(data,{ID_Vehiculo:v.ID_Vehiculo,Tipo:'PERMANENCIA_PROLONGADA'}));toast('Solicitud de permanencia enviada a administración.');await ownerData(true);ownerVehicles()}catch(x){toast(x.message,true);busy(b,false)}};host.scrollIntoView({behavior:'smooth'})}
 function profile(){
   $('#main').innerHTML=`<form class="card form" id="profile-form"><h1 class="wide">Mis datos</h1><div class="field"><label>Email</label><input value="${esc(state.user.Email)}" disabled></div><div class="field"><label>Nombre</label><input name="Nombre" value="${esc(state.user.Nombre)}" required></div><div class="wide"><button>Guardar cambios</button></div></form><form class="card form" id="change-password-form" style="margin-top:1rem"><h2 class="wide">Cambiar contraseña</h2><div class="field"><label>Contraseña actual</label><input name="currentPassword" type="password" autocomplete="current-password" required></div><div class="field"><label>Nueva contraseña</label><input name="newPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="wide"><span class="muted" style="font-size:.8rem">Mínimo 8 caracteres, con una letra y un número.</span></div><div class="wide"><button>Cambiar contraseña</button></div></form>`;
@@ -6308,27 +6770,137 @@ async function ownerHousing(){try{const {hs,vs}=await ownerData();hs.sort((a,b)=
 // 1.2.12 - navegación contextual, agrupación estable y detalle/resolución separados
 
 function ownerVehicleActionBindings(vs){bindOwnerVehicleActions(vs);document.querySelectorAll('.owner-req-link').forEach(b=>b.onclick=()=>{state.cache.ownerNavPreset={view:'ownerRequests',filter:'pending',plate:b.dataset.plate};go('ownerRequests')});document.querySelectorAll('.owner-inc-link').forEach(b=>b.onclick=()=>{state.cache.ownerNavPreset={view:'ownerIncidents',filter:'open',plate:b.dataset.plate};go('ownerIncidents')})}
-async function ownerVehicles(){try{const {hs,vs,reqs,incs}=await ownerData(),hm=Object.fromEntries(hs.map(h=>[h.ID_Vivienda,h])),ui=viewUiState('ownerVehiclesTable'),preset=state.cache.ownerNavPreset?.view==='ownerVehicles'?state.cache.ownerNavPreset:null;delete state.cache.ownerNavPreset;const activeH=state.cache.ownerHousingFilter||'';state.cache.ownerHousingFilter='';const vehiclePreset=state.cache.ownerVehiclePreset||{};delete state.cache.ownerVehiclePreset;const pendingReq=id=>reqs.some(r=>r.ID_Vehiculo===id&&r.Estado==='Abierta'),pendingInc=id=>incs.some(r=>r.ID_Vehiculo===id&&r.Estado!=='Cerrada'),houses=[...hs].sort((a,b)=>naturalSort(housingShort(a),housingShort(b)));$('#main').innerHTML=`<div class="head"><h1>Mis vehículos</h1><button id="ov-add-top">＋ Añadir vehículo</button></div><div class="filterbar"><div class="field filter-search"><label>Buscar</label><input id="ov-search" class="search" placeholder="Matrícula, temporal o vivienda..."></div>${houses.length>1?`<div class="field"><label>Vivienda</label><select id="ov-house"><option value="">Todas</option>${houses.map(h=>`<option value="${esc(h.ID_Vivienda)}">${esc(housingShort(h))}</option>`).join('')}</select></div>`:''}<div class="field"><label>Clase</label><select id="ov-class"><option value="">Todos</option><option>Vehículo</option><option>Moto</option></select></div><div class="field"><label>Slot</label><select id="ov-slot"><option value="">Todos</option><option>Con slot</option><option>Sin slot</option></select></div><div class="field"><label>Solicitudes</label><select id="ov-req"><option value="">Todas</option><option>Con abiertas</option><option>Sin abiertas</option></select></div><div class="field"><label>Incidencias</label><select id="ov-inc"><option value="">Todas</option><option>Con abiertas</option><option>Sin abiertas</option></select></div><button type="button" class="secondary" id="ov-clear">Limpiar</button><span class="count" id="ov-count"></span></div><div id="owner-editor"></div><div class="tablebox compact-table owner-admin-like"><table class="table responsive-data-table"><thead><tr><th>Matrícula habitual</th><th>Matrícula temporal</th><th>Vigencia temporal</th><th>Vivienda</th><th>Slot</th><th>Clase</th><th>Estado</th><th>QR</th><th>Solicitudes</th><th>Incidencias</th><th>Acciones</th></tr></thead><tbody id="ov-body"></tbody></table></div>`;const houseSel=$('#ov-house');if(houseSel)houseSel.value=activeH||ui.house||'';const addAfterNav=state.cache.ownerAddVehicleAfterNav||'';delete state.cache.ownerAddVehicleAfterNav;$('#ov-search').value=ui.q||'';$('#ov-class').value=vehiclePreset.vehicleClass||ui.cl||'';$('#ov-slot').value=vehiclePreset.slot||ui.slot||'';$('#ov-req').value=ui.req||'';$('#ov-inc').value=ui.inc||'';if(preset?.filter==='temporary')$('#ov-search').value='';const actions=(v,i)=>{const hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),canQr=v.Tipo!=='Moto'&&hasSlot&&v.QR_Estado==='Activo',renew=v.Tipo!=='Moto'&&v.Estado==='Activo'&&hasSlot&&v.QR_Estado==='Revocado';return actionMenuHtml(`<button class="secondary owner-edit" data-i="${i}">Editar</button><button class="secondary owner-periods" data-i="${i}">Temporales</button>${canQr?`<button class="secondary owner-qr" data-i="${i}">QR</button>`:''}${renew?`<button class="secondary owner-renew" data-i="${i}">Solicitar renovación QR</button>`:''}${v.Tipo!=='Moto'&&['Activo','Desasignado'].includes(v.Estado)?`<button class="secondary owner-slot" data-i="${i}">${hasSlot?'Cambiar slot':'Asignar slot'}</button>${hasSlot?`<button class="secondary owner-release-slot" data-i="${i}">Liberar slot</button>`:''}`:''}${v.Estado==='Activo'?`<button class="secondary owner-replace" data-i="${i}">Reemplazar</button><button class="secondary owner-longstay" data-i="${i}">Avisar permanencia</button><button class="danger owner-low" data-i="${i}">Dar de baja</button>`:['Suspendido','Baja'].includes(v.Estado)?`<button class="secondary owner-reactivate" data-i="${i}">Solicitar activación</button>`:''}`)};const render=()=>{const q=$('#ov-search').value.trim().toLowerCase(),house=houseSel?.value||'',cl=$('#ov-class').value,slot=$('#ov-slot').value,rq=$('#ov-req').value,ic=$('#ov-inc').value;saveViewUiState('ownerVehiclesTable',{q,house,cl,slot,req:rq,inc:ic,v:'1.2.12.2'});const rows=[...vs].sort((a,b)=>naturalSort(housingShort(hm[a.ID_Vivienda]),housingShort(hm[b.ID_Vivienda]))||naturalSort(a.MatriculaHabitual,b.MatriculaHabitual)).filter(v=>{const cls=v.Tipo==='Moto'?'Moto':'Vehículo',hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),blob=[v.MatriculaHabitual,v.PeriodoTemporalActual?.MatriculaTemporal,housingShort(hm[v.ID_Vivienda])].join(' ').toLowerCase();return blob.includes(q)&&(!house||v.ID_Vivienda===house)&&(!cl||cls===cl)&&(!slot||(slot==='Con slot'?hasSlot:!hasSlot))&&(!rq||(rq==='Con abiertas'?pendingReq(v.ID_Vehiculo):!pendingReq(v.ID_Vehiculo)))&&(!ic||(ic==='Con abiertas'?pendingInc(v.ID_Vehiculo):!pendingInc(v.ID_Vehiculo)))&&(!preset?.filter||preset.filter!=='temporary'||!!v.PeriodoTemporalActual)});$('#ov-count').textContent=`Mostrando ${rows.length} de ${vs.length}`;$('#ov-body').innerHTML=rows.map(v=>{const i=vs.indexOf(v),tmp=v.PeriodoTemporalActual,hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),plate=v.MatriculaHabitual||'';return `<tr><td data-label="Matrícula habitual"><b>${esc(plate||'—')}</b></td><td data-label="Matrícula temporal">${tmp?`<b class="temp-active">${esc(tmp.MatriculaTemporal)}</b>`:'—'}</td><td data-label="Vigencia temporal">${tmp?`${esc(dateEs(tmp.Desde))} → ${esc(dateEs(tmp.Hasta))}`:'—'}</td><td data-label="Vivienda">${esc(housingShort(hm[v.ID_Vivienda]))}</td><td data-label="Slot">${esc(v.Tipo==='Moto'?'No aplica':hasSlot?'Slot '+v.Slot:'Sin slot')}</td><td data-label="Clase">${v.Tipo==='Moto'?'Moto':'Vehículo'}</td><td data-label="Estado"><span class="status ${v.Estado==='Activo'?'':'bad'}">${esc(v.Estado)}</span></td><td data-label="QR">${esc(v.Tipo==='Moto'?'No aplica':hasSlot?(v.QR_Estado||'—'):'—')}</td><td data-label="Solicitudes">${pendingReq(v.ID_Vehiculo)?`<button class="link-chip owner-req-link" data-plate="${esc(plate)}">Abierta</button>`:'—'}</td><td data-label="Incidencias">${pendingInc(v.ID_Vehiculo)?`<button class="link-chip owner-inc-link" data-plate="${esc(plate)}">Pendiente</button>`:'—'}</td><td data-label="Acciones">${actions(v,i)}</td></tr>`}).join('')||'<tr><td colspan="11" class="empty">No hay vehículos que coincidan con los filtros.</td></tr>';ownerVehicleActionBindings(vs)};$('#ov-add-top').onclick=()=>{if(houses.length===1)ownerAddVehicle(houses[0].ID_Vivienda);else if(houseSel&&houseSel.value)ownerAddVehicle(houseSel.value);else toast('Selecciona una vivienda para añadir el vehículo.',true)};$('#ov-search').oninput=render;['ov-house','ov-class','ov-slot','ov-req','ov-inc'].forEach(id=>{const el=$(`#${id}`);if(el)el.onchange=render});$('#ov-clear').onclick=()=>{['ov-search','ov-class','ov-slot','ov-req','ov-inc'].forEach(id=>{const el=$(`#${id}`);if(el)el.value=''});if(houseSel)houseSel.value='';render()};render();if(addAfterNav)ownerAddVehicle(addAfterNav)}catch(e){err(e)}}
+async function ownerVehicles(){try{const {hs,vs,reqs,incs}=await ownerData(),hm=Object.fromEntries(hs.map(h=>[h.ID_Vivienda,h])),ui=viewUiState('ownerVehiclesTable'),preset=state.cache.ownerNavPreset?.view==='ownerVehicles'?state.cache.ownerNavPreset:null;delete state.cache.ownerNavPreset;const activeH=state.cache.ownerHousingFilter||'';state.cache.ownerHousingFilter='';const vehiclePreset=state.cache.ownerVehiclePreset||{};delete state.cache.ownerVehiclePreset;const pendingReq=id=>reqs.some(r=>r.ID_Vehiculo===id&&r.Estado==='Abierta'),pendingInc=id=>incs.some(r=>r.ID_Vehiculo===id&&r.Estado!=='Cerrada'),houses=[...hs].sort((a,b)=>naturalSort(housingShort(a),housingShort(b)));$('#main').innerHTML=`<div class="head"><h1>Mis vehículos</h1><button id="ov-add-top">＋ Añadir vehículo</button></div><div class="filterbar"><div class="field filter-search"><label>Buscar</label><input id="ov-search" class="search" placeholder="Matrícula, temporal o vivienda..."></div>${houses.length>1?`<div class="field"><label>Vivienda</label><select id="ov-house"><option value="">Todas</option>${houses.map(h=>`<option value="${esc(h.ID_Vivienda)}">${esc(housingShort(h))}</option>`).join('')}</select></div>`:''}<div class="field"><label>Clase</label><select id="ov-class"><option value="">Todos</option><option>Vehículo</option><option>Moto</option></select></div><div class="field"><label>Slot</label><select id="ov-slot"><option value="">Todos</option><option>Con slot</option><option>Sin slot</option></select></div><div class="field"><label>Solicitudes</label><select id="ov-req"><option value="">Todas</option><option>Con abiertas</option><option>Sin abiertas</option></select></div><div class="field"><label>Incidencias</label><select id="ov-inc"><option value="">Todas</option><option>Con abiertas</option><option>Sin abiertas</option></select></div><button type="button" class="secondary" id="ov-clear">Limpiar</button><span class="count" id="ov-count"></span></div><div id="owner-editor"></div><div class="tablebox compact-table owner-admin-like"><table class="table responsive-data-table"><thead><tr><th>Matrícula habitual</th><th>Matrícula temporal</th><th>Vigencia temporal</th><th>Vivienda</th><th>Slot</th><th>Clase</th><th>Estado</th><th>QR</th><th>Solicitudes</th><th>Incidencias</th><th>Acciones</th></tr></thead><tbody id="ov-body"></tbody></table></div>`;const houseSel=$('#ov-house');if(houseSel)houseSel.value=activeH||ui.house||'';const addAfterNav=state.cache.ownerAddVehicleAfterNav||'';delete state.cache.ownerAddVehicleAfterNav;$('#ov-search').value=ui.q||'';$('#ov-class').value=vehiclePreset.vehicleClass||ui.cl||'';$('#ov-slot').value=vehiclePreset.slot||ui.slot||'';$('#ov-req').value=ui.req||'';$('#ov-inc').value=ui.inc||'';if(preset?.filter==='temporary')$('#ov-search').value='';const actions=(v,i)=>{const hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),canQr=v.Tipo!=='Moto'&&['Activo','Desasignado'].includes(v.Estado)&&v.QR_Estado==='Activo'&&!!v.QR_Token,renew=v.Tipo!=='Moto'&&v.Estado==='Activo'&&hasSlot&&v.QR_Estado==='Revocado';return actionMenuHtml(`<button class="secondary owner-edit" data-i="${i}">Editar</button>${v.Estado==='Activo'? `<button class="secondary owner-periods" data-i="${i}">Temporales</button>` : ''}${canQr?`<button class="secondary owner-qr" data-i="${i}">QR</button>`:''}${renew?`<button class="secondary owner-renew" data-i="${i}">Solicitar renovación QR</button>`:''}${v.Tipo!=='Moto'&&['Activo','Desasignado'].includes(v.Estado)?`<button class="secondary owner-slot" data-i="${i}">${hasSlot?'Cambiar slot':'Asignar slot'}</button>${hasSlot?`<button class="secondary owner-release-slot" data-i="${i}">Liberar slot</button>`:''}`:''}${v.Estado==='Activo'?`<button class="secondary owner-replace" data-i="${i}">Reemplazar</button><button class="secondary owner-longstay" data-i="${i}">Avisar permanencia</button><button class="danger owner-low" data-i="${i}">Dar de baja</button>`:['Suspendido','Baja'].includes(v.Estado)?`<button class="secondary owner-reactivate" data-i="${i}">Solicitar activación</button>`:''}`)};const render=()=>{const q=$('#ov-search').value.trim().toLowerCase(),house=houseSel?.value||'',cl=$('#ov-class').value,slot=$('#ov-slot').value,rq=$('#ov-req').value,ic=$('#ov-inc').value;saveViewUiState('ownerVehiclesTable',{q,house,cl,slot,req:rq,inc:ic,v:'1.2.12.2'});const rows=[...vs].sort((a,b)=>naturalSort(housingShort(hm[a.ID_Vivienda]),housingShort(hm[b.ID_Vivienda]))||naturalSort(a.MatriculaHabitual,b.MatriculaHabitual)).filter(v=>{const cls=v.Tipo==='Moto'?'Moto':'Vehículo',hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),blob=[v.MatriculaHabitual,v.PeriodoTemporalActual?.MatriculaTemporal,housingShort(hm[v.ID_Vivienda])].join(' ').toLowerCase();return blob.includes(q)&&(!house||v.ID_Vivienda===house)&&(!cl||cls===cl)&&(!slot||(slot==='Con slot'?hasSlot:!hasSlot))&&(!rq||(rq==='Con abiertas'?pendingReq(v.ID_Vehiculo):!pendingReq(v.ID_Vehiculo)))&&(!ic||(ic==='Con abiertas'?pendingInc(v.ID_Vehiculo):!pendingInc(v.ID_Vehiculo)))&&(!preset?.filter||preset.filter!=='temporary'||!!v.PeriodoTemporalActual)});$('#ov-count').textContent=`Mostrando ${rows.length} de ${vs.length}`;$('#ov-body').innerHTML=rows.map(v=>{const i=vs.indexOf(v),tmp=v.PeriodoTemporalActual,hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),plate=v.MatriculaHabitual||'';return `<tr><td data-label="Matrícula habitual"><b>${esc(plate||'—')}</b></td><td data-label="Matrícula temporal">${tmp?`<b class="temp-active">${esc(tmp.MatriculaTemporal)}</b>`:'—'}</td><td data-label="Vigencia temporal">${tmp?`${esc(dateEs(tmp.Desde))} → ${esc(dateEs(tmp.Hasta))}`:'—'}</td><td data-label="Vivienda">${esc(housingShort(hm[v.ID_Vivienda]))}</td><td data-label="Slot">${esc(v.Tipo==='Moto'?'No aplica':hasSlot?'Slot '+v.Slot:'Sin slot')}</td><td data-label="Clase">${v.Tipo==='Moto'?'Moto':'Vehículo'}</td><td data-label="Estado"><span class="status ${v.Estado==='Activo'?'':'bad'}">${esc(v.Estado)}</span></td><td data-label="QR">${esc(v.Tipo==='Moto'?'No aplica':(v.QR_Estado||'—'))}</td><td data-label="Solicitudes">${pendingReq(v.ID_Vehiculo)?`<button class="link-chip owner-req-link" data-plate="${esc(plate)}">Abierta</button>`:'—'}</td><td data-label="Incidencias">${pendingInc(v.ID_Vehiculo)?`<button class="link-chip owner-inc-link" data-plate="${esc(plate)}">Pendiente</button>`:'—'}</td><td data-label="Acciones">${actions(v,i)}</td></tr>`}).join('')||'<tr><td colspan="11" class="empty">No hay vehículos que coincidan con los filtros.</td></tr>';ownerVehicleActionBindings(vs)};$('#ov-add-top').onclick=()=>{if(houses.length===1)ownerAddVehicle(houses[0].ID_Vivienda);else if(houseSel&&houseSel.value)ownerAddVehicle(houseSel.value);else toast('Selecciona una vivienda para añadir el vehículo.',true)};$('#ov-search').oninput=render;['ov-house','ov-class','ov-slot','ov-req','ov-inc'].forEach(id=>{const el=$(`#${id}`);if(el)el.onchange=render});$('#ov-clear').onclick=()=>{['ov-search','ov-class','ov-slot','ov-req','ov-inc'].forEach(id=>{const el=$(`#${id}`);if(el)el.value=''});if(houseSel)houseSel.value='';render()};render();if(addAfterNav)ownerAddVehicle(addAfterNav)}catch(e){err(e)}}
 
-async function ownerIncidents(){try{const {hs,incs}=await ownerData(),hm=Object.fromEntries(hs.map(h=>[h.ID_Vivienda,h])),ui=viewUiState('ownerIncidentsTable'),preset=state.cache.ownerNavPreset?.view==='ownerIncidents'?state.cache.ownerNavPreset:null;delete state.cache.ownerNavPreset;let sortKey=ui.sortKey||'FechaHora',sortDir=ui.sortDir||'desc';const types=[...new Set(incs.map(r=>r.Tipo).filter(Boolean))].sort();$('#main').innerHTML=`<div class="head"><h1>Mis incidencias</h1></div><div class="filterbar"><div class="field filter-search"><label>Buscar</label><input id="oi-search" class="search" placeholder="Matrícula, vivienda, tipo o descripción..."></div>${periodFilterFields('oi')}<div class="field"><label>Estado</label><select id="oi-state"><option value="Abierta">Abiertas</option><option value="">Todas</option><option>Cerrada</option></select></div><div class="field"><label>Tipo</label><select id="oi-type"><option value="">Todos</option>${types.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div><div class="field"><label>Agrupar por</label><select id="oi-group"><option value="none">Sin agrupar</option><option value="plate">Matrícula</option><option value="housing">Vivienda</option><option value="type">Tipo</option></select></div><span class="count" id="oi-count"></span></div><div class="tablebox compact-table owner-admin-like"><table class="table responsive-data-table"><thead><tr><th class="sortable-th" data-sort="FechaHora">Fecha</th><th class="sortable-th" data-sort="plate">Matrícula</th><th class="sortable-th" data-sort="housing">Vivienda</th><th class="sortable-th" data-sort="Tipo">Tipo</th><th class="sortable-th" data-sort="Estado">Estado</th><th>Seguimiento</th><th>Detalle</th><th>Resolución</th></tr></thead><tbody id="oi-body"></tbody></table></div>`;$('#oi-search').value=preset?.incidentId||preset?.plate||ui.q||'';$('#oi-state').value=preset?.incidentId?'':preset?.filter==='open'?'Abierta':(ui.st===undefined?'Abierta':ui.st);$('#oi-type').value=ui.tp||'';$('#oi-period').value=ui.period||'';$('#oi-from').value=ui.from||'';$('#oi-to').value=ui.to||'';$('#oi-group').value=ui.group||'none';bindPeriodVisibility('oi');const plate=r=>r.MatriculaObservada||r.MatriculaHabitualOrigen||r.MatriculaHabitualVehiculo||'SIN MATRÍCULA',house=r=>recordHousingLabel(r,hm[r.ID_Vivienda]),val=(r,k)=>k==='plate'?plate(r):k==='housing'?house(r):r[k]||'',cmp=(a,b)=>{const c=String(val(a,sortKey)).localeCompare(String(val(b,sortKey)),'es',{numeric:true});return sortDir==='asc'?c:-c};const rowHtml=r=>`<tr><td data-label="Fecha">${esc(shortDateTime(r.FechaHora))}</td><td data-label="Matrícula"><b>${esc(plate(r))}</b></td><td data-label="Vivienda">${esc(house(r))}</td><td data-label="Tipo">${esc(r.Tipo)}</td><td data-label="Estado"><span class="status ${r.Estado==='Cerrada'?'':'bad'}">${esc(r.Estado||'Abierta')}</span></td><td data-label="Seguimiento"><b>${esc(r.Prioridad||'Normal')}</b><br><span class="subtle">${esc(r.Intentos||1)} intento(s)</span></td><td data-label="Detalle" class="detail-text">${esc(r.Descripcion||'—')}${r.Foto?`<br><a href="${esc(r.Foto)}" target="_blank" rel="noopener">Ver fotografía</a>`:''}</td><td data-label="Resolución" class="resolution-cell">${r.Estado==='Cerrada'?`<div class="message owner-resolution"><b>Acción realizada:</b> ${esc(r.AccionCierre||'—')}<br><b>Comentario:</b> ${esc(r.ComentarioCierre||'—')}<br><span class="subtle">Cerrada por ${esc(r.NombreUsuarioCierre||r.UsuarioCierre||'—')} · ${esc(shortDateTime(r.FechaCierre))}</span></div><button type="button" class="secondary owner-incident-pdf" data-incident-id="${esc(r.ID_Incidencia)}">Descargar PDF final</button>`:'<span class="muted">Abierta</span>'}</td></tr>`;const render=()=>{const q=$('#oi-search').value.trim().toLowerCase(),st=$('#oi-state').value,tp=$('#oi-type').value,period=$('#oi-period').value,from=$('#oi-from').value,to=$('#oi-to').value,group=$('#oi-group').value;saveViewUiState('ownerIncidentsTable',{q,st,tp,period,from,to,group,sortKey,sortDir,v:'1.2.12.2'});const rows=incs.filter(r=>(!st||r.Estado===st)&&(!tp||r.Tipo===tp)&&periodMatches(r.FechaHora,period,from,to)&&[...Object.values(r),house(r)].join(' ').toLowerCase().includes(q));$('#oi-count').textContent=`${rows.length} incidencia${rows.length===1?'':'s'}`;if(group==='none')$('#oi-body').innerHTML=[...rows].sort(cmp).map(rowHtml).join('')||'<tr><td colspan="8" class="empty">No tienes incidencias con estos filtros.</td></tr>';else{const keyFn=group==='plate'?plate:group==='housing'?house:r=>r.Tipo||'Sin tipo',entries=groupedRowsStable(rows,keyFn,cmp,(a,b)=>b[1].length-a[1].length||naturalSort(a[0],b[0]));$('#oi-body').innerHTML=entries.map(([key,list])=>`<tr class="table-group-row"><td colspan="8"><b>${esc(key)}</b> · ${list.length} incidencia(s)</td></tr>${list.map(rowHtml).join('')}`).join('')||'<tr><td colspan="8" class="empty">No tienes incidencias con estos filtros.</td></tr>'}};$('#oi-search').oninput=render;['oi-state','oi-type','oi-period','oi-from','oi-to','oi-group'].forEach(id=>$(`#${id}`).onchange=render);document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');render()}});$('#oi-body').addEventListener('click',async event=>{
+async function ownerIncidents(){try{const {hs,incs}=await ownerData(),hm=Object.fromEntries(hs.map(h=>[h.ID_Vivienda,h])),ui=viewUiState('ownerIncidentsTable'),preset=state.cache.ownerNavPreset?.view==='ownerIncidents'?state.cache.ownerNavPreset:null;delete state.cache.ownerNavPreset;let sortKey=ui.sortKey||'FechaHora',sortDir=ui.sortDir||'desc';const types=[...new Set(incs.map(r=>r.Tipo).filter(Boolean))].sort();$('#main').innerHTML=`<div class="head"><h1>Mis incidencias</h1></div><div class="filterbar"><div class="field filter-search"><label>Buscar</label><input id="oi-search" class="search" placeholder="Matrícula, vivienda, tipo o descripción..."></div>${periodFilterFields('oi')}<div class="field"><label>Estado</label><select id="oi-state"><option value="Abierta">Abiertas</option><option value="">Todas</option><option>Cerrada</option></select></div><div class="field"><label>Tipo</label><select id="oi-type"><option value="">Todos</option>${types.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div><div class="field"><label>Agrupar por</label><select id="oi-group"><option value="none">Sin agrupar</option><option value="plate">Matrícula</option><option value="housing">Vivienda</option><option value="type">Tipo</option></select></div><span class="count" id="oi-count"></span></div><div class="tablebox compact-table owner-admin-like"><table class="table responsive-data-table"><thead><tr><th class="sortable-th" data-sort="FechaHora">Fecha</th><th class="sortable-th" data-sort="plate">Matrícula</th><th class="sortable-th" data-sort="housing">Vivienda</th><th class="sortable-th" data-sort="Tipo">Tipo</th><th class="sortable-th" data-sort="Estado">Estado</th><th>Seguimiento</th><th>Detalle</th><th>Resolución</th></tr></thead><tbody id="oi-body"></tbody></table></div>`;$('#oi-search').value=preset?.incidentId||preset?.plate||ui.q||'';$('#oi-state').value=preset?.incidentId?'':preset?.filter==='open'?'Abierta':(ui.st===undefined?'Abierta':ui.st);$('#oi-type').value=ui.tp||'';$('#oi-period').value=ui.period||'';$('#oi-from').value=ui.from||'';$('#oi-to').value=ui.to||'';$('#oi-group').value=ui.group||'none';bindPeriodVisibility('oi');const plate=r=>r.MatriculaObservada||r.MatriculaHabitualOrigen||r.MatriculaHabitualVehiculo||'SIN MATRÍCULA',house=r=>recordHousingLabel(r,hm[r.ID_Vivienda]),val=(r,k)=>k==='plate'?plate(r):k==='housing'?house(r):r[k]||'',cmp=(a,b)=>{const c=String(val(a,sortKey)).localeCompare(String(val(b,sortKey)),'es',{numeric:true});return sortDir==='asc'?c:-c};const rowHtml=r=>`<tr><td data-label="Fecha">${esc(shortDateTime(r.FechaHora))}</td><td data-label="Matrícula"><b>${esc(plate(r))}</b></td><td data-label="Vivienda">${esc(house(r))}</td><td data-label="Tipo">${esc(r.Tipo)}</td><td data-label="Estado"><span class="status ${r.Estado==='Cerrada'?'':'bad'}">${esc(r.Estado||'Abierta')}</span></td><td data-label="Seguimiento"><b>${esc(r.Prioridad||'Normal')}</b><br><span class="subtle">${esc(r.Intentos||1)} intento(s)</span></td><td data-label="Detalle" class="detail-text">${esc(r.Descripcion||'—')}${r.Foto?`<br><a href="${esc(r.Foto)}" target="_blank" rel="noopener">Ver fotografía</a>`:''}</td><td data-label="Resolución" class="resolution-cell">${r.Estado==='Cerrada'?`<div class="message owner-resolution"><b>Acción realizada:</b> ${esc(r.AccionCierre||'—')}<br><b>Comentario:</b> ${esc(r.ComentarioCierre||'—')}<br><span class="subtle">Cerrada por ${esc(r.NombreUsuarioCierre||r.UsuarioCierre||'—')} · ${esc(shortDateTime(r.FechaCierre))}</span></div><button type="button" class="secondary owner-incident-pdf" data-incident-id="${esc(r.ID_Incidencia)}">Descargar PDF final</button>`:'<button type="button" class="secondary owner-incident-pdf" data-incident-id="${esc(r.ID_Incidencia)}">Ver PDF provisional</button>'}</td></tr>`;const render=()=>{const q=$('#oi-search').value.trim().toLowerCase(),st=$('#oi-state').value,tp=$('#oi-type').value,period=$('#oi-period').value,from=$('#oi-from').value,to=$('#oi-to').value,group=$('#oi-group').value;saveViewUiState('ownerIncidentsTable',{q,st,tp,period,from,to,group,sortKey,sortDir,v:'1.2.12.2'});const rows=incs.filter(r=>(!st||r.Estado===st)&&(!tp||r.Tipo===tp)&&periodMatches(r.FechaHora,period,from,to)&&[...Object.values(r),house(r)].join(' ').toLowerCase().includes(q));$('#oi-count').textContent=`${rows.length} incidencia${rows.length===1?'':'s'}`;if(group==='none')$('#oi-body').innerHTML=[...rows].sort(cmp).map(rowHtml).join('')||'<tr><td colspan="8" class="empty">No tienes incidencias con estos filtros.</td></tr>';else{const keyFn=group==='plate'?plate:group==='housing'?house:r=>r.Tipo||'Sin tipo',entries=groupedRowsStable(rows,keyFn,cmp,(a,b)=>b[1].length-a[1].length||naturalSort(a[0],b[0]));$('#oi-body').innerHTML=entries.map(([key,list])=>`<tr class="table-group-row"><td colspan="8"><b>${esc(key)}</b> · ${list.length} incidencia(s)</td></tr>${list.map(rowHtml).join('')}`).join('')||'<tr><td colspan="8" class="empty">No tienes incidencias con estos filtros.</td></tr>'}};$('#oi-search').oninput=render;['oi-state','oi-type','oi-period','oi-from','oi-to','oi-group'].forEach(id=>$(`#${id}`).onchange=render);document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');render()}});$('#oi-body').addEventListener('click',async event=>{
   const button=event.target.closest('.owner-incident-pdf');
   if(!button)return;
   const incident=incs.find(row=>row.ID_Incidencia===button.dataset.incidentId);
-  if(!incident||incident.Estado!=='Cerrada')return;
+  if(!incident)return;
   busy(button);
-  try{
-    const result=await call('downloadIncidentPdf',{id:incident.ID_Incidencia});
-    if(result?.missing)throw new Error('El PDF oficial todavía no está preparado.');
-    if(!result?.url)throw new Error('El PDF oficial no está disponible.');
-    await downloadIncidentPdfFile(result.url,incident);
-  }catch(error){toast(error.message||'No se pudo descargar el PDF oficial.',true)}
+  try{await openIncidentPdfForRow(incident,recordHousingLabel(incident,hm[incident.ID_Vivienda]));}
+  catch(error){toast(error.message||'No se pudo consultar el PDF.',true)}
   finally{busy(button,false)}
-});render()}catch(e){err(e)}}
+});render();
+  if(preset?.incidentId&&consumeIncidentPdfDeepLink(preset.incidentId)){
+    const incident=incs.find(row=>row.ID_Incidencia===preset.incidentId);
+    if(incident){
+      try{await openIncidentPdfForRow(incident,recordHousingLabel(incident,hm[incident.ID_Vivienda]));}
+      catch(error){toast(error.message||'No se pudo consultar el PDF.',true)}
+    }else toast('No tienes acceso a esta incidencia.',true);
+  }
+}catch(e){err(e)}}
 
 async function ownerRequests(){try{const {reqs}=await ownerData(),ui=viewUiState('ownerRequestsTable'),preset=state.cache.ownerNavPreset?.view==='ownerRequests'?state.cache.ownerNavPreset:null;delete state.cache.ownerNavPreset;let sortKey=ui.sortKey||'FechaHora',sortDir=ui.sortDir||'desc';$('#main').innerHTML=`<div class="head"><h1>Mis solicitudes</h1></div><div class="filterbar"><div class="field filter-search"><label>Buscar</label><input id="or-search" class="search" placeholder="Matrícula, vivienda o tipo..."></div>${periodFilterFields('or')}<div class="field"><label>Estado</label><select id="or-state"><option value="Abierta">Abiertas</option><option value="">Todas</option><option>Aprobada</option><option>Rechazada</option></select></div><div class="field"><label>Tipo</label><select id="or-type"><option value="">Todos</option><option value="REACTIVACION_VEHICULO">Activación</option><option value="RENOVACION_QR">Renovación QR</option><option value="PERMANENCIA_PROLONGADA">Permanencia prolongada</option></select></div><div class="field"><label>Agrupar por</label><select id="or-group"><option value="none">Sin agrupar</option><option value="plate">Matrícula</option><option value="housing">Vivienda</option><option value="type">Tipo</option></select></div><span class="count" id="or-count"></span></div><div class="tablebox compact-table owner-admin-like"><table class="table responsive-data-table"><thead><tr><th class="sortable-th" data-sort="FechaHora">Fecha</th><th class="sortable-th" data-sort="plate">Matrícula</th><th class="sortable-th" data-sort="housing">Vivienda</th><th class="sortable-th" data-sort="Tipo">Tipo</th><th class="sortable-th" data-sort="Estado">Estado</th><th>Resolución</th></tr></thead><tbody id="or-body"></tbody></table></div>`;$('#or-search').value=preset?.requestId||preset?.plate||ui.q||'';$('#or-state').value=preset?.requestId?'':preset?.filter==='pending'?'Abierta':(ui.st===undefined?'Abierta':ui.st);$('#or-type').value=ui.tp||'';$('#or-period').value=ui.period||'';$('#or-from').value=ui.from||'';$('#or-to').value=ui.to||'';$('#or-group').value=ui.group||'none';bindPeriodVisibility('or');const plate=r=>r.MatriculaHabitual||r.MatriculaOrigen||'SIN MATRÍCULA',house=r=>`Bloque ${r.Bloque}, ${r.Planta} ${r.Apartamento}`,val=(r,k)=>k==='plate'?plate(r):k==='housing'?house(r):k==='Tipo'?requestTypeLabel(r.Tipo):r[k]||'',cmp=(a,b)=>{const c=String(val(a,sortKey)).localeCompare(String(val(b,sortKey)),'es',{numeric:true});return sortDir==='asc'?c:-c},rowHtml=r=>`<tr><td data-label="Fecha">${esc(shortDateTime(r.FechaHora))}</td><td data-label="Matrícula"><b>${esc(plate(r))}</b></td><td data-label="Vivienda">${esc(house(r))}</td><td data-label="Tipo">${esc(requestTypeLabel(r.Tipo))}</td><td data-label="Estado"><span class="status ${r.Estado==='Abierta'?'bad':''}">${esc(r.Estado)}</span></td><td data-label="Resolución" class="resolution-cell">${r.Estado==='Abierta'?'<span class="muted">Abierta</span>':`<div class="message owner-resolution"><b>Resolución:</b> ${esc(r.Estado)}<br><b>Comentario:</b> ${esc(r.ObservacionesResolucion||'—')}<br><span class="subtle">${esc(r.Estado==='Aprobada'?'Aprobada':'Rechazada')} por ${esc(r.NombreResolucion||r.UsuarioResolucion||'—')} · ${esc(shortDateTime(r.FechaResolucion))}</span></div>`}</td></tr>`;const render=()=>{const q=$('#or-search').value.trim().toLowerCase(),st=$('#or-state').value,tp=$('#or-type').value,period=$('#or-period').value,from=$('#or-from').value,to=$('#or-to').value,group=$('#or-group').value;saveViewUiState('ownerRequestsTable',{q,st,tp,period,from,to,group,sortKey,sortDir,v:'1.2.12.2'});const rows=reqs.filter(r=>(!st||r.Estado===st)&&(!tp||r.Tipo===tp)&&periodMatches(r.FechaHora,period,from,to)&&Object.values(r).join(' ').toLowerCase().includes(q));$('#or-count').textContent=`${rows.length} solicitud${rows.length===1?'':'es'}`;if(group==='none')$('#or-body').innerHTML=[...rows].sort(cmp).map(rowHtml).join('')||'<tr><td colspan="6" class="empty">No tienes solicitudes con estos filtros.</td></tr>';else{const keyFn=group==='plate'?plate:group==='housing'?house:r=>requestTypeLabel(r.Tipo),entries=groupedRowsStable(rows,keyFn,cmp,(a,b)=>naturalSort(a[0],b[0]));$('#or-body').innerHTML=entries.map(([key,list])=>`<tr class="table-group-row"><td colspan="6"><b>${esc(key)}</b> · ${list.length} solicitud(es)</td></tr>${list.map(rowHtml).join('')}`).join('')||'<tr><td colspan="6" class="empty">No tienes solicitudes con estos filtros.</td></tr>'}};$('#or-search').oninput=render;['or-state','or-type','or-period','or-from','or-to','or-group'].forEach(id=>$(`#${id}`).onchange=render);document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');render()}});render()}catch(e){err(e)}}
 
 
 // 1.2.12.2 - Inicio propietario alineado visualmente con Resumen ADMIN
+// Cambio de coche guiado dentro de Inicio. Solo escribe despues de aceptar el resumen.
+function ownerHomeSwapWizard(house,vehicles){
+  const panel=[...document.querySelectorAll('.owner-home-exchange-panel')]
+    .find(el=>el.dataset.houseId===String(house.ID_Vivienda));
+  if(!panel||house.Estado!=='Activa')return;
+  const cars=vehicles.filter(v=>v.ID_Vivienda===house.ID_Vivienda&&v.Tipo!=='Moto');
+  const reserve=cars.filter(v=>v.Estado==='Desasignado'&&!v.Slot&&v.QR_Estado==='Activo'&&!!v.QR_Token);
+  if(!reserve.length){toast(t('ownerSwap.none'),true);return}
+  const occupants={};
+  for(const n of ['1','2']){
+    const rows=cars.filter(v=>v.Estado==='Activo'&&String(v.Slot||'')===n);
+    if(rows.length>1){toast(t('ownerSwap.changed'),true);return}
+    occupants[n]=rows[0]||null;
+  }
+  document.querySelectorAll('.owner-home-exchange-panel').forEach(el=>{
+    el.hidden=true;el.innerHTML='';
+  });
+  let incomingId='',slot='',saving=false;
+  const plate=v=>v?.MatriculaHabitual||'—';
+  const close=()=>{if(saving)return;panel.innerHTML='';panel.hidden=true};
+  const render=()=>{
+    panel.hidden=false;
+    const incoming=reserve.find(v=>v.ID_Vehiculo===incomingId);
+    const outgoing=occupants[slot]||null;
+    const options=reserve.map(v=>`<label class="owner-swap-choice">
+      <input type="radio" name="owner-home-incoming" value="${esc(v.ID_Vehiculo)}" ${incomingId===v.ID_Vehiculo?'checked':''}>
+      <span><b>${esc(plate(v))}</b><small>${esc(t('ownerSwap.onReserve'))}</small></span>
+    </label>`).join('');
+    const slots=['1','2'].map(n=>`<label class="owner-swap-choice">
+      <input type="radio" name="owner-home-slot" value="${n}" ${slot===n?'checked':''} ${incoming?'':'disabled'}>
+      <span><b>Slot ${n}</b><small>${esc(occupants[n]?t('ownerSwap.occupied',{plate:plate(occupants[n])}):t('ownerSwap.free'))}</small></span>
+    </label>`).join('');
+    const slotText=(n,v)=>`Slot ${n}: ${v?plate(v):t('ownerSwap.free')}`;
+    const summary=incoming&&slot?`<section class="owner-swap-preview" aria-live="polite">
+      <h5>${esc(t('ownerSwap.review'))}</h5>
+      <div class="owner-swap-preview-grid">
+        <div><b>${esc(t('ownerSwap.before'))}</b>
+          <p>${esc(slotText('1',occupants['1']))}</p><p>${esc(slotText('2',occupants['2']))}</p></div>
+        <div><b>${esc(t('ownerSwap.after'))}</b>
+          <p>${esc(slotText('1',slot==='1'?incoming:occupants['1']))}</p>
+          <p>${esc(slotText('2',slot==='2'?incoming:occupants['2']))}</p></div>
+      </div>
+      <p class="owner-swap-consequence">${esc(outgoing?t('ownerSwap.outgoing',{plate:plate(outgoing)}):t('ownerSwap.noOutgoing'))}</p>
+      <p>${esc(t('ownerSwap.qrUnchanged'))}</p>
+      <label class="owner-swap-agreement"><input type="checkbox" id="owner-swap-agree">
+        <span>${esc(t('ownerSwap.agree'))}</span></label>
+    </section>`:`<p class="owner-swap-hint">${esc(t('ownerSwap.selectCarAndSlot'))}</p>`;
+    panel.innerHTML=`<section class="card owner-swap-wizard" aria-label="${esc(t('ownerSwap.title'))}">
+      <div class="owner-swap-top">
+        <h4>${esc(t('ownerSwap.title'))} · ${esc(housingShort(house))}</h4>
+        <button type="button" class="secondary owner-swap-cancel" aria-label="${esc(t('ownerSwap.close'))}">×</button>
+      </div>
+      <p>${esc(t('ownerSwap.help'))}</p>
+      <fieldset class="owner-swap-choice-list"><legend>1. ${esc(t('ownerSwap.chooseCar'))}</legend>${options}</fieldset>
+      <fieldset class="owner-swap-choice-list owner-swap-slots"><legend>2. ${esc(t('ownerSwap.chooseSlot'))}</legend>${slots}</fieldset>
+      ${summary}
+      <div class="owner-swap-buttons">
+        <button type="button" class="secondary owner-swap-cancel">${esc(t('ownerSwap.close'))}</button>
+        <button type="button" id="owner-swap-confirm" disabled>${esc(outgoing?t('ownerSwap.confirmExchange'):t('ownerSwap.confirmFree'))}</button>
+      </div>
+    </section>`;
+    panel.querySelectorAll('.owner-swap-cancel').forEach(b=>b.onclick=close);
+    panel.querySelectorAll('input[name="owner-home-incoming"]').forEach(r=>{
+      r.onchange=()=>{incomingId=r.value;slot='';render()};
+    });
+    panel.querySelectorAll('input[name="owner-home-slot"]').forEach(r=>{
+      r.onchange=()=>{slot=r.value;render()};
+    });
+    const checkbox=panel.querySelector('#owner-swap-agree');
+    const commit=panel.querySelector('#owner-swap-confirm');
+    if(checkbox)checkbox.onchange=()=>{commit.disabled=!checkbox.checked};
+    commit.onclick=async()=>{
+      if(saving||!incoming||!['1','2'].includes(slot)||!checkbox?.checked)return;
+      saving=true;commit.disabled=true;commit.textContent=t('ownerSwap.saving');
+      let attempted=false;
+      try{
+        const fresh=await ownerData(true);
+        const home=fresh.hs.find(h=>h.ID_Vivienda===house.ID_Vivienda);
+        const target=fresh.vs.find(v=>v.ID_Vehiculo===incoming.ID_Vehiculo);
+        const same=fresh.vs.filter(v=>v.ID_Vivienda===house.ID_Vivienda&&v.Tipo!=='Moto');
+        const match=(a,b)=>a?.ID_Vehiculo===b?.ID_Vehiculo&&(!a||a.QR_Token===b.QR_Token);
+        const occupancySafe=['1','2'].every(n=>{
+          const rows=same.filter(v=>v.Estado==='Activo'&&String(v.Slot||'')===n);
+          return rows.length<=1&&match(occupants[n],rows[0]||null);
+        });
+        if(!home||home.Estado!=='Activa'||!target||target.ID_Vivienda!==house.ID_Vivienda||
+           target.Tipo==='Moto'||target.Estado!=='Desasignado'||!!target.Slot||
+           target.QR_Estado!=='Activo'||target.QR_Token!==incoming.QR_Token||!occupancySafe){
+          toast(t('ownerSwap.changed'),true);await ownerHome();return;
+        }
+        attempted=true;
+        await call('assignVehicleSlot',{ID_Vehiculo:target.ID_Vehiculo,Slot:slot,
+          confirmReplace:!!occupants[slot]});
+        await ownerData(true);await ownerHome();
+        toast(t('ownerSwap.done',{plate:plate(target)}));
+      }catch(e){
+        toast(attempted?t('ownerSwap.uncertain'):String(e.message||e),true);
+        if(attempted){try{await ownerData(true);await ownerHome()}catch(_){}}
+        else{saving=false;render()}
+      }
+    };
+  };
+  render();
+  panel.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
 async function ownerHome(){
   try{
     const {hs,vs,reqs,incs}=await ownerData();
@@ -6393,6 +6965,7 @@ async function ownerHome(){
 
       const occupied=[slot1,slot2].filter(Boolean).length;
       const free=Math.max(0,2-occupied);
+      const reserve=cars.filter(v=>v.Estado==='Desasignado'&&v.QR_Estado==='Activo'&&!!v.QR_Token&&!v.Slot);
 
       const slotHtml=(n,v)=>`
         <div class="owner-home-slot ${v?'occupied':'free'}">
@@ -6424,6 +6997,12 @@ async function ownerHome(){
             </div>
 
             <div class="owner-home-house-actions">
+              ${h.Estado==='Activa'
+                ? `<button type="button" class="owner-home-house-exchange"
+                    data-id="${esc(h.ID_Vivienda)}" ${reserve.length?'':'disabled'}
+                    title="${esc(reserve.length?t('ownerSwap.action'):t('ownerSwap.none'))}">
+                    ${esc(t('ownerSwap.action'))}</button>`
+                : ''}
               <button
                 class="secondary owner-home-house-vehicles"
                 data-id="${esc(h.ID_Vivienda)}">
@@ -6457,7 +7036,10 @@ async function ownerHome(){
               <b>${activeMotos.length}</b>
               moto${activeMotos.length===1?'':'s'} activa${activeMotos.length===1?'':'s'}
             </span>
+            ${reserve.length? `<span>${esc(reserve.length===1?t('ownerSwap.reserveOne'):t('ownerSwap.reserveCount',{count:reserve.length}))}</span>`:''}
+            ${h.Estado==='Activa'&&!reserve.length?`<span>${esc(t('ownerSwap.noReserveHelp'))}</span>`:''}
           </div>
+          <div class="owner-home-exchange-panel" data-house-id="${esc(h.ID_Vivienda)}" hidden></div>
         </article>`;
     }).join('');
 
@@ -6652,6 +7234,12 @@ async function ownerHome(){
         state.cache.ownerHousingFilter=b.dataset.id;
         state.cache.ownerAddVehicleAfterNav=b.dataset.id;
         go('ownerVehicles');
+      };
+    });
+    document.querySelectorAll('.owner-home-house-exchange').forEach(button=>{
+      button.onclick=()=>{
+        const house=houses.find(h=>h.ID_Vivienda===button.dataset.id);
+        if(house)ownerHomeSwapWizard(house,vs);
       };
     });
     document.querySelectorAll('.owner-home-slot-qr').forEach(button=>{

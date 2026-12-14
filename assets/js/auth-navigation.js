@@ -7,9 +7,6 @@ function preferredUiRole(roles=userRoles()){return roles.includes('ADMIN')?'ADMI
 function activeUiRole(){const roles=userRoles(),saved=loadUiState().activeRole;if(saved&&roles.includes(saved))return saved;return preferredUiRole(roles)}
 function setActiveUiRole(role){if(!userRoles().includes(role))return;saveUiState({activeRole:role});state.activeRole=role;shell();go(defaultViewForRole(role))}
 function restoredStartView(){const ui=loadUiState(),role=activeUiRole(),view=ui.view||'';const adminViews=['dashboard','search','dataReview','users','housing','vehicles','incidents','requests','audit','config','profile'];const allowed={ADMIN:adminViews,CONTROL:['control','search','incidents','profile'],PROPIETARIO:['ownerHome','ownerHousing','ownerVehicles','ownerIncidents','ownerRequests','profile']};return (allowed[role]||[]).includes(view)?view:defaultViewForRole(role)}
-// Keep the emailed PDF_URL stable. With a valid session, request the private
-// signed PDF and download it directly: never render the incident details page.
-// Without a session, login preserves the URL and resumes this action afterward.
 function officialPdfEmailLinkIncidentId(){
   const params=new URLSearchParams(location.search);
   const id=params.get('openIncident')||'';
@@ -479,14 +476,9 @@ function login(message=''){
 
 function isMobileViewport(){return window.matchMedia&&window.matchMedia('(max-width:720px)').matches}
 function userManualUrl(){
-  const file=currentLanguage()==='en'
-    ?'Community_Parking_User_Manual_EN.pdf'
-    :'Manual_Usuario_Parking_Comunidad_ES.pdf';
-
-  return new URL(
-    `./docs/user-manual/${file}`,
-    location.href
-  ).href;
+  const language=currentLanguage()==='en'?'en':'es';
+  // One shared Pages manual for PRE and PRO.
+  return 'https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang='+language;
 }
 
 function openUserManual(){

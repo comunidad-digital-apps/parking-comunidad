@@ -103,7 +103,9 @@ export function createRouter({
       listIncidents,
       saveIncident,
       previewIncidentFollowup,
-      saveIncidentFollowup
+      saveIncidentFollowup,
+      previewRootIncidentMaintenance,
+      applyRootIncidentMaintenance
     } = incidentsApi;
 
     const {
@@ -226,6 +228,18 @@ export function createRouter({
           return previewIncidentFollowup(
             payload
           );
+
+        case 'rootIncidentMaintenancePreview': {
+          const boot = await appBootstrap();
+          if (boot?.user?.IsRoot !== true) throw new Error('ROOT requerido.');
+          return previewRootIncidentMaintenance(payload);
+        }
+
+        case 'rootIncidentMaintenanceApply': {
+          const boot = await appBootstrap();
+          if (boot?.user?.IsRoot !== true) throw new Error('ROOT requerido.');
+          return applyRootIncidentMaintenance(payload);
+        }
 
         case 'closeIncident':
           return closeIncident(
@@ -357,7 +371,68 @@ export function createRouter({
             payload
           );
 
+        // Read-only Resend metadata check: never invoke the worker or send lane.
+        case 'adminMailPreflight': {
+          const boot=await appBootstrap();
+          if(boot.user.IsRoot!==true)
+            throw new Error('ROOT requerido para revisar plantillas de correo.');
+          const community=await sb.from('communities').select('id')
+            .eq('slug','parking-comunidad').limit(1);
+          if(community.error||!community.data?.length)
+            throw new Error('No se encontró la comunidad.');
+          const response=await sb.functions.invoke('parking-notifications',{
+            body:{action:'operational-preflight',community_id:community.data[0].id}
+          });
+          if(response.error)throw new Error(await edgeFunctionError(response.error,'No se pudo consultar Resend.'));
+          if(response.data?.error)throw new Error(response.data.error);
+          if(response.data?.readOnly!==true||response.data?.preflightSendsNoMail!==true)
+            throw new Error('No se pudo verificar que la comprobación sea solo lectura.');
+          return response.data;
+        }
+
         // parking_official_pdf_single_button_v1: issue a short-lived signed URL via server-side authorization.
+        case 'adminMailTest': {
+          const boot=await appBootstrap();
+          if(boot.user.IsRoot!==true)
+            throw new Error('ROOT requerido para pruebas de correo.');
+          const community=await sb.from('communities').select('id')
+            .eq('slug','parking-comunidad').limit(1);
+          if(community.error||!community.data?.length)
+            throw new Error('No se encontró la comunidad.');
+          if(!['list','preview','preview-synthetic','send'].includes(payload.command))
+            throw new Error('Comando de prueba no autorizado.');
+          if(payload.command==='send'&&
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+              .test(String(payload.dispatchId||'')))
+            throw new Error('Solo se puede probar un evento real verificado.');
+          const response=await sb.functions.invoke('parking-notifications',{
+            body:{
+              action:'admin-email-test',
+              community_id:community.data[0].id,
+              command:payload.command,
+              ...(payload.command==='preview-synthetic'?{
+                scenario:(()=>{
+                  const allowed=['created','approved','rejected',
+                    'incident-created','incident-closed'];
+                  if(!allowed.includes(payload.scenario))
+                    throw new Error('Escenario sintético no permitido.');
+                  return payload.scenario;
+                })()
+              }:{}),
+              ...(['preview','send'].includes(payload.command)&&payload.dispatchId
+                ?{dispatch_id:payload.dispatchId}:{}),
+              ...(payload.command==='send'?{
+                reviewed_fingerprint:payload.reviewedFingerprint,
+                confirmed_recipient:payload.confirmedRecipient,
+                confirmation:payload.confirmation
+              }:{})
+            }
+          });
+          if(response.error)throw new Error(await edgeFunctionError(response.error,'No se pudo consultar la prueba de correo.'));
+          if(response.data?.error)throw new Error(response.data.error);
+          return response.data;
+        }
+
         case 'downloadIncidentPdf': {
           const boot=await appBootstrap();
           if(!boot.user.IsRoot&&!boot.roles.some(role=>['ADMIN','PROPIETARIO'].includes(role)))throw new Error('No autorizado para descargar el PDF oficial.');

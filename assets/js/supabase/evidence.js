@@ -60,6 +60,10 @@
       return urls;
     }
 
+    // Digest cache is local to this session and stores only opaque private keys,
+    // never signed URLs or image bytes.
+    const uploadedDigests = new Map();
+
     async function uploadPhoto(payload) {
       const boot = await appBootstrap();
       const { blob, mime } = dataUrlBlob(payload.dataUrl);
@@ -81,6 +85,10 @@
         `${boot.communityId}/pending/` +
         `${crypto.randomUUID()}.${extension}`;
 
+      const rawBytes=new Uint8Array(await blob.arrayBuffer());
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',rawBytes));
+      const sha256=[...digest].map(x=>x.toString(16).padStart(2,'0')).join('');
+
       const result = await sb.storage
         .from('parking-private')
         .upload(
@@ -96,15 +104,18 @@
         throw result.error;
       }
 
+      uploadedDigests.set(objectPath,sha256);
       return {
-        url: `storage:${objectPath}`
+        url: `storage:${objectPath}`,
+        sha256
       };
     }
 
     async function registerEvidence(
       photoPath,
       incidentId = null,
-      followupId = null
+      followupId = null,
+      expectedCount = null
     ) {
       if (!photoPath?.startsWith('storage:')) {
         return;
@@ -113,14 +124,22 @@
       const boot = await appBootstrap();
       const user = await sessionUser();
 
+      const objectPath=photoPath.slice('storage:'.length);
+      const sha256=uploadedDigests.get(objectPath);
+      if(!sha256||!Number.isInteger(expectedCount)||
+         expectedCount<1||expectedCount>5||
+         !objectPath.startsWith(boot.communityId+'/pending/'))
+        throw new Error('Evidence digest or expected photo count missing');
       const row = {
         community_id: boot.communityId,
         incident_id: incidentId,
         followup_id: followupId,
-        object_path: photoPath.slice('storage:'.length),
+        object_path: objectPath,
+        sha256,
         created_by: boot.user.IsRoot ? null : user.id,
         metadata: {
-          source: 'SUPABASE_FRONTEND'
+          source: 'SUPABASE_FRONTEND',
+          expected_count: expectedCount
         }
       };
 

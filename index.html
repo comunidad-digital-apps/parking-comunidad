@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Urbanización Flores de Riviera</title>
-  <link rel="stylesheet" href="./assets/css/app.css?v=qr-print-unified-v1">
+  <link rel="stylesheet" href="./assets/css/app.css?v=pro-owner-swap-stage1-20261212">
   <!-- parking-case-unified-20261120 -->
   <link rel="stylesheet" href="assets/css/parking-case-unified.css?v=20261120" />
   <!-- parking-pre-case-v2 -->
@@ -21,12 +21,14 @@
     };
     window.INITIAL_TOKEN = new URLSearchParams(location.search).get('q') || '';
     window.WEB_APP_URL = location.origin + location.pathname;
+    // Shared Supabase RPC: batched read-only last QR scan and plate-lookup timestamps.
+    window.PARKING_LAST_SCAN_RPC_ENABLED = true;
     window.EXTERNAL_SCANNER_URL = new URL('./scanner/', location.href).href;
   </script>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0"></script>
   <script src="./assets/js/supabase-config.js"></script>
-  <script src="./assets/js/app.bundle.js?v=official-pdf-email-direct-named-v2"></script>
+  <script src="./assets/js/app.bundle.js?v=pro-owner-swap-stage1-20261214-pdf"></script>
   <!-- Adaptador Supabase único: Auth, datos, control, administración y ROOT. -->
   <script src="./assets/js/supabase/requests.js?v=refactor-5d"></script>
   <script src="./assets/js/supabase/temporary-periods.js?v=refactor-5dc1"></script>

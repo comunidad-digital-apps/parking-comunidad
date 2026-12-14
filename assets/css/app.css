@@ -2036,3 +2036,39 @@ button.vehicle-alert-chip:hover{filter:brightness(.97)}
   .owner-home-attention-item{flex-direction:column;align-items:stretch}
   .owner-home-attention-item button{width:100%}
 }
+
+/* Inicio - asistente visual para cambiar coche de plaza, por vivienda */
+.owner-home-exchange-panel[hidden]{display:none!important}
+.owner-home-exchange-panel{margin-top:1rem}
+.owner-swap-wizard{border:2px solid #0b806d;background:#f8fcfb;box-shadow:none}
+.owner-swap-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.owner-swap-top h4{font-size:1.13rem;margin:.1rem 0 .4rem;color:#0d4039}
+.owner-swap-top .owner-swap-cancel{min-width:42px;min-height:42px;font-size:1.15rem}
+.owner-swap-wizard>p{margin:.5rem 0 1rem;color:#415a55}
+.owner-swap-choice-list{border:0;padding:0;margin:1rem 0;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.6rem}
+.owner-swap-choice-list legend{font-weight:800;margin-bottom:.6rem;color:#123e36;font-size:.98rem}
+.owner-swap-choice{display:flex;align-items:center;gap:.65rem;min-height:66px;background:#fff;border:2px solid #d5e5e0;border-radius:12px;padding:.7rem;cursor:pointer}
+.owner-swap-choice:has(input:checked){border-color:#087f6b;background:#e6f5ee}
+.owner-swap-choice:has(input:disabled){opacity:.6;cursor:not-allowed}
+.owner-swap-choice input{width:20px;height:20px;accent-color:#087f6b;flex-shrink:0}
+.owner-swap-choice span{display:flex;flex-direction:column;min-width:0;gap:.15rem;overflow-wrap:anywhere}
+.owner-swap-choice small{font-size:.77rem;color:#586d66}
+.owner-swap-preview{background:#fff;border:1px solid #b6d9cd;border-radius:13px;padding:1rem;margin-top:1rem}
+.owner-swap-preview h5{font-size:1rem;margin:0 0 .7rem}
+.owner-swap-preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.owner-swap-preview-grid>div{border:1px solid #e1e9e7;border-radius:10px;padding:.7rem;background:#f8faf9;min-width:0;overflow-wrap:anywhere}
+.owner-swap-preview-grid>div:last-child{background:#e5f6ef;border-color:#a6d8c6}
+.owner-swap-preview-grid p{margin:.3rem 0;font-size:.9rem}
+.owner-swap-consequence{font-weight:800;color:#7e351d}
+.owner-swap-agreement{display:flex;align-items:flex-start;gap:.8rem;margin-top:1rem;padding:.7rem;border-radius:10px;background:#eef5f2;cursor:pointer}
+.owner-swap-agreement input{margin:.2rem 0 0;width:20px;height:20px;accent-color:#087f6b;flex-shrink:0}
+.owner-swap-hint{margin:.75rem 0;color:#526962}
+.owner-swap-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem;margin-top:1rem}
+.owner-swap-buttons button{min-height:46px}
+.owner-home-house-exchange{background:#087f6b}
+@media(max-width:720px){
+  .owner-swap-choice-list{grid-template-columns:1fr}
+  .owner-swap-preview-grid{grid-template-columns:1fr}
+  .owner-swap-buttons{flex-direction:column}
+  .owner-swap-buttons button{width:100%}
+}

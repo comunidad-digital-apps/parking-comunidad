@@ -54,6 +54,27 @@ function parkingComplianceRecovery(raw,days,rules){
   return Math.min(raw,rules.recovery_cap_points,points);
 }
 
+// Current-owner portfolio view, separate from historical ownership at incident time.
+// One home: same incidents and score as that home. Multiple homes: all their
+// unique incident records enter the existing scorer together (no mean/weight).
+function parkingOwnerScoreScope(row,all,housing,_ownerAtEvent=''){
+ const homeId=row?.ID_Vivienda||'';
+ const homes=Array.isArray(housing)?housing:[];
+ const home=homeId?(all||[]).filter(x=>x.ID_Vivienda===homeId):[];
+ const dwelling=homes.find(h=>h.ID_Vivienda===homeId);
+ const ownerId=dwelling?.ResponsableUserId||'';
+ const ownerDwellings=ownerId?homes.filter(h=>h.ResponsableUserId===ownerId):[];
+ const homeIds=new Set(ownerDwellings.map(h=>h.ID_Vivienda).filter(Boolean));
+ const owned=ownerId?(all||[]).filter(x=>homeIds.has(x.ID_Vivienda)):[];
+ const soleDwelling=ownerDwellings.length===1;
+ const sameIds=home.length===owned.length&&
+   home.every(x=>owned.some(y=>String(y.ID_Incidencia)===String(x.ID_Incidencia)));
+ const aligned=!!ownerId&&soleDwelling&&sameIds;
+ const hasUnknownHistory=owned.some(x=>!x.ID_PropietarioAlHecho);
+ return {home,ownerId,owned,aligned,soleDwelling,hasUnknownHistory,
+   ownerDwellingCount:ownerDwellings.length,ownerDwellings};
+}
+
 function parkingScore(rows,options={}){
   const rules=parkingComplianceRules(options.rules||parkingComplianceActiveRules());
   const now=Number(options.now||Date.now()),cut=now-rules.window_days*86400000;
