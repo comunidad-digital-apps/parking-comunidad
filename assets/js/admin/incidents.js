@@ -1013,16 +1013,6 @@ async function incidents(openId=''){
     const reset=()=>{page=1;$('#incident-dossier').innerHTML='';render()};$('#incident-search').oninput=reset;['incident-state','incident-priority','incident-type','incident-origin','incident-period','incident-from','incident-to'].forEach(id=>$("#"+id).onchange=reset);
     $('#incident-view-dossiers').onclick=()=>{groupByHousing=false;groupByOwner=false;viewMode='dossiers';page=1;$('#incident-detail').innerHTML='';render()};$('#incident-view-housing').onclick=()=>{groupByHousing=true;groupByOwner=false;viewMode='dossiers';page=1;$('#incident-detail').innerHTML='';render()};$('#incident-view-owner').onclick=()=>{groupByHousing=false;groupByOwner=true;viewMode='dossiers';page=1;$('#incident-detail').innerHTML='';render()};$('#incident-view-list').onclick=()=>{viewMode='list';page=1;$('#incident-dossier').innerHTML='';render()};
     document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;page=1;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');render()}});
-    const incidentFilterToggle=$('#incident-filter-toggle');
-    const incidentFilterBar=document.querySelector('.admin-incident-filters');
-    if(incidentFilterToggle&&incidentFilterBar){
-      incidentFilterBar.classList.add('mobile-filter-collapsed');
-      incidentFilterToggle.onclick=()=>{
-        const collapsed=incidentFilterBar.classList.toggle('mobile-filter-collapsed');
-        incidentFilterToggle.textContent=collapsed?'Filtros':'Ocultar filtros';
-      };
-    }
-
     render();if(focusId){const target=rows.find(r=>r.ID_Incidencia===focusId);if(target){
       showDossier(dossierKey(target));detail(target);
       if(consumeIncidentPdfDeepLink(target.ID_Incidencia)){

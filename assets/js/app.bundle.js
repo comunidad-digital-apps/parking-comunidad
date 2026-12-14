@@ -2545,28 +2545,36 @@ function enhanceMobileFilterBars(root=document){
   const scope=root&&root.querySelectorAll?root:document;
   [...scope.querySelectorAll('.filterbar')].forEach((bar,index)=>{
     if(bar.dataset.mobileFilterReady==='1')return;
-    // Existing view-specific mobile filter controls already own this bar.
-    if(bar.parentElement?.querySelector('.mobile-filter-toggle-wrap .mobile-filter-toggle'))return;
+    // Reuse the screen's existing mobile toggle; never create a second filter control.
+    const manualId=bar.classList.contains('admin-incident-filters')?'incident-filter-toggle'
+      :bar.classList.contains('admin-request-filters')?'request-filter-toggle'
+      :bar.id==='filterbar'?['housing','users','vehicles'].map(k=>k+'-filter-toggle').find(id=>document.getElementById(id))
+      :null;
+    const manualButton=manualId?document.getElementById(manualId):null;
     bar.dataset.mobileFilterReady='1';
-    const key=mobileFilterStorageKey(bar,index),row=document.createElement('div');
-    row.className='mobile-filter-toggle-row';
-    row.innerHTML='<button type="button" class="secondary mobile-filter-toggle" aria-expanded="false"><span class="mobile-filter-toggle-label">Filtros</span><span class="mobile-filter-active-badge hide"></span><span class="mobile-filter-chevron" aria-hidden="true">⌄</span></button><span class="mobile-filter-result" aria-live="polite"></span>';
-    bar.parentNode.insertBefore(row,bar);
-    const btn=row.querySelector('.mobile-filter-toggle'),badge=row.querySelector('.mobile-filter-active-badge'),result=row.querySelector('.mobile-filter-result'),chevron=row.querySelector('.mobile-filter-chevron'),count=bar.querySelector('.count');
+    const key=mobileFilterStorageKey(bar,index);
+    let row=manualButton?.closest('.mobile-filter-toggle-wrap');
+    if(!row){
+      row=document.createElement('div');
+      row.className='mobile-filter-toggle-row';
+      row.innerHTML='<button type="button" class="secondary mobile-filter-toggle" aria-expanded="false"><span class="mobile-filter-toggle-label">Filtros</span><span class="mobile-filter-active-badge hide"></span><span class="mobile-filter-chevron" aria-hidden="true">⌄</span></button><span class="mobile-filter-result" aria-live="polite"></span>';
+      bar.parentNode.insertBefore(row,bar);
+    }
+    const btn=manualButton||row.querySelector('.mobile-filter-toggle'),badge=row.querySelector('.mobile-filter-active-badge'),result=row.querySelector('.mobile-filter-result'),chevron=row.querySelector('.mobile-filter-chevron'),count=bar.querySelector('.count');
     const saved=viewUiState(state.view).mobileFilterPanels||{},initialOpen=saved[key]===true;
     const sync=()=>{
       const active=mobileFilterActiveCount(bar);
-      badge.textContent=active?`${active} activo${active===1?'':'s'}`:'';
-      badge.classList.toggle('hide',!active);
-      result.textContent=count?count.textContent:'';
+      if(badge){badge.textContent=active?`${active} activo${active===1?'':'s'}`:'';badge.classList.toggle('hide',!active)}
+      if(result)result.textContent=count?count.textContent:'';
     };
     const setOpen=(open,persist=true)=>{
       bar.classList.toggle('mobile-filter-collapsed',!open);
       row.classList.toggle('is-open',open);
       btn.classList.toggle('open',open);
       btn.setAttribute('aria-expanded',String(open));
-      btn.querySelector('.mobile-filter-toggle-label').textContent=open?'Ocultar filtros':'Filtros';
-      chevron.textContent=open?'⌃':'⌄';
+      const label=btn.querySelector('.mobile-filter-toggle-label');
+      if(label)label.textContent=open?'Ocultar filtros':'Filtros';else btn.textContent=open?'Ocultar filtros':'Filtros';
+      if(chevron)chevron.textContent=open?'⌃':'⌄';
       if(persist){const current=viewUiState(state.view).mobileFilterPanels||{};saveViewUiState(state.view,{mobileFilterPanels:Object.assign({},current,{[key]:open})})}
       sync();
     };
@@ -4090,19 +4098,6 @@ async function manager(kind){
     }
     bindTableFilters(kind,rows);
 
-    {
-      const filterToggle=$(`#${kind}-filter-toggle`);
-      const filterBar=$('#filterbar');
-
-      if(filterToggle&&filterBar){
-        filterBar.classList.add('mobile-filter-collapsed');
-        filterToggle.onclick=()=>{
-          const collapsed=filterBar.classList.toggle('mobile-filter-collapsed');
-          filterToggle.textContent=collapsed?'Filtros':'Ocultar filtros';
-        };
-      }
-    }
-
     if(kind==='vehicles'){
       const bulkToggle=$('#bulk-vehicle-toggle');
       const bulkActions=$('#bulk-vehicle-actions');
@@ -5223,16 +5218,6 @@ async function requests(openId=''){
     const reset=()=>{page=1;$('#request-dossier').innerHTML='';renderMode()};$('#req-search').oninput=reset;['req-state','req-type','req-period','req-from','req-to'].forEach(id=>$(`#${id}`).onchange=reset);document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;page=1;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');if(viewMode==='list')renderList()}});
     const openDefault=()=>{const stateSel=$('#req-state');if(stateSel)stateSel.value='Abierta'};
     $('#request-view-dossiers').onclick=()=>{groupByHousing=false;groupByOwner=false;viewMode='dossiers';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};$('#request-view-housing').onclick=()=>{groupByHousing=true;groupByOwner=false;viewMode='dossiers';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};$('#request-view-owner').onclick=()=>{groupByHousing=false;groupByOwner=true;viewMode='dossiers';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};$('#request-view-list').onclick=()=>{viewMode='list';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};
-    const requestFilterToggle=$('#request-filter-toggle');
-    const requestFilterBar=document.querySelector('.admin-request-filters');
-    if(requestFilterToggle&&requestFilterBar){
-      requestFilterBar.classList.add('mobile-filter-collapsed');
-      requestFilterToggle.onclick=()=>{
-        const collapsed=requestFilterBar.classList.toggle('mobile-filter-collapsed');
-        requestFilterToggle.textContent=collapsed?'Filtros':'Ocultar filtros';
-      };
-    }
-
     renderMode();if(dossierFocus)showDossier(dossierFocus);if(focusId){const target=rows.find(r=>r.ID_Solicitud===focusId);if(target)detail(target)}
   }catch(e){err(e)}
 }
@@ -6558,16 +6543,6 @@ async function incidents(openId=''){
     const reset=()=>{page=1;$('#incident-dossier').innerHTML='';render()};$('#incident-search').oninput=reset;['incident-state','incident-priority','incident-type','incident-origin','incident-period','incident-from','incident-to'].forEach(id=>$("#"+id).onchange=reset);
     $('#incident-view-dossiers').onclick=()=>{groupByHousing=false;groupByOwner=false;viewMode='dossiers';page=1;$('#incident-detail').innerHTML='';render()};$('#incident-view-housing').onclick=()=>{groupByHousing=true;groupByOwner=false;viewMode='dossiers';page=1;$('#incident-detail').innerHTML='';render()};$('#incident-view-owner').onclick=()=>{groupByHousing=false;groupByOwner=true;viewMode='dossiers';page=1;$('#incident-detail').innerHTML='';render()};$('#incident-view-list').onclick=()=>{viewMode='list';page=1;$('#incident-dossier').innerHTML='';render()};
     document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;page=1;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');render()}});
-    const incidentFilterToggle=$('#incident-filter-toggle');
-    const incidentFilterBar=document.querySelector('.admin-incident-filters');
-    if(incidentFilterToggle&&incidentFilterBar){
-      incidentFilterBar.classList.add('mobile-filter-collapsed');
-      incidentFilterToggle.onclick=()=>{
-        const collapsed=incidentFilterBar.classList.toggle('mobile-filter-collapsed');
-        incidentFilterToggle.textContent=collapsed?'Filtros':'Ocultar filtros';
-      };
-    }
-
     render();if(focusId){const target=rows.find(r=>r.ID_Incidencia===focusId);if(target){
       showDossier(dossierKey(target));detail(target);
       if(consumeIncidentPdfDeepLink(target.ID_Incidencia)){

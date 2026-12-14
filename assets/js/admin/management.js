@@ -235,19 +235,6 @@ async function manager(kind){
     }
     bindTableFilters(kind,rows);
 
-    {
-      const filterToggle=$(`#${kind}-filter-toggle`);
-      const filterBar=$('#filterbar');
-
-      if(filterToggle&&filterBar){
-        filterBar.classList.add('mobile-filter-collapsed');
-        filterToggle.onclick=()=>{
-          const collapsed=filterBar.classList.toggle('mobile-filter-collapsed');
-          filterToggle.textContent=collapsed?'Filtros':'Ocultar filtros';
-        };
-      }
-    }
-
     if(kind==='vehicles'){
       const bulkToggle=$('#bulk-vehicle-toggle');
       const bulkActions=$('#bulk-vehicle-actions');
