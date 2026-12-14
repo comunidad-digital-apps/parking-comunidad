@@ -2072,3 +2072,12 @@ button.vehicle-alert-chip:hover{filter:brightness(.97)}
   .owner-swap-buttons{flex-direction:column}
   .owner-swap-buttons button{width:100%}
 }
+
+
+/* F02: mobile card layout must not override filtered-out table rows.
+   The table filter adds .hide to <tr>; earlier mobile card rules force display:block!important. */
+@media(max-width:720px){
+  body:has(#mobile-nav) .responsive-data-table tbody tr.hide:not(:root){
+    display:none!important;
+  }
+}
