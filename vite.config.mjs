@@ -13,6 +13,7 @@ const sources = [
   'assets/js/admin/advanced.js',
   'assets/js/control/control.js',
   'assets/js/admin/requests.js',
+  'assets/js/admin/incident-pdf-renderer.js',
   'assets/js/admin/incidents.js',
   'assets/js/admin/audit.js',
   'assets/js/owner/owner.js',
