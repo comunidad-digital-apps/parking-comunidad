@@ -249,16 +249,6 @@ async function requests(openId=''){
     const reset=()=>{page=1;$('#request-dossier').innerHTML='';renderMode()};$('#req-search').oninput=reset;['req-state','req-type','req-period','req-from','req-to'].forEach(id=>$(`#${id}`).onchange=reset);document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;page=1;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');if(viewMode==='list')renderList()}});
     const openDefault=()=>{const stateSel=$('#req-state');if(stateSel)stateSel.value='Abierta'};
     $('#request-view-dossiers').onclick=()=>{groupByHousing=false;groupByOwner=false;viewMode='dossiers';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};$('#request-view-housing').onclick=()=>{groupByHousing=true;groupByOwner=false;viewMode='dossiers';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};$('#request-view-owner').onclick=()=>{groupByHousing=false;groupByOwner=true;viewMode='dossiers';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};$('#request-view-list').onclick=()=>{viewMode='list';openDefault();page=1;$('#request-detail').innerHTML='';$('#request-dossier').innerHTML='';renderMode()};
-    const requestFilterToggle=$('#request-filter-toggle');
-    const requestFilterBar=document.querySelector('.admin-request-filters');
-    if(requestFilterToggle&&requestFilterBar){
-      requestFilterBar.classList.add('mobile-filter-collapsed');
-      requestFilterToggle.onclick=()=>{
-        const collapsed=requestFilterBar.classList.toggle('mobile-filter-collapsed');
-        requestFilterToggle.textContent=collapsed?'Filtros':'Ocultar filtros';
-      };
-    }
-
     renderMode();if(dossierFocus)showDossier(dossierFocus);if(focusId){const target=rows.find(r=>r.ID_Solicitud===focusId);if(target)detail(target)}
   }catch(e){err(e)}
 }
