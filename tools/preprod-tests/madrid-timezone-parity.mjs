@@ -24,7 +24,7 @@ assert.equal(ctx.s('2026-12-01T14:30:00+00:00'),'01/12/2026 15:30');
 assert.equal(ctx.auditDay('2026-12-31T23:30:00Z'),'2027-01-01');
 assert.equal(ctx.match('2026-12-31T23:30:00Z','custom','2027-01-01','2027-01-01'),true);
 assert.equal(ctx.match('2026-12-31T23:30:00Z','custom','2026-12-31','2026-12-31'),false);
-assert.ok(officialPdfRenderer.includes('const generated=parkingMadridDateTime(new Date())'),
+assert.ok(officialPdfRenderer.includes('const generated=parkingMadridDateTime(deps.generatedAt||new Date())'),
   'Canonical PDF renderer must use Europe/Madrid generation timestamps');
 assert.ok(incidents.includes('const incidentExportRows='));
 assert.ok(incidents.includes('parkingMadridDateTime(value)'));
