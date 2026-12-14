@@ -1,5 +1,8 @@
 # Validación, evidencia y brechas de producción
 
+> **Adenda del 14/12/2026, evidencias de pantalla:** Google Drive informa último backup 03:33, retención 30 días y «BACKUP OK», pero «Automático NO INSTALADO». No se ha certificado restauración. Observabilidad cliente: 160 operaciones, media 1.998 ms, P95 4.947 ms, 9 errores y 70 operaciones >2s. Revisar [T05](RENDIMIENTO_SIMPLIFICACION.md) y [T01](OPERACION_Y_RECUPERACION.md). T02 y D03 retiradas; iCloud descartado como estrategia de backup. La muestra contiene también errores de validación de negocio y sesión caducada; no confundirlos con un fallo del servidor.
+
+
 **Fecha:** 14/12/2026. **Commit PRO:** `85238ad2`. Criterio: un test de publicación no equivale a una prueba funcional autenticada, y el código versionado no certifica el estado de Supabase remoto.
 
 ## Matriz de verificación
