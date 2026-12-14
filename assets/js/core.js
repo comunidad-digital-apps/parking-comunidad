@@ -318,6 +318,8 @@ function enhanceMobileFilterBars(root=document){
   const scope=root&&root.querySelectorAll?root:document;
   [...scope.querySelectorAll('.filterbar')].forEach((bar,index)=>{
     if(bar.dataset.mobileFilterReady==='1')return;
+    // Existing view-specific mobile filter controls already own this bar.
+    if(bar.parentElement?.querySelector('.mobile-filter-toggle-wrap .mobile-filter-toggle'))return;
     bar.dataset.mobileFilterReady='1';
     const key=mobileFilterStorageKey(bar,index),row=document.createElement('div');
     row.className='mobile-filter-toggle-row';
