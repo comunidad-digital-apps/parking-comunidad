@@ -45,8 +45,10 @@ assert.ok(!pdfReadHelper[0].includes('uploadIncidentCloseReports'),
   'Reading a closed PDF must not regenerate or upload the official report');
 assert.equal((incidents.match(/uploadIncidentCloseReports\(/g)||[]).length,3,
   'Keep exactly the PRO uploader definition plus close and explicit-prepare call sites');
-assert.ok(!entry.includes('PARKING_LAST_SCAN_RPC_ENABLED'),
-  'PRE-only last-scan RPC must not be enabled by this release');
+assert.match(entry,/window\.PARKING_LAST_SCAN_RPC_ENABLED\s*=\s*true\s*;/,
+  'PRO must enable the actual global last-scan RPC flag consumed by the incident adapter');
+assert.ok(!/INITIAL_PUBLIC_SETTINGS\s*=\s*\{[^}]*PARKING_LAST_SCAN_RPC_ENABLED/s.test(entry),
+  'The last-scan feature flag must not be nested in INITIAL_PUBLIC_SETTINGS');
 assert.match(entry,/app\.bundle\.js\?v=pro-owner-swap-stage1-20261212/);
 // Frontend parity gate after PRE to PRO full promotion (backend unchanged).
 const adapterEvidence=read('assets/js/supabase/evidence.js');

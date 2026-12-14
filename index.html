@@ -21,6 +21,8 @@
     };
     window.INITIAL_TOKEN = new URLSearchParams(location.search).get('q') || '';
     window.WEB_APP_URL = location.origin + location.pathname;
+    // Shared Supabase RPC: batched read-only last QR scan and plate-lookup timestamps.
+    window.PARKING_LAST_SCAN_RPC_ENABLED = true;
     window.EXTERNAL_SCANNER_URL = new URL('./scanner/', location.href).href;
   </script>
 
