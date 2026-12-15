@@ -1,13 +1,26 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 const ui=readFileSync(new URL('../../assets/js/admin/incidents.js',import.meta.url),'utf8');
 const adapter=readFileSync(new URL('../../assets/js/supabase/incidents.js',import.meta.url),'utf8');
 const sql=readFileSync(new URL('../../supabase/migrations/20261208140000_incident_last_scan_readonly.sql',import.meta.url),'utf8');
 
 test('QR scans and plate searches have separate columns, dates, and exports',()=>{
-  assert.match(ui, /data-sort="UltimoQR"/);
-  assert.match(ui, /data-sort="UltimaBusquedaMatricula"/);
+  // The same table renderer now serves ADMIN and read-only PROPIETARIO.
+  // Validate generated DOM rather than assuming static HTML in ADMIN code.
+  const begin=ui.indexOf('function parkingIncidentListTable(');
+  const end=ui.indexOf('function parkingIncidentCaseFrame(',begin);
+  assert.ok(begin>=0&&end>begin,'Shared incident list renderer exists');
+  const scope={esc:v=>String(v)};
+  vm.runInNewContext(ui.slice(begin,end)+'\nglobalThis.incidentListTable=parkingIncidentListTable;',scope);
+  const adminTable=scope.incidentListTable({bulk:true});
+  const ownerTable=scope.incidentListTable({owner:true});
+  assert.match(adminTable, /data-sort="UltimoQR"/);
+  assert.match(adminTable, /data-sort="UltimaBusquedaMatricula"/);
+  assert.doesNotMatch(ownerTable, /data-sort="UltimoQR"|data-sort="UltimaBusquedaMatricula"/);
+  assert.match(ownerTable, /data-sort="Prioridad"/);
+  assert.match(ownerTable, /data-sort="Intentos"/);
   assert.match(ui, /<td data-label="Último QR">/);
   assert.match(ui, /<td data-label="Última búsqueda">/);
   assert.doesNotMatch(ui, /<td data-label="Último escaneo">/);
