@@ -5707,7 +5707,7 @@ function parkingIncidentViewbarHtml({owner=false}={}){
     :[['housing','Por vivienda'],['owner','Por propietario'],['dossiers','Por matrícula'],['list','Lista de incidencias']];
   return '<div class="incident-viewbar"><div class="incident-view-tabs">'+
     tabs.map(([key,label])=>'<button type="button" class="secondary'+(owner?' owner-incident-view-tab':'')+'" id="'+prefix+key+'"'+(owner?' data-group="'+(key==='list'?'none':key)+'"':'')+'>'+esc(label)+'</button>').join('')+
-    '</div><span class="count" id="'+(owner?'oi-count':'incident-count')+'"></span></div>';
+    '</div><span class="count" id="'+'incident-count'+'"></span></div>';
 }
 
 function parkingIncidentListTable({owner=false,bulk=false}={}){
