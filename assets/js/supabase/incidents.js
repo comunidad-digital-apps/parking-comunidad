@@ -302,18 +302,77 @@
     };
   }
 
-  async function listIncidents() {
-    const [rows, followupRows, refs, fileRows] = await Promise.all([
-      unwrap(await sb.from('incidents').select('*').order('occurred_at', { ascending: false })) || [],
-      unwrap(await sb.from('incident_followups').select('*').order('occurred_at')) || [],
-      joinedReferenceData(),
-      unwrap(
-        await sb
-          .from('file_objects')
-          .select('incident_id,followup_id,object_path,created_at')
-          .order('created_at')
-      ) || []
-    ]);
+  async function listIncidents(scope = null) {
+    // When scoped, IDs originate from the authenticated owner's dwellings and
+    // vehicles. Never turn an empty scope into the unbounded ADMIN query.
+    // The global listIncidents() contract for ADMIN/ROOT remains unchanged.
+    const scoped = scope !== null;
+    const dwellingIds = scoped
+      ? [...new Set((Array.isArray(scope?.dwellingIds) ? scope.dwellingIds : []).filter(Boolean))]
+      : [];
+    const vehicleIds = scoped
+      ? [...new Set((Array.isArray(scope?.vehicleIds) ? scope.vehicleIds : []).filter(Boolean))]
+      : [];
+
+    if (scoped && !dwellingIds.length && !vehicleIds.length) return [];
+
+    const [rows, followupRows, refs, fileRows] = scoped
+      ? await (async () => {
+        const incidentQuery = sb.from('incidents').select('*');
+        if (dwellingIds.length && vehicleIds.length) {
+          incidentQuery.or(
+            `dwelling_id.in.(${dwellingIds.join(',')}),vehicle_id.in.(${vehicleIds.join(',')})`
+          );
+        } else if (dwellingIds.length) {
+          incidentQuery.in('dwelling_id', dwellingIds);
+        } else {
+          incidentQuery.in('vehicle_id', vehicleIds);
+        }
+
+        const [ownerRows, ownerRefs] = await Promise.all([
+          unwrap(await incidentQuery.order('occurred_at', { ascending: false })) || [],
+          joinedReferenceData()
+        ]);
+        const incidentIds = ownerRows
+          .filter((row) => !row.merged_into_incident_id)
+          .map((row) => row.id)
+          .filter(Boolean);
+
+        if (!incidentIds.length) return [ownerRows, [], ownerRefs, []];
+
+        // Query evidence only for cases this owner actually sees. File objects
+        // can reference a case OR its follow-up; include both, without touching
+        // historical files, signed URLs, PDF or notification semantics.
+        const ownerFollowups = unwrap(
+          await sb.from('incident_followups')
+            .select('*')
+            .in('incident_id', incidentIds)
+            .order('occurred_at')
+        ) || [];
+        const followupIds = ownerFollowups.map((row) => row.id).filter(Boolean);
+        const filesQuery = sb.from('file_objects')
+          .select('incident_id,followup_id,object_path,created_at');
+        if (followupIds.length) {
+          filesQuery.or(
+            `incident_id.in.(${incidentIds.join(',')}),followup_id.in.(${followupIds.join(',')})`
+          );
+        } else {
+          filesQuery.in('incident_id', incidentIds);
+        }
+        const ownerFiles = unwrap(await filesQuery.order('created_at')) || [];
+        return [ownerRows, ownerFollowups, ownerRefs, ownerFiles];
+      })()
+      : await Promise.all([
+        unwrap(await sb.from('incidents').select('*').order('occurred_at', { ascending: false })) || [],
+        unwrap(await sb.from('incident_followups').select('*').order('occurred_at')) || [],
+        joinedReferenceData(),
+        unwrap(
+          await sb
+            .from('file_objects')
+            .select('incident_id,followup_id,object_path,created_at')
+            .order('created_at')
+        ) || []
+      ]);
     // Absorbed incidents remain in PostgreSQL for audit/history but no longer
     // represent an active case in user-facing lists or compliance calculations.
     const activeRows = rows.filter((row) => !row.merged_into_incident_id);

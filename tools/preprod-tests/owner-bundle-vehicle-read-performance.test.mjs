@@ -60,7 +60,7 @@ function harness({user='owner-a',vehicles=store.vehicles,incidents=[]}={}){
     };
     return query;
   }};
-  const listIncidentsCalls={count:0};
+  const listIncidentsCalls={count:0,scope:null};
   const api=isolated.window.ParkingSupabaseOwner({
     sb,unwrap:result=>{if(result.error)throw result.error;return result.data},
     appBootstrap:async()=>({user:{IsRoot:false,ID_Usuario:user}}),
@@ -69,7 +69,7 @@ function harness({user='owner-a',vehicles=store.vehicles,incidents=[]}={}){
     mapVehicle:(row,periods)=>({ID_Vehiculo:row.id,ID_Vivienda:row.dwelling_id,
       Periodos:periods.filter(p=>p.vehicle_id===row.id).map(p=>p.id)}),
     mapRequest:(row)=>({ID_Solicitud:row.id,ID_Vivienda:row.dwelling_id}),
-    listIncidents:async()=>{listIncidentsCalls.count++;return incidents}
+    listIncidents:async(scope)=>{listIncidentsCalls.count++;listIncidentsCalls.scope=scope;return incidents}
   });
   return {api,events,listIncidentsCalls};
 }
@@ -88,6 +88,8 @@ test('two dwellings: periods and requests mapped, only one vehicles read, no cro
   assert.deepEqual(Array.from(result.requests,x=>x.ID_Solicitud),['r1']);
   assert.deepEqual(Array.from(result.incidents,x=>x.ID_Incidencia),['inc1','inc2']);
   assert.equal(h.listIncidentsCalls.count,1);
+  assert.deepEqual(Array.from(h.listIncidentsCalls.scope.dwellingIds),['h1','h2']);
+  assert.deepEqual(Array.from(h.listIncidentsCalls.scope.vehicleIds),['v1','v2']);
   const vehicleReads=h.events.filter(x=>x.phase==='start'&&x.table==='vehicles');
   assert.equal(vehicleReads.length,1,'one vehicle query instead of two');
   assert.equal(vehicleReads[0].columns,'*');
