@@ -9,9 +9,7 @@ const owner=fs.readFileSync(new URL('../../assets/js/owner/owner.js',import.meta
 const admin=fs.readFileSync(new URL('../../assets/js/admin/incidents.js',import.meta.url),'utf8');
 const ownerAdapter=fs.readFileSync(new URL('../../assets/js/supabase/owner.js',import.meta.url),'utf8');
 const i18n=fs.readFileSync(new URL('../../assets/js/i18n.js',import.meta.url),'utf8');
-const ownerFn=owner.match(/async function ownerIncidents\(\)\{([^}]+)\}/);
-assert.ok(ownerFn,'Owner navigation must have a single delegation entry');
-assert.match(ownerFn[1],/return incidents\('',\{owner:true\}\)/);
+assert.match(owner,/async function ownerIncidents\(\)\{return incidents\('',\{owner:true\}\)\}/);
 assert.doesNotMatch(owner,/function ownerIncidentDetailHtml\(|function ownerIncidentOpenDetail\(/);
 assert.match(admin,/async function incidents\(openId='',options=\{\}\)/);
 assert.match(admin,/host\.innerHTML=parkingIncidentCaseFrame\(/);
@@ -57,6 +55,7 @@ function setup({role='PROPIETARIO',incident=null}={}){
   const pdfButton={dataset:{id:'inc-own'},onclick:null};
   const context={
     $,
+    PAGE_SIZE:20,
     document:{querySelectorAll:sel=>sel==='.inc-view'?[viewButton]:sel==='.owner-row-pdf'?[pdfButton]:[]},
     state:{cache:{},token:'synthetic',user:{IsRoot:false}},
     activeUiRole:()=>role,
