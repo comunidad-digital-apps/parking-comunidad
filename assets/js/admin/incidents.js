@@ -55,7 +55,7 @@ function parkingIncidentListTable({owner=false,bulk=false}={}){
     columns.join('')+'</tr></thead><tbody id="'+(owner?'oi-body':'incident-body')+'"></tbody></table>'+
     (owner?'':'<div id="incident-empty" class="empty hide">No hay incidencias.</div>')+'</div>';
 }
-function parkingIncidentCaseFrame({row,plate,title,actions='',overview='',main='',sidebar='',tail='',owner=false,ariaLabel=''}){
+function parkingIncidentCaseFrame({row,plate,title,actions='',overview='',main='',sidebar='',tail='',owner=false,ariaLabel='',attemptLabel='intento'}){
   const caseId=String(row.ID_Incidencia||'');
   const priority=String(row.Prioridad||'Normal');
   const count=Number(row.Intentos)||1;
@@ -70,7 +70,7 @@ function parkingIncidentCaseFrame({row,plate,title,actions='',overview='',main='
         <div class="incident-header-status">
           <span class="status ${closed?'':'bad'}">${esc(row.Estado||'Abierta')}</span>
           <span class="incident-priority ${priorityClass}">${esc(priority)}</span>
-          <span>${esc(count)} intento${count===1?'':'s'}</span>
+          <span>${esc(count)} ${esc(attemptLabel)}${count===1?'':'s'}</span>
         </div>
         <div class="parking-case-hero-code" title="${esc(caseId)}">${esc(caseId?'INC-'+caseId.slice(-8).toUpperCase():'')}</div>
       </div>

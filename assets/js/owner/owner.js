@@ -97,8 +97,6 @@ function ownerIncidentDetailHtml(row,housingLabel){
     row.MatriculaHabitualOrigen||row.MatriculaHabitualVehiculo||text('plateMode');
   const followups=Array.isArray(row.Seguimientos)?row.Seguimientos:[];
   const closed=row.Estado==='Cerrada';
-  const officialName=typeof appDisplayName==='function'?appDisplayName():'Parking Comunidad';
-  const priorityClass=String(row.Prioridad||'Normal').toLowerCase().replace(/[^a-záéíóúñ]/g,'');
   const detailPhoto=ownerIncidentPhotoLinks(row,text('initialEvidence'));
   const timeline=followups.length?followups.map((item,i)=>`
     <article class="incident-followup">
@@ -128,7 +126,7 @@ function ownerIncidentDetailHtml(row,housingLabel){
       </section>
     </section></div>`:'';
   return parkingIncidentCaseFrame({
-    row,plate,title:text('title'),owner:true,ariaLabel:text('defaultType'),
+    row,plate,title:text('title'),owner:true,ariaLabel:text('defaultType'),attemptLabel:text('attempt'),
     actions:`<div class="actions parking-case-hero-actions"><button type="button" class="secondary" id="owner-incident-back">${esc(text('close'))}</button></div>`,
     overview:`
           ${field(text('home'),housingLabel)}
