@@ -65,7 +65,7 @@ function setup({error=null}={}){
       revokeObjectURL(url){released.push(url);}
     }
   };
-  vm.runInNewContext(admin.slice(admin.indexOf('function parkingIncidentListTable('),admin.indexOf('function parkingIncidentCaseStyles(){'))+owner.slice(begin,end)+
+  vm.runInNewContext(admin.slice(admin.indexOf('function parkingIncidentOverviewHtml('),admin.indexOf('function parkingIncidentCaseStyles(){'))+owner.slice(begin,end)+
     '\nglobalThis.testDetail={ownerIncidentDetailHtml,ownerIncidentOpenDetail,ownerIncidentReleasePdfPreview};',
     context);
   return {...context,elements,messages,pdfCalls,downloadCalls,objects,released,api:context.testDetail,getBackCalled:()=>context.backCalled===true};
@@ -220,7 +220,7 @@ test('owner list renders closed cases without staff names and never searches act
     parkingIncidentCaseStyles:()=>'',appDisplayName:()=> 'Parking Comunidad',
     document:{querySelectorAll:()=>[]},$:get,err:e=>{throw e}
   };
-  vm.runInNewContext(admin.slice(admin.indexOf('function parkingIncidentListTable('),admin.indexOf('function parkingIncidentCaseStyles(){'))+owner.slice(begin,end)+'\nglobalThis.testOwnerIncidents=ownerIncidents;',context);
+  vm.runInNewContext(admin.slice(admin.indexOf('function parkingIncidentOverviewHtml('),admin.indexOf('function parkingIncidentCaseStyles(){'))+owner.slice(begin,end)+'\nglobalThis.testOwnerIncidents=ownerIncidents;',context);
   await context.testOwnerIncidents();
   const header=get('#main').innerHTML,row=get('#oi-body').innerHTML;
   assert.match(header,/admin-incident-table/);
@@ -245,7 +245,7 @@ test('owner list renders closed cases without staff names and never searches act
 
 
 test('one shared table and case shell render both roles, with authorized row slots',()=>{
-  const shell=admin.slice(admin.indexOf('function parkingIncidentListTable('),admin.indexOf('function parkingIncidentCaseStyles(){'));
+  const shell=admin.slice(admin.indexOf('function parkingIncidentOverviewHtml('),admin.indexOf('function parkingIncidentCaseStyles(){'));
   const apiContext={
     esc:x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])),
     appDisplayName:()=> 'Parking Comunidad',
@@ -274,4 +274,33 @@ test('one shared table and case shell render both roles, with authorized row slo
   }
   assert.doesNotMatch(o,/inc-detail-close-case/);
   assert.doesNotMatch(a,/owner-incident-back/);
+});
+
+
+test('shared incident cards and navigation use owner-scoped totals and role-specific tabs',()=>{
+  const shell=admin.slice(admin.indexOf('function parkingIncidentOverviewHtml('),admin.indexOf('function parkingIncidentCaseStyles(){'));
+  const apiContext={
+    esc:x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])),
+    appDisplayName:()=> 'Parking Comunidad',
+    parkingIncidentCaseStyles:()=>'<style>shared</style>'
+  };
+  vm.runInNewContext(shell+'\nglobalThis.sharedUi={parkingIncidentOverviewHtml,parkingIncidentViewbarHtml};',apiContext);
+  const adminCards=apiContext.sharedUi.parkingIncidentOverviewHtml();
+  const authorized=[{Estado:'Abierta',Prioridad:'Crítica',MatriculaObservada:'1234ABC',Intentos:3},
+    {Estado:'Cerrada',Prioridad:'Normal',MatriculaObservada:'3333AAA',Intentos:2}];
+  const ownerCards=apiContext.sharedUi.parkingIncidentOverviewHtml(authorized);
+  assert.match(adminCards,/id="inc-stat-open"/);
+  assert.doesNotMatch(ownerCards,/id="inc-stat-open"/);
+  for(const label of ['Incidencias abiertas','Críticas','Vehículos afectados','Intentos abiertos']){
+    assert.ok(adminCards.includes(label)&&ownerCards.includes(label),'Missing shared metric '+label);
+  }
+  assert.match(ownerCards,/>3<\/b>/,'Owner open attempts derive from authorized rows only');
+  const adminTabs=apiContext.sharedUi.parkingIncidentViewbarHtml();
+  const ownerTabs=apiContext.sharedUi.parkingIncidentViewbarHtml({owner:true});
+  assert.match(adminTabs,/id="incident-view-owner"/);
+  assert.doesNotMatch(ownerTabs,/id="incident-view-owner"/);
+  assert.match(ownerTabs,/id="oi-view-housing"/);
+  assert.match(ownerTabs,/id="oi-view-plate"/);
+  assert.match(ownerTabs,/id="oi-view-list"/);
+  assert.match(ownerTabs,/id="oi-count"/);
 });

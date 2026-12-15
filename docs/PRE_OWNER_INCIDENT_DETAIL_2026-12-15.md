@@ -82,3 +82,7 @@ Se sustituye la replicación manual del armazón por **componentes de presentaci
 La variante Propietario omite los campos de control QR/búsquedas y los autores; conserva fotos, seguimientos, resolución, PDF, filtros y lectura. La variante ADMIN conserva sus columnas, acciones y datos. Un selector visual no concede permisos.
 
 **Validación adicional:** test offline de ambas variantes del mismo renderizador; CI del HEAD nuevo, inspección visual PRE en móvil/ES/EN y sesión de propietario real pendientes antes del merge. El refactor no implica despliegue ni promoción a PRO.
+
+## Misma experiencia: tarjetas y navegación
+
+La cabecera del listado, las cuatro tarjetas de estado y las pestañas de vistas se renderizan desde `parkingIncidentOverviewHtml()` y `parkingIncidentViewbarHtml()` en el componente compartido. Las cifras de PROPIETARIO se computan exclusivamente desde `ownerBundle().incidents`, filtrado por viviendas y vehículos; no se consultan métricas globales. La navegación del propietario ofrece vivienda, matrícula y lista, excluyendo la vista administrativa agrupada por propietario. El filtro anterior `oi-group` se mantiene como estado interno para conservar agrupaciones y retorno al listado. Se añadieron tests del renderizado de ambas variantes y del alcance de las métricas. Se mantiene la validación visual PRE pendiente.
