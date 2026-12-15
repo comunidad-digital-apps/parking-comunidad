@@ -61,3 +61,30 @@ Estos archivos fuente tienen blobs Git idénticos al comparar `main@3a11cd27` y 
 **Regresión automatizada aislada:** `tools/preprod-tests/owner-bundle-vehicle-read-performance.test.mjs`: dos viviendas, temporales de ambos coches, aislamiento de propietario, solicitudes, vínculo histórico vía vivienda y vehículo, caso cero coches, caso cero viviendas y concurrencia de lectura de solicitudes. Integrada en `npm test` y la batería PRE de Pages.
 
 **Próximo gate:** CI en verde, fusionar por responsable a PRE, Deploy/Smoke, comprobar Inicio en navegador real y comparar tiempos/frío-caliente contra base de PRO sin escrituras. No ejecutar SQL, Edge, Cron, Auth, mails ni datos de prueba. Promoción selectiva a `main` solo tras aprobación posterior.
+
+
+## T05.2 — Lecturas acotadas de incidencias desde Inicio del propietario (15/12/2026)
+
+**Contexto medido:** tras PR #165, el operador borró las métricas históricas de su navegador y registró en PRE una muestra pequeña: `ownerBundle` 3 llamadas, media ~4.807 ms, P95 ~6.390 ms. Es una referencia **indicativa**, no comparativa ni prueba de mejora/empeoramiento. El formulario de seguimiento sin observación fue corregido aparte (PR #166, backend compartido); **esta optimización no toca ese contrato ni la base de datos**.
+
+**Hipótesis:** `ownerBundle()` filtra localmente incidentes después de llamar a `listIncidents()` sin ámbito. La función global obtiene filas de `incidents`, `incident_followups`, `file_objects` y solicita URLs de evidencia para todos los expedientes visibles, incluidos otros propietarios. El tiempo y el coste de lectura crecen con el histórico.
+
+**Cambio propuesto, únicamente en PRE:**
+- `ownerBundle` pasa a `listIncidents({dwellingIds, vehicleIds})`, usando las viviendas asignadas actualmente al propietario y los vehículos de esas viviendas. Mantiene el filtro final por `ID_Vivienda` / `ID_Vehiculo`, igual que antes: no se incorpora propietario histórico, matrícula coincidente, vehículo relacionado ni vivienda relacionada como criterio alternativo.
+- `listIncidents(scope=null)` preserva intacta su ruta global sin parámetros para ADMIN, ROOT, panel de incidencias, informes, exportaciones y documentación. La ruta acotada usa PostgREST `OR` por `dwelling_id` / `vehicle_id`, siempre bajo la RLS existente. Si el ámbito está explícitamente vacío, devuelve `[]` sin una lectura global.
+- Las consultas a `incident_followups` se acotan a los IDs activos y no absorbidos resultantes; los archivos de `file_objects` a dichos IDs y a sus seguimientos. Se siguen generando **todas** las URLs de evidencia necesarias para esos incidentes, sin descarga diferida ni cambios en fotografías, PDF, historial, puntuación, límites por día, QR o envíos.
+- `joinedReferenceData()` **se mantiene** para conservar el comportamiento actual de etiquetas de viviendas, responsable al hecho, vínculos y asociaciones de matrícula posteriores. Esto puede limitar el beneficio de rendimiento: medir, no prometer.
+
+**Regresiones offline:**
+- `tools/preprod-tests/owner-incidents-scoped-performance.test.mjs`: dos orígenes (vivienda/vehículo), seguimientos y fotografías, fotografías de seguimientos, expedientes absorbidos, no exposición de otros propietarios, ámbitos vacíos y ruta global intacta.
+- `tools/preprod-tests/owner-bundle-vehicle-read-performance.test.mjs`: verifica que el ámbito enviado coincide con las viviendas/vehículos ya recuperados.
+- Ambas se ejecutan en `npm test`; CI de PR a PRE usa base aislada para el resto, sin tocar remoto.
+
+**Verificación manual tras merge/Deploy/Smoke PRE (sin escrituras):**
+1. Iniciar sesión como PROPIETARIO con acceso legítimo. Confirmar que no faltan incidencias históricas vinculadas por vivienda o vehículo y que sus seguimientos/fotos se muestran.
+2. En un propietario sin incidencias (si existe una sesión disponible), comprobar vacío correcto. No crear incidencias de prueba.
+3. Borrar las métricas locales una sola vez; medir 3–5 cargas `ownerBundle` en la misma red/dispositivo, con caché fría y caliente anotadas. Comparar mediana, P95 y número de registros, sin concurrencia de estrés.
+4. Verificar ADMIN/ROOT: listado global de incidencias, PDF y detalles; no ejecutar envíos de correos, cierres ni cambios de estado.
+5. Solo si la experiencia mejora sin pérdida de casos o fotos, considerar promoción **selectiva** a PRO en otro PR. Si no mejora, diagnosticar `joinedReferenceData`, firmas de URLs y fases de carga; revertir **solo frontend** si aparecen regresiones.
+
+**Limitaciones conocidas:** filtros `IN` de URLs de PostgREST para ámbitos muy grandes podrían necesitar partición por lotes; no se introduce paginación ni SQL en este incremento. La comparación PRE/PRO todavía no separa automáticamente métricas de los dos entornos guardadas en el mismo navegador.

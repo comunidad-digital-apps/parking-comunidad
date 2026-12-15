@@ -150,7 +150,13 @@
           .filter(Boolean)
       );
 
-      const allIncidents = await listIncidents();
+      // Request only cases linked to this owner's current dwellings/vehicles.
+      // Keep the final client-side filter as defense in depth; do not broaden
+      // attribution to related vehicles or current plate-only suggestions.
+      const allIncidents = await listIncidents({
+        dwellingIds: housingIds,
+        vehicleIds: [...vehicleIds]
+      });
 
       const incidents = allIncidents.filter(
         (row) =>
