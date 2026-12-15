@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const admin=fs.readFileSync(new URL('../../assets/js/admin/incidents.js',import.meta.url),'utf8');
 const api=fs.readFileSync(new URL('../../assets/js/supabase/incidents.js',import.meta.url),'utf8');
@@ -49,4 +50,45 @@ test('absorbed cases leave user reports and mail test lanes',()=>{
   assert.match(edge,/!r\.merged_into_incident_id/);
   assert.match(mail,/x\.state!=='obsolete'/);
   assert.match(mail,/\.neq\('state','obsolete'\)/);
+});
+
+
+test('ROOT correction preserves historical choices and uses type-specific situation and cause lists',()=>{
+  const start=admin.indexOf('function incidentSituationOptionsClient(');
+  const end=admin.indexOf('function incidentTypesForContext(',start);
+  assert.ok(start>0&&end>start,'Shared correction categories exist');
+  const scope={};
+  vm.runInNewContext(admin.slice(start,end)+'\nglobalThis.choices=incidentRootCorrectionOptionsClient;',scope);
+  const rows=[
+    {Tipo:'Acceso no autorizado',Situacion:'Situación histórica',Causa:'Causa histórica'},
+    {Tipo:'Estacionamiento o ubicación indebida',Situacion:'Zona común',Causa:'Ocupación de plaza'}
+  ];
+  const situations=Array.from(scope.choices('Acceso no autorizado','Situation',rows,'Situación antigua'));
+  const causes=Array.from(scope.choices('Acceso no autorizado','Cause',rows,'Causa antigua'));
+  for(const item of ['QR revocado','Vehículo suspendido','Situación histórica','Situación antigua'])
+    assert.ok(situations.includes(item),item);
+  for(const item of ['Vehículo sin slot autorizado','Causa histórica','Causa antigua'])
+    assert.ok(causes.includes(item),item);
+  assert.ok(!causes.includes('Ocupación de plaza'),'Options must be scoped by type');
+  assert.ok(Array.from(scope.choices('Estacionamiento o ubicación indebida','Situation',rows))
+    .includes('Plaza incorrecta'));
+});
+
+test('ROOT form has linked selectors, optional custom inputs and audited preview-only payload',()=>{
+  const start=admin.indexOf('const openRootMaintenance=(r)=>');
+  const end=admin.indexOf('const detail=r=>',start);
+  assert.ok(start>0&&end>start);
+  const form=admin.slice(start,end);
+  for(const label of ['id="root-maint-type"','id="root-maint-situation"','id="root-maint-cause"',
+    'root-maint-situation-custom','root-maint-cause-custom','refreshRootChoices()',
+    "rootType.addEventListener('change',refreshRootChoices)",
+    'correctionValue(correctionFields[0])','correctionValue(correctionFields[1])',
+    'rootIncidentMaintenancePreview','rootIncidentMaintenanceApply','reviewed.plan.fingerprint']){
+    assert.ok(form.includes(label),'Missing ROOT correction behavior: '+label);
+  }
+  assert.doesNotMatch(form,/<input name="Situation"|<input name="Cause"/);
+  assert.match(form,/if\(!value\)throw new Error/);
+  assert.match(form,/form\.addEventListener\('change',invalidateReview\)/);
+  assert.match(form,/form\.addEventListener\('input',invalidateReview\)/);
+  assert.match(form,/if\(ownerMode\|\|state\.user\?\.IsRoot!==true\)return/);
 });

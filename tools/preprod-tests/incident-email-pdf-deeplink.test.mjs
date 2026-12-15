@@ -36,8 +36,16 @@ test('both roles route to a protected PDF, no public signed URL or direct browse
   assert.match(auth,/ownerNavPreset=\{view:'ownerIncidents',incidentId:incident\}/);
   assert.match(admin,/generateIncidentPdf\(row,housingLabel,\{requireAllPhotos:true\}\)/);
   assert.match(admin,/call\('downloadIncidentPdf',\{id:row\.ID_Incidencia\}\)/);
-  assert.match(owner,/consumeIncidentPdfDeepLink\(preset\.incidentId\)/);
-  assert.match(owner,/openIncidentPdfForRow\(incident/);
+  // Owner reuses ADMIN's single incidents() controller; no duplicated owner
+  // detail/download code. The focused case must come from authorized ownerData.
+  assert.match(owner,/return incidents\('',\{owner:true\}\)/);
+  assert.match(admin,/const ownerMode=options\?\.owner===true/);
+  assert.match(admin,/if\(ownerMode&&activeUiRole\(\)!=='PROPIETARIO'\)/);
+  assert.match(admin,/await ownerData\(\)\.then\(\(\{incs,hs\}\)=>\[incs,hs\]\)/);
+  assert.match(admin,/const focusId=openId\|\|\(ownerMode\?ownerPreset\?\.incidentId/);
+  assert.match(admin,/const target=rows\.find\(r=>r\.ID_Incidencia===focusId\)/);
+  assert.match(admin,/if\(consumeIncidentPdfDeepLink\(target\.ID_Incidencia\)\)/);
+  assert.match(admin,/await openIncidentPdfForRow\(target,/);
   assert.match(edge,/authenticatedOfficialPdfReader\(req,incident\)/);
   assert.match(edge,/prepareGroupedOfficialPdfs\(service,\{enabled:true,limit:1,incidentId:incident\.id\}\)/);
 });

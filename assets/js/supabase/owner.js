@@ -158,11 +158,29 @@
         vehicleIds: [...vehicleIds]
       });
 
-      const incidents = allIncidents.filter(
-        (row) =>
+      const incidents = allIncidents
+        .filter((row) =>
           housingIds.includes(row.ID_Vivienda) ||
           vehicleIds.has(row.ID_Vehiculo)
-      );
+        )
+        .map((row) => {
+          // Minimize personal data in PROPIETARIO payloads. The underlying
+          // incidents/follow-ups keep full audit attribution for ADMIN/ROOT.
+          // Actor identities are NOT needed for owner details or official PDFs.
+          const {
+            Usuario, NombreUsuario, UsuarioCierre, NombreUsuarioCierre,
+            UltimoQR, UltimaBusquedaMatricula, UltimoControlError,
+            NombrePropietarioAlHecho,
+            MergedBy, AccionesDisponibles, ...ownerCase
+          } = row;
+          const followups = Array.isArray(row.Seguimientos)
+            ? row.Seguimientos.map((item) => {
+              const { Usuario, NombreUsuario, ...ownerFollowup } = item;
+              return ownerFollowup;
+            })
+            : [];
+          return { ...ownerCase, Seguimientos: followups };
+        });
 
       return {
         housing,
