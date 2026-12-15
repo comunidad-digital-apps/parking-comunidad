@@ -744,6 +744,8 @@ const PARKING_UI_EN_EXACT={
   'Hechos registrados':'Recorded facts',
   'Evidencias iniciales':'Initial evidence',
   'Fecha y hora':'Date and time',
+  'Fecha de cierre:':'Closing date:',
+  'Ver PDF provisional':'Open draft PDF',
   'EXPEDIENTE DE INCIDENCIA':'INCIDENT CASE',
   'REGISTRO INICIAL':'INITIAL RECORD',
   'EVOLUCIÓN':'PROGRESS',

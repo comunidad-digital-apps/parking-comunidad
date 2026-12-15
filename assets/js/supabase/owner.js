@@ -169,6 +169,7 @@
           // Actor identities are NOT needed for owner details or official PDFs.
           const {
             Usuario, NombreUsuario, UsuarioCierre, NombreUsuarioCierre,
+            UltimoQR, UltimaBusquedaMatricula, UltimoControlError,
             NombrePropietarioAlHecho,
             MergedBy, AccionesDisponibles, ...ownerCase
           } = row;
