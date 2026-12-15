@@ -46,6 +46,9 @@ function setup({role='PROPIETARIO',incident=null}={}){
     dataset:{},classList:{toggle(){},add(){},remove(){}},addEventListener(){},scrollIntoView(){}
   });
   const $=selector=>{
+    // Emulate real DOM null on a missing shared counter; this catches PRE's
+    // "Cannot set properties of null (setting 'textContent')" regression.
+    if(selector==='#incident-count'&&!elements.get('#main')?.innerHTML.includes('id="incident-count"'))return null;
     if(['#inc-root-maintenance','#inc-detail-close-case','#inc-detail-pdf',
       '#inc-detail-official-pdf','#incident-view-owner'].includes(selector))return null;
     if(!elements.has(selector))elements.set(selector,makeElement());
@@ -97,6 +100,17 @@ function setup({role='PROPIETARIO',incident=null}={}){
   return {context,elements,viewButton,pdfButton,calls,pdfCalls,generated,inc,read:$};
 }
 
+test('shared incident navigation uses one live counter ID for both roles',()=>{
+  const scope={esc:x=>String(x)};
+  vm.runInNewContext(helpers+'\nglobalThis.sharedNavigation=parkingIncidentViewbarHtml;',scope);
+  for(const owner of [false,true]){
+    const html=scope.sharedNavigation({owner});
+    assert.match(html,/id="incident-count"/);
+    assert.doesNotMatch(html,/id="oi-count"/);
+  }
+  assert.match(admin,/\$\('#incident-count'\)\.textContent/);
+});
+
 test('owner uses one ADMIN-shaped incident screen but only authorized ownerBundle data',async()=>{
   const h=setup();
   await h.context.sharedIncidents('',{owner:true});
@@ -109,6 +123,7 @@ test('owner uses one ADMIN-shaped incident screen but only authorized ownerBundl
   assert.match(main,/incident-view-list/);
   assert.match(main,/incident-flat-list/);
   assert.match(main,/admin-incident-table/);
+  assert.match(main,/id="incident-count"/);
   assert.doesNotMatch(main,/id="incident-view-owner"|id="incident-bulk-download"|id="incident-weekly-report"/);
   assert.doesNotMatch(main,/data-sort="UltimoQR"|data-sort="UltimaBusquedaMatricula"/);
   for(const secret of ['REPORTER_SECRET_PERSON','CLOSER_SECRET_PERSON','reporter-private@example.invalid',
