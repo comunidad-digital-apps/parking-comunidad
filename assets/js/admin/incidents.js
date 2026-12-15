@@ -652,7 +652,7 @@ async function incidents(openId='',options={}){
             : item.initial;
           const values=incidentRootCorrectionOptionsClient(rootType.value,item.name,rows,current);
           item.select.innerHTML='<option value="">'+esc(uiText('Sin especificar'))+'</option>'+
-            values.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join('')+
+            values.map(value=>'<option value="'+esc(value)+'">'+esc(uiText(value))+'</option>').join('')+
             '<option value="'+rootCustomMarker+'">'+esc(uiText('Otra opción (escribir)'))+'</option>';
           item.select.value=wasCustom?rootCustomMarker:(values.includes(current)?current:'');
           updateCustomVisibility(item);
