@@ -120,3 +120,44 @@ test('user without dwellings avoids vehicle, period, request and incident reads'
   assert.equal(h.events.filter(x=>['vehicles','temporary_periods','requests'].includes(x.table)).length,0);
   assert.equal(h.listIncidentsCalls.count,0);
 });
+
+// Privacy boundary: the owner gets the incident and history, but not the
+// identities of the staff who created, followed up or closed the case.
+test('owner payload removes worker identities and administrative actions while keeping history and PDFs',async()=>{
+  const incident={
+    ID_Incidencia:'inc-own',ID_Vivienda:'h1',ID_Vehiculo:'v1',
+    Usuario:'control@example.invalid',NombreUsuario:'Control Staff',
+    UsuarioCierre:'admin@example.invalid',NombreUsuarioCierre:'Admin Staff',
+    ID_PropietarioAlHecho:'past-owner-id',NombrePropietarioAlHecho:'Historic Owner',
+    MergedBy:'internal-root-id',
+    AccionesDisponibles:['Revocar QR','Suspender vehículo'],
+    Estado:'Cerrada',FechaCierre:'2026-12-15T10:00:00Z',
+    ComentarioCierre:'Datos corregidos',Foto:'https://example.invalid/photo.jpg',
+    Fotos:['https://example.invalid/photo.jpg'],
+    Seguimientos:[{
+      ID_Seguimiento:'follow-own',Observacion:'',FechaHora:'2026-12-15T09:00:00Z',
+      Usuario:'guard@example.invalid',NombreUsuario:'Guard Staff',
+      Foto:'https://example.invalid/followup.jpg',
+      Fotos:['https://example.invalid/followup.jpg']
+    }]
+  };
+  const h=harness({incidents:[incident]});
+  const result=await h.api.ownerBundle();
+  assert.equal(result.incidents.length,1);
+  const own=result.incidents[0];
+  const forbidden=['Usuario','NombreUsuario','UsuarioCierre','NombreUsuarioCierre',
+    'ID_PropietarioAlHecho','NombrePropietarioAlHecho','MergedBy','AccionesDisponibles'];
+  for(const key of forbidden)assert.equal(Object.hasOwn(own,key),false,
+    'Owner response must not include '+key);
+  for(const key of ['Usuario','NombreUsuario'])assert.equal(
+    Object.hasOwn(own.Seguimientos[0],key),false,'No follow-up author '+key);
+  assert.equal(own.ID_Incidencia,'inc-own');
+  assert.equal(own.Estado,'Cerrada');
+  assert.equal(own.ComentarioCierre,'Datos corregidos');
+  assert.equal(own.Fotos[0],'https://example.invalid/photo.jpg');
+  assert.equal(own.Seguimientos[0].FechaHora,'2026-12-15T09:00:00Z');
+  assert.equal(own.Seguimientos[0].Fotos[0],'https://example.invalid/followup.jpg');
+  // The fake ADMIN source was not mutated: its administrative view stays intact.
+  assert.equal(incident.NombreUsuario,'Control Staff');
+  assert.equal(incident.Seguimientos[0].NombreUsuario,'Guard Staff');
+});

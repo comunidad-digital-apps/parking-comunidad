@@ -46,3 +46,15 @@ Las acciones disponibles ahora son **Cerrar detalle**, **Abrir y descargar PDF p
 ## Próxima fase: F07.1
 
 Añadir **comentarios/respuestas del propietario** sobre el expediente, con actor, fecha/hora, RLS por vivienda y comunidad, historial inmutable, posible respuesta ADMIN y avisos solo tras aprobación. No utilizar `incident_followups` de CONTROL para las respuestas del propietario: son eventos de vigilancia con fotografía e incremento de intentos. El detalle de esta PR ofrece el punto de integración sin hacer escrituras prematuras.
+
+## Privacidad del detalle PROPIETARIO — decisión de producto
+
+La pantalla del propietario replica **la estructura visual del expediente de Administración**, **sin las herramientas operativas de CONTROL**: no hay botones para **«Escanear QR»**, **«Buscar matrícula»** ni para registrar un seguimiento. El campo informativo «Origen: QR / Matrícula» puede seguir indicando **cómo se detectó** un hecho histórico, pero no se convierte en herramienta de escaneo o búsqueda. No mostrar acciones ROOT ni edición/cierre.
+
+**No revelar la identidad del personal:** la identidad de quien registra la incidencia, de quien realiza seguimientos y de quien la cierra **no se muestra** en la vista del propietario. Esto incluye nombre y correo, no solo el nombre visible. La atribución temporal se conserva (fecha/hora, número de intento, acción de cierre) para transparencia, pero no los autores.
+
+Como medida de minimización de datos, `assets/js/supabase/owner.js::ownerBundle` también elimina antes de retornar la carga del propietario los campos `Usuario`, `NombreUsuario`, `UsuarioCierre`, `NombreUsuarioCierre`, `MergedBy`, los datos de identificación del propietario histórico y `AccionesDisponibles`, y elimina `Usuario` / `NombreUsuario` de cada seguimiento. Las funciones ADMIN/ROOT, tablas y auditoría originales permanecen intactas. La vista solo muestra un **allowlist** de datos del expediente; no usa una plantilla ADMIN completa con botones ocultos mediante CSS.
+
+Los informes PDF actuales no incluyen campos estructurados de autor/cerrador; conservar su flujo. **Límite:** las descripciones y observaciones son texto libre y podrían mencionar personas manualmente. Esta medida protege campos de identidad estructurados, no realiza una redacción automática que pudiera alterar evidencias.
+
+Pruebas offline: `owner-bundle-vehicle-read-performance.test.mjs` comprueba ausencia de campos sensibles en el JSON del propietario y permanencia de seguimientos/fotos; `owner-incident-detail-readonly.test.mjs` comprueba que identidades sintéticas de personal no aparecen en HTML, que no hay botones CONTROL/ADMIN y que solo existen «Cerrar detalle»/«PDF». En ambos casos sin consultas ni modificaciones a Supabase remoto.

@@ -83,6 +83,35 @@ test('shows owner-only case, photo and follow-up data; escapes untrusted HTML',(
   assert.doesNotMatch(html,/<textarea|Enviar comentario|Registrar seguimiento|Resolver incidencia|Cerrar incidencia|inc-detail-close-case|inc-root-maintenance/i);
 });
 
+test('owner detail matches ADMIN layout but never shows CONTROL tools or staff actors',()=>{
+  const h=setup();
+  const sensitive={
+    ...record,
+    NombreUsuario:'REPORTER_SECRET_PERSON',
+    Usuario:'reporter-private@example.invalid',
+    NombreUsuarioCierre:'CLOSER_SECRET_PERSON',
+    UsuarioCierre:'closer-private@example.invalid',
+    NombrePropietarioAlHecho:'HISTORIC_OWNER_PRIVATE',
+    Seguimientos:[{
+      ...record.Seguimientos[0],
+      NombreUsuario:'FOLLOWUP_SECRET_PERSON',
+      Usuario:'guard-private@example.invalid'
+    }]
+  };
+  const html=h.api.ownerIncidentDetailHtml(sensitive,'Bloque 1, 1B');
+  for(const name of [
+    'REPORTER_SECRET_PERSON','reporter-private@example.invalid',
+    'CLOSER_SECRET_PERSON','closer-private@example.invalid',
+    'FOLLOWUP_SECRET_PERSON','guard-private@example.invalid','HISTORIC_OWNER_PRIVATE'
+  ])assert.ok(!html.includes(name),'Sensitive identity leaked to owner: '+name);
+  assert.doesNotMatch(html,/Escanear QR|Buscar matrícula|Buscar por matrícula|Cerrar incidencia|Resolver incidencia|Registrar seguimiento/i);
+  assert.match(html,/parking-case-v4/);
+  assert.match(html,/parking-case-hero/);
+  assert.match(html,/parking-case-followups/);
+  const buttons=[...html.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(([,id])=>id);
+  assert.deepEqual(buttons.sort(),['owner-incident-back','owner-incident-pdf']);
+});
+
 test('missing evidence keeps read-only case usable and does not render javascript image URI',()=>{
   const h=setup();
   const html=h.api.ownerIncidentDetailHtml({...record,Fotos:['javascript:alert(1)'],Seguimientos:[]},'');
