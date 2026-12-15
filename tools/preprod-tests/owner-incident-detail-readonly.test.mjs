@@ -95,7 +95,7 @@ test('closed case has resolution and final PDF only, with existing authorized do
   const h=setup();
   const row={...record,Estado:'Cerrada',AccionCierre:'Datos corregidos',ComentarioCierre:'Revisado',FechaCierre:'2026-12-15T11:10:00Z'};
   const html=h.api.ownerIncidentDetailHtml(row,'Bloque 1, 1B');
-  assert.match(html,/Resolución/);
+  assert.match(html,/RESOLUCIÓN/);
   assert.match(html,/Descargar PDF final/);
   h.api.ownerIncidentOpenDetail(row,'Bloque 1, 1B');
   await h.elements['#owner-incident-pdf'].onclick();
