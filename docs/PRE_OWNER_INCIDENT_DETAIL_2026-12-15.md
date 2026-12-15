@@ -86,3 +86,11 @@ La variante Propietario omite los campos de control QR/búsquedas y los autores;
 ## Misma experiencia: tarjetas y navegación
 
 La cabecera del listado, las cuatro tarjetas de estado y las pestañas de vistas se renderizan desde `parkingIncidentOverviewHtml()` y `parkingIncidentViewbarHtml()` en el componente compartido. Las cifras de PROPIETARIO se computan exclusivamente desde `ownerBundle().incidents`, filtrado por viviendas y vehículos; no se consultan métricas globales. La navegación del propietario ofrece vivienda, matrícula y lista, excluyendo la vista administrativa agrupada por propietario. El filtro anterior `oi-group` se mantiene como estado interno para conservar agrupaciones y retorno al listado. Se añadieron tests del renderizado de ambas variantes y del alcance de las métricas. Se mantiene la validación visual PRE pendiente.
+
+## Unificación real de pantalla y detalle (continuación PR #168)
+
+- `ownerIncidents()` delega directamente en `incidents('', {owner:true})`. Ya no existe un listado ni un expediente alternativo del propietario. Ambos acceden al mismo controlador de interfaz y abren el mismo detalle `parkingIncidentCaseFrame`.
+- La fuente de datos cambia por autorización, no por una vista alternativa: OWNER llama exclusivamente a `ownerData()`/`ownerBundle` (RLS y filtro por viviendas/vehículos); ADMIN conserva `listIncidentsPayload` y `listHousing`. Los datos nunca se mezclan en la cache administrativa.
+- La variante Propietario no muestra identidad del personal, horas de QR/búsquedas, puntuación administrativa, edición/cierre, ROOT, exportación global ni informe semanal. Conserva lista, tarjetas, pestañas, filtros, agrupación por vivienda/matrícula, fotos, seguimientos, resolución, PDF provisional embebido o final autorizado y estado ES/EN.
+- Se retiran `ownerIncidentDetailHtml` y `ownerIncidentOpenDetail` para evitar dos expedientes visuales; únicamente permanecen los helpers de traducción, fotografías y liberación de Blob empleados por el controlador compartido.
+- Pruebas offline en la ruta real de `incidents('',{owner:true})` con mocks de propietario y datos señuelo: consultas autorizadas, ausencia de identidades y controles, detalle único, PDF cerrado y provisional, rol inválido y no escritura. Mismas restricciones previas: sin cambios SQL/Edge/Auth/Storage/Resend/Cron y sin promoción a PRO.

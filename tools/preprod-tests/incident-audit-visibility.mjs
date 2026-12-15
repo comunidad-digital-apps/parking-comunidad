@@ -18,7 +18,7 @@ ok(incidents.includes("function mapFollowup(row, refs = null"),'followup actor m
 ok(incidents.includes("mapFollowup(row, null)"),'CONTROL followups strip actor data');
 ok(incidents.includes("false\\n      )") || incidents.includes("false\n      )"),'CONTROL incidents strip actor data');
 
-ok(admin.includes("const canSeeActors=hasUiRole('ADMIN')"),'UI actor visibility restricted to ADMIN active role');
+ok(admin.includes("const canSeeActors=!ownerMode&&hasUiRole('ADMIN')"),'UI actor visibility restricted to ADMIN active role');
 ok(
   admin.includes('canSeeActors?`<span class="incident-actor">Registrado por ${esc(actor)}</span>`:\'\''),
   'followup actor visible only to ADMIN'
