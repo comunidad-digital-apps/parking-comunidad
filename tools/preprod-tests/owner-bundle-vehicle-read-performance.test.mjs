@@ -128,6 +128,8 @@ test('owner payload removes worker identities and administrative actions while k
     ID_Incidencia:'inc-own',ID_Vivienda:'h1',ID_Vehiculo:'v1',
     Usuario:'control@example.invalid',NombreUsuario:'Control Staff',
     UsuarioCierre:'admin@example.invalid',NombreUsuarioCierre:'Admin Staff',
+    UltimoQR:'2026-12-15T13:00:00Z',UltimaBusquedaMatricula:'2026-12-15T13:05:00Z',
+    UltimoControlError:false,
     ID_PropietarioAlHecho:'past-owner-id',NombrePropietarioAlHecho:'Historic Owner',
     MergedBy:'internal-root-id',
     AccionesDisponibles:['Revocar QR','Suspender vehículo'],
@@ -146,7 +148,8 @@ test('owner payload removes worker identities and administrative actions while k
   assert.equal(result.incidents.length,1);
   const own=result.incidents[0];
   const forbidden=['Usuario','NombreUsuario','UsuarioCierre','NombreUsuarioCierre',
-    'NombrePropietarioAlHecho','MergedBy','AccionesDisponibles'];
+    'NombrePropietarioAlHecho','MergedBy','AccionesDisponibles',
+    'UltimoQR','UltimaBusquedaMatricula','UltimoControlError'];
   for(const key of forbidden)assert.equal(Object.hasOwn(own,key),false,
     'Owner response must not include '+key);
   for(const key of ['Usuario','NombreUsuario'])assert.equal(
