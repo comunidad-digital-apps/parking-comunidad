@@ -31,6 +31,62 @@ function previousWeekMadrid() {
   };
 }
 
+
+/* Single incident presentation surface. ADMIN / PROPIETARIO controllers must
+ * supply only their independently authorized rows, actions and detail sections.
+ * In particular, owner access is NEVER established by a visual-role toggle. */
+function parkingIncidentListTable({owner=false,bulk=false}={}){
+  const sortable=(label,key)=>'<th class="sortable-th" data-sort="'+esc(key)+'">'+esc(label)+'</th>';
+  const columns=[
+    sortable('Fecha','FechaHora'),
+    ...(!owner?[sortable('Último QR','UltimoQR'),sortable('Última búsqueda','UltimaBusquedaMatricula')]:[]),
+    sortable('Matrícula',owner?'plate':'MatriculaObservada'),
+    sortable('Vivienda',owner?'housing':'Vivienda'),
+    sortable('Incidencia','Tipo'),
+    sortable('Prioridad','Prioridad'),
+    sortable('Intentos','Intentos'),
+    sortable('Estado','Estado'),
+    '<th>Acciones</th>',
+    ...(owner?['<th>Resolución</th>']:[])
+  ];
+  return '<div '+(owner?'':'id="incident-flat-list" ')+'class="tablebox compact-table admin-record-tablebox admin-incident-tablebox'+(owner?' owner-admin-like':' hide')+'">'+
+    '<table class="table responsive-data-table admin-record-table admin-incident-table"><thead><tr>'+
+    (bulk&&!owner?'<th><input type="checkbox" id="incident-select-visible" aria-label="Seleccionar incidencias de esta página"></th>':'')+
+    columns.join('')+'</tr></thead><tbody id="'+(owner?'oi-body':'incident-body')+'"></tbody></table>'+
+    (owner?'':'<div id="incident-empty" class="empty hide">No hay incidencias.</div>')+'</div>';
+}
+function parkingIncidentCaseFrame({row,plate,title,actions='',overview='',main='',sidebar='',tail='',owner=false,ariaLabel=''}){
+  const caseId=String(row.ID_Incidencia||'');
+  const priority=String(row.Prioridad||'Normal');
+  const count=Number(row.Intentos)||1;
+  const priorityClass=priority.toLowerCase().replace(/[^a-záéíóúñ]/g,'');
+  const closed=row.Estado==='Cerrada';
+  return `<section class="card detail-panel incident-detail-v2 parking-official-case parking-case-v4${owner?' owner-incident-detail':''}"${ariaLabel?' aria-label="'+esc(ariaLabel)+'"':''}>
+    ${parkingIncidentCaseStyles()}
+    <header class="parking-case-hero">
+      <div class="parking-case-hero-title">
+        <small>${esc(appDisplayName()||'Parking Comunidad')} · ${esc(title)}</small>
+        <h3>${esc(row.Tipo||'Incidencia')} · ${esc(plate)}</h3>
+        <div class="incident-header-status">
+          <span class="status ${closed?'':'bad'}">${esc(row.Estado||'Abierta')}</span>
+          <span class="incident-priority ${priorityClass}">${esc(priority)}</span>
+          <span>${esc(count)} intento${count===1?'':'s'}</span>
+        </div>
+        <div class="parking-case-hero-code" title="${esc(caseId)}">${esc(caseId?'INC-'+caseId.slice(-8).toUpperCase():'')}</div>
+      </div>
+      ${actions}
+    </header>
+    <div class="parking-case-inner parking-case-compact">
+      <div class="parking-case-overview">${overview}</div>
+      <div class="parking-case-columns">
+        <div class="parking-case-column parking-case-main">${main}</div>
+        <aside class="parking-case-column parking-case-side">${sidebar}</aside>
+      </div>
+      ${tail}
+    </div>
+  </section>`;
+}
+
 function parkingIncidentCaseStyles(){
   // Shared case layout for ADMIN and read-only PROPIETARIO. Keep one design.
   return `<style>
@@ -402,7 +458,7 @@ async function incidents(openId=''){
       <button type="button" class="secondary mobile-filter-toggle" id="incident-filter-toggle">
         Filtros
       </button>
-    </div><div class="incident-viewbar"><div class="incident-view-tabs"><button type="button" class="secondary" id="incident-view-housing">Por vivienda</button><button type="button" class="secondary" id="incident-view-owner">Por propietario</button><button type="button" class="secondary" id="incident-view-dossiers">Por matrícula</button><button type="button" class="secondary" id="incident-view-list">Lista de incidencias</button></div><span class="count" id="incident-count"></span></div><div class="filterbar admin-record-filterbar admin-incident-filters"><div class="field filter-search"><label>Buscar</label><input id="incident-search" class="search" placeholder="Matrícula, vivienda, propietario, tipo o descripción..."></div>${periodFilterFields('incident')}<div class="field"><label>Estado</label><select id="incident-state"><option value="Abierta" selected>Abiertas</option><option value="">Todas</option><option>Cerrada</option></select></div><div class="field"><label>Prioridad</label><select id="incident-priority"><option value="">Todas</option>${priorities.map(v=>`<option>${esc(v)}</option>`).join('')}</select></div><div class="field"><label>Tipo</label><select id="incident-type"><option value="">Todos</option>${types.map(v=>`<option>${esc(v)}</option>`).join('')}</select></div><div class="field"><label>Origen</label><select id="incident-origin"><option value="">Todos</option>${[...new Set(rows.map(r=>r.OrigenControl||'Manual'))].sort().map(v=>`<option>${esc(v)}</option>`).join('')}</select></div></div><div id="incident-dossier-list" class="incident-dossier-list"></div><div id="incident-flat-list" class="tablebox compact-table admin-record-tablebox hide"><table class="table responsive-data-table admin-record-table admin-incident-table"><thead><tr>${hasUiRole('ADMIN')?'<th><input type="checkbox" id="incident-select-visible" aria-label="Seleccionar incidencias de esta página"></th>':''}<th class="sortable-th" data-sort="FechaHora">Fecha</th><th class="sortable-th" data-sort="UltimoQR" title="Último control QR asociado durante la incidencia">Último QR</th><th class="sortable-th" data-sort="UltimaBusquedaMatricula" title="Última búsqueda de matrícula asociada durante la incidencia">Última búsqueda</th><th class="sortable-th" data-sort="MatriculaObservada">Matrícula</th><th class="sortable-th" data-sort="Vivienda">Vivienda</th><th class="sortable-th" data-sort="Tipo">Incidencia</th><th class="sortable-th" data-sort="Prioridad">Prioridad</th><th class="sortable-th" data-sort="Intentos">Intentos</th><th class="sortable-th" data-sort="Estado">Estado</th><th>Acciones</th></tr></thead><tbody id="incident-body"></tbody></table><div id="incident-empty" class="empty hide">No hay incidencias.</div></div><div id="incident-pager"></div>`;
+    </div><div class="incident-viewbar"><div class="incident-view-tabs"><button type="button" class="secondary" id="incident-view-housing">Por vivienda</button><button type="button" class="secondary" id="incident-view-owner">Por propietario</button><button type="button" class="secondary" id="incident-view-dossiers">Por matrícula</button><button type="button" class="secondary" id="incident-view-list">Lista de incidencias</button></div><span class="count" id="incident-count"></span></div><div class="filterbar admin-record-filterbar admin-incident-filters"><div class="field filter-search"><label>Buscar</label><input id="incident-search" class="search" placeholder="Matrícula, vivienda, propietario, tipo o descripción..."></div>${periodFilterFields('incident')}<div class="field"><label>Estado</label><select id="incident-state"><option value="Abierta" selected>Abiertas</option><option value="">Todas</option><option>Cerrada</option></select></div><div class="field"><label>Prioridad</label><select id="incident-priority"><option value="">Todas</option>${priorities.map(v=>`<option>${esc(v)}</option>`).join('')}</select></div><div class="field"><label>Tipo</label><select id="incident-type"><option value="">Todos</option>${types.map(v=>`<option>${esc(v)}</option>`).join('')}</select></div><div class="field"><label>Origen</label><select id="incident-origin"><option value="">Todos</option>${[...new Set(rows.map(r=>r.OrigenControl||'Manual'))].sort().map(v=>`<option>${esc(v)}</option>`).join('')}</select></div></div><div id="incident-dossier-list" class="incident-dossier-list"></div>${parkingIncidentListTable({bulk:hasUiRole('ADMIN')})}<div id="incident-pager"></div>`;
     const housingMap=Object.fromEntries((state.cache.formOptions?.housing||[]).map(h=>[h.ID_Vivienda,h]));
     const incidentPlate=r=>normalizePlateClient(r.MatriculaInfraccion||r.MatriculaHabitualOrigen||r.MatriculaObservada||r.MatriculaHabitualVehiculo||'')||'SIN MATRÍCULA';
     const incidentHouse=r=>{
@@ -615,25 +671,13 @@ async function incidents(openId=''){
       const followupsHtml=(r.Seguimientos||[]).length?`<section class="incident-detail-section incident-timeline"><div class="incident-section-title"><div><span class="eyebrow">EVOLUCIÓN</span><h4>Seguimientos</h4></div><span class="count">${esc((r.Seguimientos||[]).length)}</span></div>${(r.Seguimientos||[]).map(x=>{const eventCount=eventFollowupCount(x),related=eventFollowupRelated(x),actor=x.NombreUsuario||x.Usuario||'Usuario técnico / ROOT';return `<article class="incident-followup"><div class="incident-followup-head"><div><b>Intento ${esc(x.NumeroIntento||'')}</b><span>${esc(shortDateTime(x.FechaHora))}</span></div>${canSeeActors?`<span class="incident-actor">Registrado por ${esc(actor)}</span>`:''}</div><div class="incident-followup-meta">${x.Situacion?`<div><small>Situación</small><b>${esc(x.Situacion)}</b></div>`:''}${x.MatriculaObservada?`<div><small>Matrícula observada</small><b>${esc(x.MatriculaObservada)}</b></div>`:''}${x.MatriculaAutorizada?`<div><small>Matrícula QR</small><b>${esc(x.MatriculaAutorizada)}</b></div>`:''}</div>${eventCount>1?`<div class="subtle"><b>Evento vinculado:</b> ${esc(eventCount)} incidencias en este intento</div>`:''}${related.length?`<div class="subtle"><b>Relacionadas:</b> ${esc(related.join(' · '))}</div>`:''}${x.Observacion?`<div class="incident-narrative">${esc(x.Observacion)}</div>`:''}${incidentEvidenceLinks(x,'Evidencia seguimiento')}</article>`}).join('')}</section>`:'';
       const auditHtml=canSeeActors?`<div class="incident-audit-line"><span><b>Registrada por:</b> ${esc(r.NombreUsuario||r.Usuario||'Usuario técnico / ROOT')}</span><span>${esc(shortDateTime(r.FechaHora))}</span></div>`:'';
       const resolutionHtml=r.Estado==='Cerrada'?`<section class="incident-resolution"><div class="incident-resolution-head"><div><span class="eyebrow">RESOLUCIÓN</span><h4>${esc(r.AccionCierre||'Sin actuación')}</h4></div><span class="status">Cerrada</span></div><div class="incident-resolution-meta"><div><small>Fecha y hora</small><b>${esc(shortDateTime(r.FechaCierre))}</b></div>${canSeeActors?`<div><small>Cerrada por</small><b>${esc(r.NombreUsuarioCierre||r.UsuarioCierre||'Usuario técnico / ROOT')}</b></div>`:''}</div>${r.ComentarioCierre?`<div class="incident-narrative">${esc(r.ComentarioCierre)}</div>`:''}</section>`:'';
-      host.innerHTML=`<section class="card detail-panel incident-detail-v2 parking-official-case parking-case-v4">
-        ${parkingIncidentCaseStyles()}
-        <header class="parking-case-hero">
-          <div class="parking-case-hero-title"><small>${esc(appDisplayName()||'Parking Comunidad')} · EXPEDIENTE DE INCIDENCIA</small>
-            <h3>${esc(r.Tipo)} · ${esc(incidentPlate(r))}</h3>
-            <div class="incident-header-status"><span class="status ${r.Estado==='Cerrada'?'':'bad'}">${esc(r.Estado||'Abierta')}</span>
-              <span class="incident-priority ${String(r.Prioridad||'Normal').toLowerCase()}">${esc(r.Prioridad||'Normal')}</span>
-              <span>${esc(r.Intentos||1)} intento${Number(r.Intentos||1)===1?'':'s'}</span></div>
-            <div class="parking-case-hero-code" title="${esc(r.ID_Incidencia||'')}">${esc(r.ID_Incidencia?'INC-'+String(r.ID_Incidencia).slice(-8).toUpperCase():'')}</div>
-          </div>${topActions}
-        </header>
-        <div class="parking-case-inner parking-case-compact">
-          <div class="parking-case-overview">
+      host.innerHTML=parkingIncidentCaseFrame({
+        row:r,plate:incidentPlate(r),title:'EXPEDIENTE DE INCIDENCIA',actions:topActions,
+        overview:`
             <div><small>Vivienda</small><b>${esc(incidentHouse(r))}</b></div>
             <div><small>Fecha de registro</small><b>${esc(shortDateTime(r.FechaHora))}</b></div>
-            <div><small>Vehículo</small><b>${esc(incidentPlate(r))} · ${esc(linked?r.EstadoVehiculo||'No informado':r.ID_VehiculoRegularizado?'Coincidencia actual · '+r.EstadoVehiculoRegularizado:r.EstadoAsociacionPosterior?.startsWith('Revisión manual')?'Revisión manual':'No informado')}</b></div>
-          </div>
-          <div class="parking-case-columns">
-            <div class="parking-case-column parking-case-main">
+            <div><small>Vehículo</small><b>${esc(incidentPlate(r))} · ${esc(linked?r.EstadoVehiculo||'No informado':r.ID_VehiculoRegularizado?'Coincidencia actual · '+r.EstadoVehiculoRegularizado:r.EstadoAsociacionPosterior?.startsWith('Revisión manual')?'Revisión manual':'No informado')}</b></div>`,
+        main:`
               <details class="parking-case-section parking-case-extra">
                 <summary>Identificación y origen</summary>
                 <div class="incident-primary-grid">
@@ -654,9 +698,8 @@ async function incidents(openId=''){
         </section>
 </section>
               <div class="parking-case-followups">${followupsHtml}</div>
-              <div class="parking-case-resolution">${resolutionHtml}</div>
-            </div>
-            <aside class="parking-case-column parking-case-side">
+              <div class="parking-case-resolution">${resolutionHtml}</div>`,
+        sidebar:`
               <section class="parking-case-section">
                 <h4>Estado actual del vehículo</h4>
                 <div class="incident-primary-grid">
@@ -677,12 +720,9 @@ async function incidents(openId=''){
               </section>
               ${auditHtml}
               ${technicalHtml?`<section class="parking-case-section">${technicalHtml}</section>`:""}
-              <div class="parking-case-score">${parkingCompliancePanel(r,rows).replace('id="incident-compliance-panel"','id="incident-compliance-detail-panel"')}</div>
-            </aside>
-          </div>
-          <div id="incident-close-editor"></div>
-        </div>
-      </section>`;
+              <div class="parking-case-score">${parkingCompliancePanel(r,rows).replace('id="incident-compliance-panel"','id="incident-compliance-detail-panel"')}</div>`,
+        tail:'<div id="incident-close-editor"></div>'
+      });
       const rootMaintenance=$('#inc-root-maintenance');
       if(rootMaintenance)rootMaintenance.onclick=()=>openRootMaintenance(r);
       $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await generateIncidentPdf(r,recordHousingLabel(r,h));toast('PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
