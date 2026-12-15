@@ -6257,9 +6257,9 @@ async function incidents(openId='',options={}){
         '<div class="field"><label>'+esc(c.type)+'</label><select name="Type" id="root-maint-type">'+typeOptions+'</select></div>'+
         '<div class="field"><label>'+esc(c.priority)+'</label><select name="Priority">'+priorityOptions+'</select></div>'+
         '<div class="field"><label>'+esc(c.situation)+'</label><select name="Situation" id="root-maint-situation"></select></div>'+
-        '<div class="field hide" id="root-maint-situation-custom-field" hidden><label>'+esc(uiText('Otra situación'))+'</label><input id="root-maint-situation-custom" autocomplete="off"></div>'+
+        `<div class="field hide" id="root-maint-situation-custom-field" hidden><label>${esc(uiText('Otra situación'))}</label><input id="root-maint-situation-custom" autocomplete="off"></div>`+
         '<div class="field"><label>'+esc(c.cause)+'</label><select name="Cause" id="root-maint-cause"></select></div>'+
-        '<div class="field hide" id="root-maint-cause-custom-field" hidden><label>'+esc(uiText('Otra causa'))+'</label><input id="root-maint-cause-custom" autocomplete="off"></div>'+
+        `<div class="field hide" id="root-maint-cause-custom-field" hidden><label>${esc(uiText('Otra causa'))}</label><input id="root-maint-cause-custom" autocomplete="off"></div>`+
         '<div class="field wide"><label>'+esc(c.description)+'</label><textarea name="Description">'+esc(r.Descripcion||'')+'</textarea></div>'+
         '<div class="field wide"><label>'+esc(c.reason)+'</label><textarea name="Reason" required placeholder="'+esc(c.reasonHint)+'"></textarea></div>'+
         '<div class="wide actions"><button type="button" class="secondary" id="root-maint-preview">'+esc(c.preview)+'</button>'+
@@ -6292,7 +6292,7 @@ async function incidents(openId='',options={}){
           const values=incidentRootCorrectionOptionsClient(rootType.value,item.name,rows,current);
           item.select.innerHTML='<option value="">'+esc(uiText('Sin especificar'))+'</option>'+
             values.map(value=>'<option value="'+esc(value)+'">'+esc(uiText(value))+'</option>').join('')+
-            '<option value="'+rootCustomMarker+'">'+esc(uiText('Otra opción (escribir)'))+'</option>';
+            `<option value="${rootCustomMarker}">${esc(uiText('Otra opción (escribir)'))}</option>`;
           item.select.value=wasCustom?rootCustomMarker:(values.includes(current)?current:'');
           updateCustomVisibility(item);
         }
