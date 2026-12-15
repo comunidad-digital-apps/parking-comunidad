@@ -36,10 +36,17 @@ select ok(not has_function_privilege('anon',
   'public.save_parking_incident_followup(uuid,jsonb,text,text)', 'EXECUTE'),
   'anon still cannot execute');
 
+-- pg_proc.proconfig serializes an empty search_path as search_path=""
+-- (rather than the literal search_path=). Inspect the effective assigned
+-- value, not one particular serialized spelling; reject nonempty paths.
 select ok(
-  (select 'search_path=' = any(proconfig)
-    from pg_proc
-    where oid='public.save_parking_incident_followup(uuid,jsonb,text,text)'::regprocedure),
+  (select exists(
+    select 1 from unnest(p.proconfig) as cfg(kv)
+    where split_part(kv, '=', 1) = 'search_path'
+      and btrim(split_part(kv, '=', 2), ' "') = ''
+  )
+    from pg_proc p
+    where p.oid='public.save_parking_incident_followup(uuid,jsonb,text,text)'::regprocedure),
   'restricted search_path remains installed');
 
 -- Blank observation with a nonempty photo must progress beyond comment/photo
