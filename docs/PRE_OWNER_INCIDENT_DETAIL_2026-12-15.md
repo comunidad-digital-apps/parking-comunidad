@@ -64,3 +64,13 @@ Pruebas offline: `owner-bundle-vehicle-read-performance.test.mjs` comprueba ause
 El detalle de PROPIETARIO debe estar traducido en ambos idiomas. Las etiquetas del expediente, cronología, evidencias, documentos, visor PDF y errores usan las **43 claves** de `PARKING_I18N.es.ownerIncidentCase` y `PARKING_I18N.en.ownerIncidentCase`; no se ignora ni desactiva la auditoría i18n. El usuario ve siempre el idioma elegido, conservando el diseño compartido `parking-case-v4`.
 
 Validación: `npm test`, `npm run test:i18n`, `npm run check:frontend` y `npm run build:vite`; el bundle versionado `assets/js/app.bundle.js` se regenera a partir del fichero canónico `tools/frontend/build-bundle.mjs`.
+
+
+## Revisión de paridad del listado — ajuste del mismo PR #168
+
+- El listado adopta las clases visuales compartidas `admin-record-table` / `admin-incident-table` y muestra fecha, matrícula, vivienda, incidencia, prioridad, intentos, estado, acciones y resolución. Conserva los filtros por estado, período, texto, tipo y agrupación; añade prioridad y origen.
+- No se copian columnas ADMIN de Último QR ni Última búsqueda. `ownerBundle` elimina `UltimoQR`, `UltimaBusquedaMatricula` y `UltimoControlError` del objeto propietario, además de los autores ya minimizados.
+- La resolución de casos cerrados conserva acción, comentario y fecha/hora de cierre; elimina «Cerrada por» y la identidad de quien cerró. El listado mantiene apertura de detalle por matrícula o botón, enlaces a todas las fotos y PDF provisional/final.
+- Búsqueda en allowlist: matrícula, vivienda, tipo, situación, causa, descripción, estado, resolución y seguimiento. No se busca en todos los campos brutos de la incidencia; las identidades y controles operativos no indexan resultados.
+- Pruebas aisladas añadidas: contrato de columnas/filtros, render de caso cerrado con actores y fechas de CONTROL señuelo, búsqueda por texto permitido y no por autor, y payload propietario sin tiempos de escaneo/búsqueda. Todos los cambios están acotados a frontend/PRE, pruebas y documentación.
+- Pendiente tras CI: merge manual en PRE, despliegue GitHub Pages, smoke y prueba funcional con usuario PROPIETARIO sin rol ADMIN, en ES/EN y móvil/escritorio; PRO requiere aprobación independiente.
