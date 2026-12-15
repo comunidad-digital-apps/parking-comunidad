@@ -169,3 +169,72 @@ test('broken photo fails visibly without silently generating an incomplete PDF',
   assert.match(h.messages[0].message,/fotografía no está disponible/);
   assert.equal(h.messages[0].red,true);
 });
+
+
+test('owner list follows ADMIN table contract with filtered, privacy-safe columns',()=>{
+  const begin=owner.indexOf('async function ownerIncidents(){');
+  const end=owner.indexOf('async function ownerRequests(){',begin);
+  assert.ok(begin>=0&&end>begin);
+  const list=owner.slice(begin,end);
+  for(const field of ['admin-incident-table','data-sort="Prioridad"','data-sort="Intentos"',
+    'id="oi-priority"','id="oi-origin"','owner-incident-open','ownerIncidentPhotoLinks',
+    'ownerIncidentOpenDetail','Fecha de cierre:','saveViewUiState']){
+    assert.ok(list.includes(field),'Missing owner list feature: '+field);
+  }
+  assert.doesNotMatch(list,/Cerrada por|NombreUsuario|UsuarioCierre|Object\.values\(r\)/);
+  assert.doesNotMatch(list,/UltimoQR|UltimaBusquedaMatricula|Último QR|Última búsqueda/);
+  assert.match(list,/item\.Observacion/,'Allowed follow-up text must remain searchable');
+  assert.match(list,/r\.ComentarioCierre/,'Resolution comment remains searchable');
+  assert.match(list,/r\.UltimoSeguimiento/,'Follow-up time remains visible');
+});
+
+test('owner list renders closed cases without staff names and never searches actor data',async()=>{
+  const begin=owner.indexOf('let ownerIncidentPdfPreviewUrl =');
+  const end=owner.indexOf('async function ownerRequests(){',begin);
+  const elements={};
+  const get=id=>{
+    if(!elements[id])elements[id]={innerHTML:'',textContent:'',value:'',oninput:null,onchange:null,onclick:null,addEventListener(){}};
+    return elements[id];
+  };
+  const sensitive={
+    ...record,ID_Vivienda:'home1',Estado:'Cerrada',FechaCierre:'2026-12-15T12:30:00Z',
+    UsuarioCierre:'closer-private@example.invalid',NombreUsuarioCierre:'CLOSER_SECRET_PERSON',
+    Usuario:'reporter-private@example.invalid',NombreUsuario:'REPORTER_SECRET_PERSON',
+    UltimoQR:'2031-01-02T03:04:00Z',UltimaBusquedaMatricula:'2031-01-02T05:06:00Z',
+    AccionCierre:'Revisado',ComentarioCierre:'Datos corregidos',
+    Seguimientos:[{...record.Seguimientos[0],Usuario:'guard-private@example.invalid',Observacion:'Seguimiento sin novedades'}]
+  };
+  const context={
+    esc:x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])),
+    t:key=>key.startsWith('ownerIncidentCase.')?ownerCaseEs[key.slice('ownerIncidentCase.'.length)]||key:key,
+    shortDateTime:s=>String(s??'').slice(0,16),
+    ownerData:async()=>({hs:[{ID_Vivienda:'home1'}],incs:[sensitive]}),
+    viewUiState:()=>({st:''}),state:{cache:{}},recordHousingLabel:()=> 'Bloque 1, 1B',
+    periodFilterFields:()=>'',bindPeriodVisibility:()=>{},periodMatches:()=>true,
+    groupedRowsStable:()=>[],naturalSort:()=>0,saveViewUiState:()=>{},
+    incidentPhotoUrls:row=>[...(row?.Fotos||[]),row?.Foto].filter(Boolean),
+    parkingIncidentCaseStyles:()=>'',appDisplayName:()=> 'Parking Comunidad',
+    document:{querySelectorAll:()=>[]},$:get,err:e=>{throw e}
+  };
+  vm.runInNewContext(owner.slice(begin,end)+'\nglobalThis.testOwnerIncidents=ownerIncidents;',context);
+  await context.testOwnerIncidents();
+  const header=get('#main').innerHTML,row=get('#oi-body').innerHTML;
+  assert.match(header,/admin-incident-table/);
+  assert.doesNotMatch(header,/Último QR|Última búsqueda/);
+  for(const value of ['Cerrada por','CLOSER_SECRET_PERSON','closer-private@example.invalid',
+    'REPORTER_SECRET_PERSON','reporter-private@example.invalid','guard-private@example.invalid',
+    '2031-01-02T03:04','2031-01-02T05:06']){
+    assert.ok(!row.includes(value),'Sensitive data displayed: '+value);
+  }
+  assert.match(row,/Fecha de cierre: 2026-12-15T12:30/);
+  assert.match(row,/Revisado/);
+  assert.match(row,/Datos corregidos/);
+  assert.match(row,/Bloque 1, 1B/);
+  assert.match(row,/Ver fotografía/);
+  get('#oi-search').value='CLOSER_SECRET_PERSON';
+  get('#oi-search').oninput();
+  assert.doesNotMatch(get('#oi-body').innerHTML,/1234ABC/,'Actor must not be searchable');
+  get('#oi-search').value='Seguimiento sin novedades';
+  get('#oi-search').oninput();
+  assert.match(get('#oi-body').innerHTML,/1234ABC/,'Permitted follow-up search must work');
+});
