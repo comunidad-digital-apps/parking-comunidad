@@ -5566,6 +5566,59 @@ function previousWeekMadrid() {
   };
 }
 
+function parkingIncidentCaseStyles(){
+  // Shared case layout for ADMIN and read-only PROPIETARIO. Keep one design.
+  return `<style>
+/* parking-real-ux-v4: styles scoped to the administrative case, not the whole application */
+.parking-case-v4{--case-green:#155e4c;--case-ink:#19352e;--case-line:#e1e9e5;--case-muted:#61756f;padding:0!important;overflow:hidden;background:#fbfcfb!important}
+.parking-case-v4 .parking-case-hero{background:linear-gradient(115deg,#145846,#237c62);padding:23px 25px 21px;color:#fff;display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.parking-case-v4 .parking-case-hero small,.parking-case-v4 .parking-case-hero .eyebrow{color:#cceadf!important;font-size:10px;letter-spacing:.095em;font-weight:750}
+.parking-case-v4 .parking-case-hero h3{color:#fff!important;font-size:21px!important;line-height:1.25;margin:8px 0 10px!important}
+.parking-case-v4 .parking-case-hero .status{display:inline-block;background:#effbf4;color:#1c644d;border-radius:6px;padding:4px 9px;font-size:12px}
+.parking-case-v4 .parking-case-hero .incident-priority{background:#fff2d1;color:#684800;padding:4px 9px;border-radius:6px}
+.parking-case-v4 .parking-case-hero .incident-header-status{display:flex;flex-wrap:wrap;align-items:center;gap:9px;color:#e1f6ed;font-size:12px}
+.parking-case-v4 .parking-case-hero .actions,.parking-case-v4 .parking-case-hero .parking-case-hero-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.parking-case-v4 .parking-case-hero button{background:#e7f5ef!important;border-color:transparent!important;color:#145846!important;white-space:nowrap}
+.parking-case-v4 .parking-case-hero button:not(.secondary){background:#fff!important;color:#114c3a!important}
+.parking-case-v4 .parking-case-hero .parking-case-hero-title{min-width:0}
+.parking-case-v4 .parking-case-hero .parking-case-hero-code{font-size:11px;color:#ddf4e9;margin-top:7px;overflow-wrap:anywhere}
+.parking-case-v4 .parking-case-inner{padding:23px;display:grid;gap:16px}
+.parking-case-v4 .parking-case-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.parking-case-v4 .parking-case-overview>div{background:#edf6f1;border:1px solid #d7e9e0;border-radius:10px;padding:11px 13px;min-width:0}
+.parking-case-v4 .parking-case-overview small{display:block;color:#628175;font-size:10px;margin-bottom:4px}
+.parking-case-v4 .parking-case-overview b{color:#123d2f;font-size:13px;overflow-wrap:anywhere}
+.parking-case-v4 .parking-case-columns{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,.94fr);gap:16px;align-items:start}
+.parking-case-v4 .parking-case-column{min-width:0;display:grid;gap:15px;align-content:start}
+.parking-case-v4 .parking-case-section{border:1px solid var(--case-line);background:white;border-radius:12px;padding:16px;min-width:0;margin:0!important}
+.parking-case-v4 .parking-case-section>h4,.parking-case-v4 .parking-case-section .incident-section-title h4{color:var(--case-ink);font-weight:750;font-size:13px;margin:0 0 12px!important}
+.parking-case-v4 .parking-case-section .incident-section-title{margin:0 0 10px}
+.parking-case-v4 .parking-case-section .details,.parking-case-v4 .parking-case-section .incident-primary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.parking-case-v4 .parking-case-section .details>div,.parking-case-v4 .parking-case-section .incident-primary-grid>div{background:#f6f9f7;border:1px solid #eef2ef;border-radius:8px;padding:10px 11px;min-width:0}
+.parking-case-v4 .parking-case-section small{display:block;font-size:10px;color:var(--case-muted);margin-bottom:5px}
+.parking-case-v4 .parking-case-section b{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.parking-case-v4 .parking-case-section .incident-narrative{padding:12px;background:#f7faf8;border-radius:8px;margin:0 0 12px;line-height:1.5}
+.parking-case-v4 .parking-case-section .incident-technical{margin:0;border:0;background:transparent}
+.parking-case-v4 .parking-case-section .incident-technical-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.parking-case-v4 .parking-case-score{min-width:0}.parking-case-v4 .parking-case-score>.card{margin:0!important}
+.parking-case-v4 .parking-case-score #incident-compliance-panel,.parking-case-v4 .parking-case-score #incident-compliance-detail-panel{margin:0!important}
+.parking-case-v4 .parking-case-score .card,.parking-case-v4 .parking-case-history .card{box-shadow:none;border:1px solid var(--case-line);border-radius:12px;margin:0!important}
+.parking-case-v4 .parking-case-history .request-case-section{margin:0!important}
+.parking-case-v4 .parking-case-followups .incident-timeline,.parking-case-v4 .parking-case-resolution .incident-resolution{margin:0}
+.parking-case-v4 .parking-case-decision{border:1px solid #b9dace;background:#f0faf5;border-radius:12px;padding:15px}
+.parking-case-v4 .parking-case-decision .actions{margin-top:12px}
+.parking-case-v4 .parking-case-audit{font-size:12px}
+@media(max-width:840px){.parking-case-v4 .parking-case-columns{grid-template-columns:1fr}.parking-case-v4 .parking-case-hero{flex-direction:column}.parking-case-v4 .parking-case-hero .actions,.parking-case-v4 .parking-case-hero .parking-case-hero-actions{justify-content:flex-start}}
+@media(max-width:560px){.parking-case-v4 .parking-case-inner{padding:12px}.parking-case-v4 .parking-case-hero{padding:16px}.parking-case-v4 .parking-case-hero h3{font-size:18px!important}.parking-case-v4 .parking-case-overview{grid-template-columns:1fr}.parking-case-v4 .parking-case-section .details,.parking-case-v4 .parking-case-section .incident-primary-grid,.parking-case-v4 .parking-case-section .incident-technical-grid{grid-template-columns:1fr}}
+/* v6 - information density: current essentials visible, full history in native disclosure */
+.parking-case-v4 .parking-case-compact{gap:12px}
+.parking-case-v4 .parking-case-extra{padding:11px 14px!important}
+.parking-case-v4 .parking-case-extra>summary{cursor:pointer;font-size:12px;font-weight:700;color:#27594b}
+.parking-case-v4 .parking-case-extra[open]>summary{margin-bottom:12px}
+.parking-case-v4 .parking-case-inline-extra{border-top:1px solid #e8efeb;margin-top:12px;padding-top:12px}
+.parking-case-v4 .parking-case-inline-extra .incident-primary-grid{margin-top:10px}
+.parking-case-v4 .parking-case-overview{gap:8px}
+</style>`;
+}
 function incidentIsQrLinkedCase(row){
   row=row||{};const type=String(row.Tipo||''),situation=String(row.Situacion||''),origin=String(row.OrigenControl||'');
   return origin==='QR'&&((type==='Uso indebido'&&(situation==='Cesión de QR'||situation==='Uso de QR ajeno'))||type==='Matrícula no registrada'||type==='QR no corresponde con matrícula');
@@ -6098,56 +6151,7 @@ async function incidents(openId=''){
       const auditHtml=canSeeActors?`<div class="incident-audit-line"><span><b>Registrada por:</b> ${esc(r.NombreUsuario||r.Usuario||'Usuario técnico / ROOT')}</span><span>${esc(shortDateTime(r.FechaHora))}</span></div>`:'';
       const resolutionHtml=r.Estado==='Cerrada'?`<section class="incident-resolution"><div class="incident-resolution-head"><div><span class="eyebrow">RESOLUCIÓN</span><h4>${esc(r.AccionCierre||'Sin actuación')}</h4></div><span class="status">Cerrada</span></div><div class="incident-resolution-meta"><div><small>Fecha y hora</small><b>${esc(shortDateTime(r.FechaCierre))}</b></div>${canSeeActors?`<div><small>Cerrada por</small><b>${esc(r.NombreUsuarioCierre||r.UsuarioCierre||'Usuario técnico / ROOT')}</b></div>`:''}</div>${r.ComentarioCierre?`<div class="incident-narrative">${esc(r.ComentarioCierre)}</div>`:''}</section>`:'';
       host.innerHTML=`<section class="card detail-panel incident-detail-v2 parking-official-case parking-case-v4">
-        <style>
-/* parking-real-ux-v4: styles scoped to the administrative case, not the whole application */
-.parking-case-v4{--case-green:#155e4c;--case-ink:#19352e;--case-line:#e1e9e5;--case-muted:#61756f;padding:0!important;overflow:hidden;background:#fbfcfb!important}
-.parking-case-v4 .parking-case-hero{background:linear-gradient(115deg,#145846,#237c62);padding:23px 25px 21px;color:#fff;display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
-.parking-case-v4 .parking-case-hero small,.parking-case-v4 .parking-case-hero .eyebrow{color:#cceadf!important;font-size:10px;letter-spacing:.095em;font-weight:750}
-.parking-case-v4 .parking-case-hero h3{color:#fff!important;font-size:21px!important;line-height:1.25;margin:8px 0 10px!important}
-.parking-case-v4 .parking-case-hero .status{display:inline-block;background:#effbf4;color:#1c644d;border-radius:6px;padding:4px 9px;font-size:12px}
-.parking-case-v4 .parking-case-hero .incident-priority{background:#fff2d1;color:#684800;padding:4px 9px;border-radius:6px}
-.parking-case-v4 .parking-case-hero .incident-header-status{display:flex;flex-wrap:wrap;align-items:center;gap:9px;color:#e1f6ed;font-size:12px}
-.parking-case-v4 .parking-case-hero .actions,.parking-case-v4 .parking-case-hero .parking-case-hero-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
-.parking-case-v4 .parking-case-hero button{background:#e7f5ef!important;border-color:transparent!important;color:#145846!important;white-space:nowrap}
-.parking-case-v4 .parking-case-hero button:not(.secondary){background:#fff!important;color:#114c3a!important}
-.parking-case-v4 .parking-case-hero .parking-case-hero-title{min-width:0}
-.parking-case-v4 .parking-case-hero .parking-case-hero-code{font-size:11px;color:#ddf4e9;margin-top:7px;overflow-wrap:anywhere}
-.parking-case-v4 .parking-case-inner{padding:23px;display:grid;gap:16px}
-.parking-case-v4 .parking-case-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.parking-case-v4 .parking-case-overview>div{background:#edf6f1;border:1px solid #d7e9e0;border-radius:10px;padding:11px 13px;min-width:0}
-.parking-case-v4 .parking-case-overview small{display:block;color:#628175;font-size:10px;margin-bottom:4px}
-.parking-case-v4 .parking-case-overview b{color:#123d2f;font-size:13px;overflow-wrap:anywhere}
-.parking-case-v4 .parking-case-columns{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,.94fr);gap:16px;align-items:start}
-.parking-case-v4 .parking-case-column{min-width:0;display:grid;gap:15px;align-content:start}
-.parking-case-v4 .parking-case-section{border:1px solid var(--case-line);background:white;border-radius:12px;padding:16px;min-width:0;margin:0!important}
-.parking-case-v4 .parking-case-section>h4,.parking-case-v4 .parking-case-section .incident-section-title h4{color:var(--case-ink);font-weight:750;font-size:13px;margin:0 0 12px!important}
-.parking-case-v4 .parking-case-section .incident-section-title{margin:0 0 10px}
-.parking-case-v4 .parking-case-section .details,.parking-case-v4 .parking-case-section .incident-primary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.parking-case-v4 .parking-case-section .details>div,.parking-case-v4 .parking-case-section .incident-primary-grid>div{background:#f6f9f7;border:1px solid #eef2ef;border-radius:8px;padding:10px 11px;min-width:0}
-.parking-case-v4 .parking-case-section small{display:block;font-size:10px;color:var(--case-muted);margin-bottom:5px}
-.parking-case-v4 .parking-case-section b{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
-.parking-case-v4 .parking-case-section .incident-narrative{padding:12px;background:#f7faf8;border-radius:8px;margin:0 0 12px;line-height:1.5}
-.parking-case-v4 .parking-case-section .incident-technical{margin:0;border:0;background:transparent}
-.parking-case-v4 .parking-case-section .incident-technical-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.parking-case-v4 .parking-case-score{min-width:0}.parking-case-v4 .parking-case-score>.card{margin:0!important}
-.parking-case-v4 .parking-case-score #incident-compliance-panel,.parking-case-v4 .parking-case-score #incident-compliance-detail-panel{margin:0!important}
-.parking-case-v4 .parking-case-score .card,.parking-case-v4 .parking-case-history .card{box-shadow:none;border:1px solid var(--case-line);border-radius:12px;margin:0!important}
-.parking-case-v4 .parking-case-history .request-case-section{margin:0!important}
-.parking-case-v4 .parking-case-followups .incident-timeline,.parking-case-v4 .parking-case-resolution .incident-resolution{margin:0}
-.parking-case-v4 .parking-case-decision{border:1px solid #b9dace;background:#f0faf5;border-radius:12px;padding:15px}
-.parking-case-v4 .parking-case-decision .actions{margin-top:12px}
-.parking-case-v4 .parking-case-audit{font-size:12px}
-@media(max-width:840px){.parking-case-v4 .parking-case-columns{grid-template-columns:1fr}.parking-case-v4 .parking-case-hero{flex-direction:column}.parking-case-v4 .parking-case-hero .actions,.parking-case-v4 .parking-case-hero .parking-case-hero-actions{justify-content:flex-start}}
-@media(max-width:560px){.parking-case-v4 .parking-case-inner{padding:12px}.parking-case-v4 .parking-case-hero{padding:16px}.parking-case-v4 .parking-case-hero h3{font-size:18px!important}.parking-case-v4 .parking-case-overview{grid-template-columns:1fr}.parking-case-v4 .parking-case-section .details,.parking-case-v4 .parking-case-section .incident-primary-grid,.parking-case-v4 .parking-case-section .incident-technical-grid{grid-template-columns:1fr}}
-/* v6 - information density: current essentials visible, full history in native disclosure */
-.parking-case-v4 .parking-case-compact{gap:12px}
-.parking-case-v4 .parking-case-extra{padding:11px 14px!important}
-.parking-case-v4 .parking-case-extra>summary{cursor:pointer;font-size:12px;font-weight:700;color:#27594b}
-.parking-case-v4 .parking-case-extra[open]>summary{margin-bottom:12px}
-.parking-case-v4 .parking-case-inline-extra{border-top:1px solid #e8efeb;margin-top:12px;padding-top:12px}
-.parking-case-v4 .parking-case-inline-extra .incident-primary-grid{margin-top:10px}
-.parking-case-v4 .parking-case-overview{gap:8px}
-</style>
+        ${parkingIncidentCaseStyles()}
         <header class="parking-case-hero">
           <div class="parking-case-hero-title"><small>${esc(appDisplayName()||'Parking Comunidad')} · EXPEDIENTE DE INCIDENCIA</small>
             <h3>${esc(r.Tipo)} · ${esc(incidentPlate(r))}</h3>
@@ -6788,11 +6792,188 @@ async function ownerHousing(){try{const {hs,vs}=await ownerData();hs.sort((a,b)=
 function ownerVehicleActionBindings(vs){bindOwnerVehicleActions(vs);document.querySelectorAll('.owner-req-link').forEach(b=>b.onclick=()=>{state.cache.ownerNavPreset={view:'ownerRequests',filter:'pending',plate:b.dataset.plate};go('ownerRequests')});document.querySelectorAll('.owner-inc-link').forEach(b=>b.onclick=()=>{state.cache.ownerNavPreset={view:'ownerIncidents',filter:'open',plate:b.dataset.plate};go('ownerIncidents')})}
 async function ownerVehicles(){try{const {hs,vs,reqs,incs}=await ownerData(),hm=Object.fromEntries(hs.map(h=>[h.ID_Vivienda,h])),ui=viewUiState('ownerVehiclesTable'),preset=state.cache.ownerNavPreset?.view==='ownerVehicles'?state.cache.ownerNavPreset:null;delete state.cache.ownerNavPreset;const activeH=state.cache.ownerHousingFilter||'';state.cache.ownerHousingFilter='';const vehiclePreset=state.cache.ownerVehiclePreset||{};delete state.cache.ownerVehiclePreset;const pendingReq=id=>reqs.some(r=>r.ID_Vehiculo===id&&r.Estado==='Abierta'),pendingInc=id=>incs.some(r=>r.ID_Vehiculo===id&&r.Estado!=='Cerrada'),houses=[...hs].sort((a,b)=>naturalSort(housingShort(a),housingShort(b)));$('#main').innerHTML=`<div class="head"><h1>Mis vehículos</h1><button id="ov-add-top">＋ Añadir vehículo</button></div><div class="filterbar"><div class="field filter-search"><label>Buscar</label><input id="ov-search" class="search" placeholder="Matrícula, temporal o vivienda..."></div>${houses.length>1?`<div class="field"><label>Vivienda</label><select id="ov-house"><option value="">Todas</option>${houses.map(h=>`<option value="${esc(h.ID_Vivienda)}">${esc(housingShort(h))}</option>`).join('')}</select></div>`:''}<div class="field"><label>Clase</label><select id="ov-class"><option value="">Todos</option><option>Vehículo</option><option>Moto</option></select></div><div class="field"><label>Slot</label><select id="ov-slot"><option value="">Todos</option><option>Con slot</option><option>Sin slot</option></select></div><div class="field"><label>Solicitudes</label><select id="ov-req"><option value="">Todas</option><option>Con abiertas</option><option>Sin abiertas</option></select></div><div class="field"><label>Incidencias</label><select id="ov-inc"><option value="">Todas</option><option>Con abiertas</option><option>Sin abiertas</option></select></div><button type="button" class="secondary" id="ov-clear">Limpiar</button><span class="count" id="ov-count"></span></div><div id="owner-editor"></div><div class="tablebox compact-table owner-admin-like"><table class="table responsive-data-table"><thead><tr><th>Matrícula habitual</th><th>Matrícula temporal</th><th>Vigencia temporal</th><th>Vivienda</th><th>Slot</th><th>Clase</th><th>Estado</th><th>QR</th><th>Solicitudes</th><th>Incidencias</th><th>Acciones</th></tr></thead><tbody id="ov-body"></tbody></table></div>`;const houseSel=$('#ov-house');if(houseSel)houseSel.value=activeH||ui.house||'';const addAfterNav=state.cache.ownerAddVehicleAfterNav||'';delete state.cache.ownerAddVehicleAfterNav;$('#ov-search').value=ui.q||'';$('#ov-class').value=vehiclePreset.vehicleClass||ui.cl||'';$('#ov-slot').value=vehiclePreset.slot||ui.slot||'';$('#ov-req').value=ui.req||'';$('#ov-inc').value=ui.inc||'';if(preset?.filter==='temporary')$('#ov-search').value='';const actions=(v,i)=>{const hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),canQr=v.Tipo!=='Moto'&&['Activo','Desasignado'].includes(v.Estado)&&v.QR_Estado==='Activo'&&!!v.QR_Token,renew=v.Tipo!=='Moto'&&v.Estado==='Activo'&&hasSlot&&v.QR_Estado==='Revocado';return actionMenuHtml(`<button class="secondary owner-edit" data-i="${i}">Editar</button>${v.Estado==='Activo'? `<button class="secondary owner-periods" data-i="${i}">Temporales</button>` : ''}${canQr?`<button class="secondary owner-qr" data-i="${i}">QR</button>`:''}${renew?`<button class="secondary owner-renew" data-i="${i}">Solicitar renovación QR</button>`:''}${v.Tipo!=='Moto'&&['Activo','Desasignado'].includes(v.Estado)?`<button class="secondary owner-slot" data-i="${i}">${hasSlot?'Cambiar slot':'Asignar slot'}</button>${hasSlot?`<button class="secondary owner-release-slot" data-i="${i}">Liberar slot</button>`:''}`:''}${v.Estado==='Activo'?`<button class="secondary owner-replace" data-i="${i}">Reemplazar</button><button class="secondary owner-longstay" data-i="${i}">Avisar permanencia</button><button class="danger owner-low" data-i="${i}">Dar de baja</button>`:['Suspendido','Baja'].includes(v.Estado)?`<button class="secondary owner-reactivate" data-i="${i}">Solicitar activación</button>`:''}`)};const render=()=>{const q=$('#ov-search').value.trim().toLowerCase(),house=houseSel?.value||'',cl=$('#ov-class').value,slot=$('#ov-slot').value,rq=$('#ov-req').value,ic=$('#ov-inc').value;saveViewUiState('ownerVehiclesTable',{q,house,cl,slot,req:rq,inc:ic,v:'1.2.12.2'});const rows=[...vs].sort((a,b)=>naturalSort(housingShort(hm[a.ID_Vivienda]),housingShort(hm[b.ID_Vivienda]))||naturalSort(a.MatriculaHabitual,b.MatriculaHabitual)).filter(v=>{const cls=v.Tipo==='Moto'?'Moto':'Vehículo',hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),blob=[v.MatriculaHabitual,v.PeriodoTemporalActual?.MatriculaTemporal,housingShort(hm[v.ID_Vivienda])].join(' ').toLowerCase();return blob.includes(q)&&(!house||v.ID_Vivienda===house)&&(!cl||cls===cl)&&(!slot||(slot==='Con slot'?hasSlot:!hasSlot))&&(!rq||(rq==='Con abiertas'?pendingReq(v.ID_Vehiculo):!pendingReq(v.ID_Vehiculo)))&&(!ic||(ic==='Con abiertas'?pendingInc(v.ID_Vehiculo):!pendingInc(v.ID_Vehiculo)))&&(!preset?.filter||preset.filter!=='temporary'||!!v.PeriodoTemporalActual)});$('#ov-count').textContent=`Mostrando ${rows.length} de ${vs.length}`;$('#ov-body').innerHTML=rows.map(v=>{const i=vs.indexOf(v),tmp=v.PeriodoTemporalActual,hasSlot=v.Tipo!=='Moto'&&['1','2'].includes(String(v.Slot||'')),plate=v.MatriculaHabitual||'';return `<tr><td data-label="Matrícula habitual"><b>${esc(plate||'—')}</b></td><td data-label="Matrícula temporal">${tmp?`<b class="temp-active">${esc(tmp.MatriculaTemporal)}</b>`:'—'}</td><td data-label="Vigencia temporal">${tmp?`${esc(dateEs(tmp.Desde))} → ${esc(dateEs(tmp.Hasta))}`:'—'}</td><td data-label="Vivienda">${esc(housingShort(hm[v.ID_Vivienda]))}</td><td data-label="Slot">${esc(v.Tipo==='Moto'?'No aplica':hasSlot?'Slot '+v.Slot:'Sin slot')}</td><td data-label="Clase">${v.Tipo==='Moto'?'Moto':'Vehículo'}</td><td data-label="Estado"><span class="status ${v.Estado==='Activo'?'':'bad'}">${esc(v.Estado)}</span></td><td data-label="QR">${esc(v.Tipo==='Moto'?'No aplica':(v.QR_Estado||'—'))}</td><td data-label="Solicitudes">${pendingReq(v.ID_Vehiculo)?`<button class="link-chip owner-req-link" data-plate="${esc(plate)}">Abierta</button>`:'—'}</td><td data-label="Incidencias">${pendingInc(v.ID_Vehiculo)?`<button class="link-chip owner-inc-link" data-plate="${esc(plate)}">Pendiente</button>`:'—'}</td><td data-label="Acciones">${actions(v,i)}</td></tr>`}).join('')||'<tr><td colspan="11" class="empty">No hay vehículos que coincidan con los filtros.</td></tr>';ownerVehicleActionBindings(vs)};$('#ov-add-top').onclick=()=>{if(houses.length===1)ownerAddVehicle(houses[0].ID_Vivienda);else if(houseSel&&houseSel.value)ownerAddVehicle(houseSel.value);else toast('Selecciona una vivienda para añadir el vehículo.',true)};$('#ov-search').oninput=render;['ov-house','ov-class','ov-slot','ov-req','ov-inc'].forEach(id=>{const el=$(`#${id}`);if(el)el.onchange=render});$('#ov-clear').onclick=()=>{['ov-search','ov-class','ov-slot','ov-req','ov-inc'].forEach(id=>{const el=$(`#${id}`);if(el)el.value=''});if(houseSel)houseSel.value='';render()};render();if(addAfterNav)ownerAddVehicle(addAfterNav)}catch(e){err(e)}}
 
-async function ownerIncidents(){try{const {hs,incs}=await ownerData(),hm=Object.fromEntries(hs.map(h=>[h.ID_Vivienda,h])),ui=viewUiState('ownerIncidentsTable'),preset=state.cache.ownerNavPreset?.view==='ownerIncidents'?state.cache.ownerNavPreset:null;delete state.cache.ownerNavPreset;let sortKey=ui.sortKey||'FechaHora',sortDir=ui.sortDir||'desc';const types=[...new Set(incs.map(r=>r.Tipo).filter(Boolean))].sort();$('#main').innerHTML=`<div class="head"><h1>Mis incidencias</h1></div><div class="filterbar"><div class="field filter-search"><label>Buscar</label><input id="oi-search" class="search" placeholder="Matrícula, vivienda, tipo o descripción..."></div>${periodFilterFields('oi')}<div class="field"><label>Estado</label><select id="oi-state"><option value="Abierta">Abiertas</option><option value="">Todas</option><option>Cerrada</option></select></div><div class="field"><label>Tipo</label><select id="oi-type"><option value="">Todos</option>${types.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div><div class="field"><label>Agrupar por</label><select id="oi-group"><option value="none">Sin agrupar</option><option value="plate">Matrícula</option><option value="housing">Vivienda</option><option value="type">Tipo</option></select></div><span class="count" id="oi-count"></span></div><div class="tablebox compact-table owner-admin-like"><table class="table responsive-data-table"><thead><tr><th class="sortable-th" data-sort="FechaHora">Fecha</th><th class="sortable-th" data-sort="plate">Matrícula</th><th class="sortable-th" data-sort="housing">Vivienda</th><th class="sortable-th" data-sort="Tipo">Tipo</th><th class="sortable-th" data-sort="Estado">Estado</th><th>Seguimiento</th><th>Detalle</th><th>Resolución</th></tr></thead><tbody id="oi-body"></tbody></table></div>`;$('#oi-search').value=preset?.incidentId||preset?.plate||ui.q||'';$('#oi-state').value=preset?.incidentId?'':preset?.filter==='open'?'Abierta':(ui.st===undefined?'Abierta':ui.st);$('#oi-type').value=ui.tp||'';$('#oi-period').value=ui.period||'';$('#oi-from').value=ui.from||'';$('#oi-to').value=ui.to||'';$('#oi-group').value=ui.group||'none';bindPeriodVisibility('oi');const plate=r=>r.MatriculaObservada||r.MatriculaHabitualOrigen||r.MatriculaHabitualVehiculo||'SIN MATRÍCULA',house=r=>recordHousingLabel(r,hm[r.ID_Vivienda]),val=(r,k)=>k==='plate'?plate(r):k==='housing'?house(r):r[k]||'',cmp=(a,b)=>{const c=String(val(a,sortKey)).localeCompare(String(val(b,sortKey)),'es',{numeric:true});return sortDir==='asc'?c:-c};const rowHtml=r=>`<tr><td data-label="Fecha">${esc(shortDateTime(r.FechaHora))}</td><td data-label="Matrícula"><b>${esc(plate(r))}</b></td><td data-label="Vivienda">${esc(house(r))}</td><td data-label="Tipo">${esc(r.Tipo)}</td><td data-label="Estado"><span class="status ${r.Estado==='Cerrada'?'':'bad'}">${esc(r.Estado||'Abierta')}</span></td><td data-label="Seguimiento"><b>${esc(r.Prioridad||'Normal')}</b><br><span class="subtle">${esc(r.Intentos||1)} intento(s)</span></td><td data-label="Detalle" class="detail-text">${esc(r.Descripcion||'—')}${r.Foto?`<br><a href="${esc(r.Foto)}" target="_blank" rel="noopener">Ver fotografía</a>`:''}</td><td data-label="Resolución" class="resolution-cell">${r.Estado==='Cerrada'?`<div class="message owner-resolution"><b>Acción realizada:</b> ${esc(r.AccionCierre||'—')}<br><b>Comentario:</b> ${esc(r.ComentarioCierre||'—')}<br><span class="subtle">Cerrada por ${esc(r.NombreUsuarioCierre||r.UsuarioCierre||'—')} · ${esc(shortDateTime(r.FechaCierre))}</span></div><button type="button" class="secondary owner-incident-pdf" data-incident-id="${esc(r.ID_Incidencia)}">Descargar PDF final</button>`:'<button type="button" class="secondary owner-incident-pdf" data-incident-id="${esc(r.ID_Incidencia)}">Ver PDF provisional</button>'}</td></tr>`;const render=()=>{const q=$('#oi-search').value.trim().toLowerCase(),st=$('#oi-state').value,tp=$('#oi-type').value,period=$('#oi-period').value,from=$('#oi-from').value,to=$('#oi-to').value,group=$('#oi-group').value;saveViewUiState('ownerIncidentsTable',{q,st,tp,period,from,to,group,sortKey,sortDir,v:'1.2.12.2'});const rows=incs.filter(r=>(!st||r.Estado===st)&&(!tp||r.Tipo===tp)&&periodMatches(r.FechaHora,period,from,to)&&[...Object.values(r),house(r)].join(' ').toLowerCase().includes(q));$('#oi-count').textContent=`${rows.length} incidencia${rows.length===1?'':'s'}`;if(group==='none')$('#oi-body').innerHTML=[...rows].sort(cmp).map(rowHtml).join('')||'<tr><td colspan="8" class="empty">No tienes incidencias con estos filtros.</td></tr>';else{const keyFn=group==='plate'?plate:group==='housing'?house:r=>r.Tipo||'Sin tipo',entries=groupedRowsStable(rows,keyFn,cmp,(a,b)=>b[1].length-a[1].length||naturalSort(a[0],b[0]));$('#oi-body').innerHTML=entries.map(([key,list])=>`<tr class="table-group-row"><td colspan="8"><b>${esc(key)}</b> · ${list.length} incidencia(s)</td></tr>${list.map(rowHtml).join('')}`).join('')||'<tr><td colspan="8" class="empty">No tienes incidencias con estos filtros.</td></tr>'}};$('#oi-search').oninput=render;['oi-state','oi-type','oi-period','oi-from','oi-to','oi-group'].forEach(id=>$(`#${id}`).onchange=render);document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');render()}});$('#oi-body').addEventListener('click',async event=>{
+
+// PRE: detail of an authorized ownerBundle incident; F07.1 owner replies can
+// later attach to this view through a separately authorized, audited endpoint.
+let ownerIncidentPdfPreviewUrl = '';
+function ownerIncidentReleasePdfPreview(){
+  if(!ownerIncidentPdfPreviewUrl)return;
+  URL.revokeObjectURL(ownerIncidentPdfPreviewUrl);
+  ownerIncidentPdfPreviewUrl='';
+}
+function ownerIncidentPhotoLinks(row,label){
+  const urls=incidentPhotoUrls(row).filter(url=>typeof url==='string' && /^https:\/\//i.test(url));
+  if(!urls.length)return '<p class="muted">No hay fotografías disponibles.</p>';
+  return '<div class="actions owner-incident-evidence">'+urls.map((url,i)=>
+    '<a class="btn secondary" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+
+    esc(label)+' '+(i+1)+'</a>').join('')+'</div>';
+}
+function ownerIncidentDetailHtml(row,housingLabel){
+  // Identical case layout/classes to ADMIN, with an explicit read-only owner
+  // content allowlist. No ADMIN actions, internal audit or other households.
+  const display=x=>esc(String(x===null||x===undefined||x===''?'—':x));
+  const when=x=>display(x?shortDateTime(x):'—');
+  const field=(label,value)=>'<div><small>'+esc(label)+'</small><b>'+display(value)+'</b></div>';
+  const plate=row.MatriculaObservada||row.MatriculaInfraccion||
+    row.MatriculaHabitualOrigen||row.MatriculaHabitualVehiculo||'Sin matrícula';
+  const followups=Array.isArray(row.Seguimientos)?row.Seguimientos:[];
+  const closed=row.Estado==='Cerrada';
+  const officialName=typeof appDisplayName==='function'?appDisplayName():'Parking Comunidad';
+  let out='<section class="card detail-panel incident-detail-v2 parking-official-case parking-case-v4 owner-incident-detail" aria-label="Detalle de incidencia">'+
+    parkingIncidentCaseStyles()+
+    '<header class="parking-case-hero">'+
+      '<div class="parking-case-hero-title"><small>'+display(officialName)+
+      ' · EXPEDIENTE DE INCIDENCIA</small><h3>'+display(row.Tipo||'Incidencia')+
+      ' · '+display(plate)+'</h3>'+
+      '<div class="incident-header-status"><span class="status '+(closed?'':'bad')+'">'+
+      display(row.Estado||'Abierta')+'</span>'+
+      '<span class="incident-priority '+(String(row.Prioridad||'Normal').toLowerCase().replace(/[^a-záéíóúñ]/g,''))+'">'+
+      display(row.Prioridad||'Normal')+'</span>'+
+      '<span>'+display(row.Intentos||1)+' intento(s)</span></div>'+
+      '<div class="parking-case-hero-code" title="'+display(row.ID_Incidencia)+'">'+
+      display(row.ID_Incidencia?'INC-'+String(row.ID_Incidencia).slice(-8).toUpperCase():'')+
+      '</div></div>'+
+      '<div class="actions parking-case-hero-actions">'+
+      '<button type="button" class="secondary" id="owner-incident-back">Cerrar detalle</button></div>'+
+    '</header>'+
+    '<div class="parking-case-inner parking-case-compact">'+
+      '<div class="parking-case-overview">'+
+        field('Vivienda',housingLabel)+
+        field('Fecha de registro',row.FechaHora?shortDateTime(row.FechaHora):'—')+
+        field('Vehículo',plate)+
+      '</div>'+
+      '<div class="parking-case-columns">'+
+        '<div class="parking-case-column parking-case-main">'+
+          '<details class="parking-case-section parking-case-extra">'+
+            '<summary>Identificación y origen</summary><div class="incident-primary-grid">'+
+              field('Identificación',row.OrigenControl==='QR'?'QR':'Matrícula')+
+              field('Origen',row.OrigenControl||'Manual')+
+              (row.Situacion?field('Situación',row.Situacion):'')+
+            '</div></details>'+
+          '<section class="parking-case-section">'+
+            '<section class="incident-detail-section">'+
+              '<div class="incident-section-title"><div>'+
+                '<span class="eyebrow">REGISTRO INICIAL</span>'+
+                '<h4>Hechos registrados</h4></div></div>'+
+              '<div class="incident-narrative">'+display(row.Descripcion||'Sin descripción.')+'</div>'+
+              '<div class="incident-evidence-section">'+
+                '<div class="incident-section-title compact"><h4>Evidencias iniciales</h4></div>'+
+                '<div class="incident-main-evidence">'+
+                  ownerIncidentPhotoLinks(row,'Evidencia inicial')+
+                '</div>'+
+              '</div>'+
+            '</section>'+
+          '</section>'+
+          '<div class="parking-case-followups">'+
+            '<section class="parking-case-section incident-detail-section incident-timeline">'+
+              '<div class="incident-section-title"><div>'+
+                '<span class="eyebrow">EVOLUCIÓN</span><h4>Seguimientos</h4>'+
+                '</div><span class="count">'+followups.length+'</span></div>'+
+              (followups.length?followups.map((item,i)=>
+                '<article class="incident-followup">'+
+                  '<div class="incident-followup-head"><div><b>Intento '+
+                    display(item.NumeroIntento||i+2)+'</b>'+
+                    '<span>'+when(item.FechaHora)+'</span></div></div>'+
+                  '<div class="incident-followup-meta">'+
+                    (item.Situacion?field('Situación',item.Situacion):'')+
+                    (item.MatriculaObservada?field('Matrícula observada',item.MatriculaObservada):'')+
+                  '</div>'+
+                  '<div class="incident-narrative">'+display(item.Observacion||'Sin observación')+'</div>'+
+                  ownerIncidentPhotoLinks(item,'Evidencia seguimiento')+
+                '</article>').join(''):'<p class="muted">No hay seguimientos registrados.</p>')+
+            '</section>'+
+          '</div>'+
+          (closed?'<div class="parking-case-resolution"><section class="parking-case-section">'+
+            '<section class="incident-resolution">'+
+              '<div class="incident-resolution-head"><div><span class="eyebrow">RESOLUCIÓN</span>'+
+                '<h4>'+display(row.AccionCierre||'Sin actuación')+'</h4></div>'+
+                '<span class="status">Cerrada</span></div>'+
+              '<div class="incident-resolution-meta">'+
+                field('Fecha y hora',row.FechaCierre?shortDateTime(row.FechaCierre):'—')+
+              '</div>'+
+              (row.ComentarioCierre?'<div class="incident-narrative">'+display(row.ComentarioCierre)+'</div>':'')+
+            '</section></section></div>':'')+
+          '<div class="parking-case-owner-replies" data-owner-incident-id="'+
+            display(row.ID_Incidencia)+'"></div>'+
+        '</div>'+
+        '<aside class="parking-case-column parking-case-side">'+
+          '<section class="parking-case-section">'+
+            '<h4>Estado actual del vehículo</h4>'+
+            '<div class="incident-primary-grid">'+
+              field('Tipo de vehículo',row.TipoVehiculo||row.TipoVehiculoOrigen||'No informado')+
+              field('Estado actual',row.EstadoVehiculo||'No informado')+
+              (row.QR_Estado?field('QR actual',row.QR_Estado):'')+
+            '</div>'+
+          '</section>'+
+          '<section class="parking-case-section">'+
+            '<h4>Documentos</h4>'+
+            '<p class="muted">Puedes consultar el documento de esta incidencia.</p>'+
+            '<div class="actions"><button type="button" class="secondary" id="owner-incident-pdf">'+
+              (closed?'Descargar PDF final':'Abrir PDF provisional')+
+            '</button></div>'+
+            '<div id="owner-incident-pdf-viewer" aria-live="polite"></div>'+
+          '</section>'+
+        '</aside>'+
+      '</div>'+
+    '</div></section>';
+  return out;
+}
+
+function ownerIncidentOpenDetail(row,housingLabel){
+  // The only caller obtains row by exact ID from the already RLS-scoped
+  // ownerBundle. Never fetch an incident by an untrusted ID.
+  ownerIncidentReleasePdfPreview();
+  $('#main').innerHTML=ownerIncidentDetailHtml(row,housingLabel);
+  $('#owner-incident-back').onclick=()=>{
+    ownerIncidentReleasePdfPreview();
+    ownerIncidents(); // List filters are retained in ownerIncidentsTable state.
+  };
+  const button=$('#owner-incident-pdf');
+  button.onclick=async()=>{
+    const viewer=$('#owner-incident-pdf-viewer');
+    busy(button);
+    try{
+      if(row.Estado==='Cerrada'){
+        await openIncidentPdfForRow(row,housingLabel);
+        return;
+      }
+      ownerIncidentReleasePdfPreview();
+      viewer.textContent='Preparando el PDF provisional…';
+      const pdf=await generateIncidentPdf(row,housingLabel,{requireAllPhotos:true,asBlob:true});
+      if(!pdf||!pdf.size)throw new Error('No se pudo generar el PDF provisional.');
+      // Embed rather than opening a popup after an async image request: mobile
+      // browsers may block window.open(), while download remains available.
+      const blobUrl=URL.createObjectURL(pdf);
+      ownerIncidentPdfPreviewUrl=blobUrl;
+      viewer.innerHTML='<div class="actions" style="margin-top:1rem"><a class="btn secondary" href="'+
+        esc(blobUrl)+'" download="'+esc(incidentPdfFilename(row))+'">Descargar PDF provisional</a></div>'+
+        '<iframe title="Vista previa del PDF provisional" src="'+esc(blobUrl)+
+        '" style="width:100%;height:65vh;min-height:380px;border:1px solid #d5e0df;border-radius:8px;margin-top:.7rem"></iframe>';
+    }catch(error){
+      viewer.textContent='';
+      toast(error?.message==='OFFICIAL_PDF_PHOTO_UNAVAILABLE'?
+        'No se pudo generar el PDF: alguna fotografía no está disponible.':
+        (error?.message||'No se pudo abrir el PDF.'),true);
+    }finally{busy(button,false)}
+  };
+}
+
+async function ownerIncidents(){try{const {hs,incs}=await ownerData(),hm=Object.fromEntries(hs.map(h=>[h.ID_Vivienda,h])),ui=viewUiState('ownerIncidentsTable'),preset=state.cache.ownerNavPreset?.view==='ownerIncidents'?state.cache.ownerNavPreset:null;delete state.cache.ownerNavPreset;let sortKey=ui.sortKey||'FechaHora',sortDir=ui.sortDir||'desc';const types=[...new Set(incs.map(r=>r.Tipo).filter(Boolean))].sort();$('#main').innerHTML=`<div class="head"><h1>Mis incidencias</h1></div><div class="filterbar"><div class="field filter-search"><label>Buscar</label><input id="oi-search" class="search" placeholder="Matrícula, vivienda, tipo o descripción..."></div>${periodFilterFields('oi')}<div class="field"><label>Estado</label><select id="oi-state"><option value="Abierta">Abiertas</option><option value="">Todas</option><option>Cerrada</option></select></div><div class="field"><label>Tipo</label><select id="oi-type"><option value="">Todos</option>${types.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div><div class="field"><label>Agrupar por</label><select id="oi-group"><option value="none">Sin agrupar</option><option value="plate">Matrícula</option><option value="housing">Vivienda</option><option value="type">Tipo</option></select></div><span class="count" id="oi-count"></span></div><div class="tablebox compact-table owner-admin-like"><table class="table responsive-data-table"><thead><tr><th class="sortable-th" data-sort="FechaHora">Fecha</th><th class="sortable-th" data-sort="plate">Matrícula</th><th class="sortable-th" data-sort="housing">Vivienda</th><th class="sortable-th" data-sort="Tipo">Tipo</th><th class="sortable-th" data-sort="Estado">Estado</th><th>Seguimiento</th><th>Detalle</th><th>Resolución</th></tr></thead><tbody id="oi-body"></tbody></table></div>`;$('#oi-search').value=preset?.incidentId||preset?.plate||ui.q||'';$('#oi-state').value=preset?.incidentId?'':preset?.filter==='open'?'Abierta':(ui.st===undefined?'Abierta':ui.st);$('#oi-type').value=ui.tp||'';$('#oi-period').value=ui.period||'';$('#oi-from').value=ui.from||'';$('#oi-to').value=ui.to||'';$('#oi-group').value=ui.group||'none';bindPeriodVisibility('oi');const plate=r=>r.MatriculaObservada||r.MatriculaHabitualOrigen||r.MatriculaHabitualVehiculo||'SIN MATRÍCULA',house=r=>recordHousingLabel(r,hm[r.ID_Vivienda]),val=(r,k)=>k==='plate'?plate(r):k==='housing'?house(r):r[k]||'',cmp=(a,b)=>{const c=String(val(a,sortKey)).localeCompare(String(val(b,sortKey)),'es',{numeric:true});return sortDir==='asc'?c:-c};const rowHtml=r=>`<tr><td data-label="Fecha">${esc(shortDateTime(r.FechaHora))}</td><td data-label="Matrícula"><button type="button" class="link-chip owner-incident-open" data-incident-id="${esc(r.ID_Incidencia)}">${esc(plate(r))}</button></td><td data-label="Vivienda">${esc(house(r))}</td><td data-label="Tipo">${esc(r.Tipo)}</td><td data-label="Estado"><span class="status ${r.Estado==='Cerrada'?'':'bad'}">${esc(r.Estado||'Abierta')}</span></td><td data-label="Seguimiento"><b>${esc(r.Prioridad||'Normal')}</b><br><span class="subtle">${esc(r.Intentos||1)} intento(s)</span></td><td data-label="Detalle" class="detail-text"><button type="button" class="secondary owner-incident-open" data-incident-id="${esc(r.ID_Incidencia)}">Ver detalle</button><div>${esc(r.Descripcion||'—')}</div>${r.Foto?`<br><a href="${esc(r.Foto)}" target="_blank" rel="noopener">Ver fotografía</a>`:''}</td><td data-label="Resolución" class="resolution-cell">${r.Estado==='Cerrada'?`<div class="message owner-resolution"><b>Acción realizada:</b> ${esc(r.AccionCierre||'—')}<br><b>Comentario:</b> ${esc(r.ComentarioCierre||'—')}<br><span class="subtle">Cerrada por ${esc(r.NombreUsuarioCierre||r.UsuarioCierre||'—')} · ${esc(shortDateTime(r.FechaCierre))}</span></div><button type="button" class="secondary owner-incident-pdf" data-incident-id="${esc(r.ID_Incidencia)}">Descargar PDF final</button>`:'<button type="button" class="secondary owner-incident-pdf" data-incident-id="${esc(r.ID_Incidencia)}">Ver PDF provisional</button>'}</td></tr>`;const render=()=>{const q=$('#oi-search').value.trim().toLowerCase(),st=$('#oi-state').value,tp=$('#oi-type').value,period=$('#oi-period').value,from=$('#oi-from').value,to=$('#oi-to').value,group=$('#oi-group').value;saveViewUiState('ownerIncidentsTable',{q,st,tp,period,from,to,group,sortKey,sortDir,v:'1.2.12.2'});const rows=incs.filter(r=>(!st||r.Estado===st)&&(!tp||r.Tipo===tp)&&periodMatches(r.FechaHora,period,from,to)&&[...Object.values(r),house(r)].join(' ').toLowerCase().includes(q));$('#oi-count').textContent=`${rows.length} incidencia${rows.length===1?'':'s'}`;if(group==='none')$('#oi-body').innerHTML=[...rows].sort(cmp).map(rowHtml).join('')||'<tr><td colspan="8" class="empty">No tienes incidencias con estos filtros.</td></tr>';else{const keyFn=group==='plate'?plate:group==='housing'?house:r=>r.Tipo||'Sin tipo',entries=groupedRowsStable(rows,keyFn,cmp,(a,b)=>b[1].length-a[1].length||naturalSort(a[0],b[0]));$('#oi-body').innerHTML=entries.map(([key,list])=>`<tr class="table-group-row"><td colspan="8"><b>${esc(key)}</b> · ${list.length} incidencia(s)</td></tr>${list.map(rowHtml).join('')}`).join('')||'<tr><td colspan="8" class="empty">No tienes incidencias con estos filtros.</td></tr>'}};$('#oi-search').oninput=render;['oi-state','oi-type','oi-period','oi-from','oi-to','oi-group'].forEach(id=>$(`#${id}`).onchange=render);document.querySelectorAll('.sortable-th').forEach(th=>{th.dataset.dir=th.dataset.sort===sortKey?sortDir:'';th.onclick=()=>{const k=th.dataset.sort;sortDir=sortKey===k&&sortDir==='asc'?'desc':'asc';sortKey=k;document.querySelectorAll('.sortable-th').forEach(x=>x.dataset.dir=x.dataset.sort===sortKey?sortDir:'');render()}});$('#oi-body').addEventListener('click',async event=>{
+  const openButton=event.target.closest('.owner-incident-open');
+  if(openButton){
+    const row=incs.find(r=>r.ID_Incidencia===openButton.dataset.incidentId);
+    if(row)ownerIncidentOpenDetail(row,recordHousingLabel(row,hm[row.ID_Vivienda]));
+    return;
+  }
   const button=event.target.closest('.owner-incident-pdf');
   if(!button)return;
   const incident=incs.find(row=>row.ID_Incidencia===button.dataset.incidentId);
   if(!incident)return;
+  if(incident.Estado!=='Cerrada'){
+    ownerIncidentOpenDetail(incident,recordHousingLabel(incident,hm[incident.ID_Vivienda]));
+    $('#owner-incident-pdf').click();
+    return;
+  }
   busy(button);
   try{await openIncidentPdfForRow(incident,recordHousingLabel(incident,hm[incident.ID_Vivienda]));}
   catch(error){toast(error.message||'No se pudo consultar el PDF.',true)}
