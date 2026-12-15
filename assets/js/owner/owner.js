@@ -69,13 +69,6 @@ async function ownerVehicles(){try{const {hs,vs,reqs,incs}=await ownerData(),hm=
 
 // PRE: detail of an authorized ownerBundle incident; F07.1 owner replies can
 // later attach to this view through a separately authorized, audited endpoint.
-let ownerIncidentPdfPreviewUrl = '';
-function ownerIncidentReleasePdfPreview(){
-  if(!ownerIncidentPdfPreviewUrl)return;
-  URL.revokeObjectURL(ownerIncidentPdfPreviewUrl);
-  ownerIncidentPdfPreviewUrl='';
-}
-
 function ownerIncidentCaseText(key,params={}){
   return t('ownerIncidentCase.'+key,params);
 }
