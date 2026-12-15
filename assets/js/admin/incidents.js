@@ -781,7 +781,7 @@ async function incidents(openId='',options={}){
               </section>
               ${auditHtml}
               ${!ownerMode&&technicalHtml?`<section class="parking-case-section">${technicalHtml}</section>`:""}
-              ${ownerMode?`<section class="parking-case-section"><h4>Documentos</h4><p class="muted">Consulta el PDF de esta incidencia.</p><div class="actions"><button type="button" class="secondary" id="owner-incident-pdf">${esc(ownerIncidentCaseText(r.Estado==='Cerrada'?'finalPdf':'previewPdf'))}</button></div><div id="owner-incident-pdf-viewer" aria-live="polite"></div></section>`:`<div class="parking-case-score">${parkingCompliancePanel(r,rows).replace('id="incident-compliance-panel"','id="incident-compliance-detail-panel"')}</div>`},
+              ${ownerMode?`<section class="parking-case-section"><h4>Documentos</h4><p class="muted">Consulta el PDF de esta incidencia.</p><div class="actions"><button type="button" class="secondary" id="owner-incident-pdf">${esc(ownerIncidentCaseText(r.Estado==='Cerrada'?'finalPdf':'previewPdf'))}</button></div><div id="owner-incident-pdf-viewer" aria-live="polite"></div></section>`:`<div class="parking-case-score">${parkingCompliancePanel(r,rows).replace('id="incident-compliance-panel"','id="incident-compliance-detail-panel"')}</div>`}`,
         tail:'<div id="incident-close-editor"></div>'
       });
       if(ownerMode){
