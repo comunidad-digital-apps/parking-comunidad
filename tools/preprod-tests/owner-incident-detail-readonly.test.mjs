@@ -5,11 +5,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const owner=fs.readFileSync(new URL('../../assets/js/owner/owner.js',import.meta.url),'utf8');
+const admin=fs.readFileSync(new URL('../../assets/js/admin/incidents.js',import.meta.url),'utf8');
 
 const begin=owner.indexOf('let ownerIncidentPdfPreviewUrl =');
 const end=owner.indexOf('async function ownerIncidents(){',begin);
 assert.ok(begin>0&&end>begin,'Read-only detail helpers must be in owner.js');
 assert.match(owner,/owner-incident-open/);
+assert.match(admin,/function parkingIncidentCaseStyles\(\)/);
+assert.match(admin,/\$\{parkingIncidentCaseStyles\(\)\}/);
+assert.match(owner.slice(begin,end),/parkingIncidentCaseStyles\(\)/);
+assert.match(owner.slice(begin,end),/parking-case-v4/);
 assert.match(owner,/incs\.find\(r=>r\.ID_Incidencia===openButton\.dataset\.incidentId\)/);
 assert.match(owner,/ownerIncidentOpenDetail\(incident,recordHousingLabel/);
 assert.match(owner,/openIncidentPdfForRow\(incident,recordHousingLabel/);
@@ -30,6 +35,8 @@ function setup({error=null}={}){
     busy:()=>{},
     toast:(message,red)=>messages.push({message,red}),
     ownerIncidents:()=>{context.backCalled=true},
+    parkingIncidentCaseStyles:()=>'<style>/* identical shared case CSS */</style>',
+    appDisplayName:()=> 'Parking Comunidad',
     generateIncidentPdf:async(...args)=>{
       pdfCalls.push(args);
       if(error)throw error;
@@ -62,12 +69,18 @@ const record={
 test('shows owner-only case, photo and follow-up data; escapes untrusted HTML',()=>{
   const h=setup();
   const html=h.api.ownerIncidentDetailHtml({...record,Descripcion:'<img src=x onerror=alert(1)>',Observacion:'a&b'},'Bloque 1, 1B');
-  for(const phrase of ['inc-own','1234ABC','Bloque 1, 1B','Atención','Intento 3','Sin observación','Fotografía del seguimiento','Abrir PDF provisional'])
+  for(const phrase of ['inc-own','1234ABC','Bloque 1, 1B','Atención','Intento 3','Sin observación','Evidencia seguimiento','Abrir PDF provisional'])
     assert.ok(html.includes(phrase),'Missing detail: '+phrase);
   assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
   assert.ok(!html.includes('<img src=x onerror=alert(1)>'));
   assert.ok(html.includes('https://example.invalid/followup.jpg'));
-  assert.doesNotMatch(html,/<textarea|Enviar comentario|Registrar seguimiento|Resolver incidencia|Cerrar incidencia/i);
+  assert.match(html,/parking-case-hero/);
+  assert.match(html,/parking-case-overview/);
+  assert.match(html,/parking-case-columns/);
+  assert.match(html,/parking-case-section/);
+  assert.match(html,/parking-case-followups/);
+  assert.match(html,/parking-case-owner-replies/);
+  assert.doesNotMatch(html,/<textarea|Enviar comentario|Registrar seguimiento|Resolver incidencia|Cerrar incidencia|inc-detail-close-case|inc-root-maintenance/i);
 });
 
 test('missing evidence keeps read-only case usable and does not render javascript image URI',()=>{

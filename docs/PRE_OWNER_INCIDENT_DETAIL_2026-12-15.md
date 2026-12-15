@@ -4,6 +4,17 @@
 
 ## Comportamiento propuesto
 
+## Paridad visual y roles (ajuste posterior del mismo PR)
+
+La vista del propietario **no debe ser un diseño independiente**. Se reutilizan las mismas clases y el **CSS del expediente de Administración** (`parking-case-v4`) desde una única función compartida `parkingIncidentCaseStyles()` en `assets/js/admin/incidents.js`. ADMIN sigue utilizando ese mismo estilo; no hay dos hojas de estilo divergentes.
+
+Las dos vistas conservan la misma composición: **cabecera verde** con tipo, matrícula, estado, prioridad e intentos; **resumen de tres bloques**; dos columnas; **Identificación y origen** desplegable; **Hechos registrados y evidencias**; cronología de **Seguimientos** con fotos; **Resolución** cuando esté cerrada; y panel lateral para estado del vehículo/documentos. Se adapta de forma responsive según los mismos puntos de corte del estilo ADMIN.
+
+Por permisos, PROPIETARIO **no recibe** funciones ni datos internos de gestión: corregir/unificar ROOT, resolver/cerrar, revocar/suspender QR, acceder a auditoría de actores, puntuación administrativa o visualizar expedientes ajenos. El contenido se construye con un **allowlist** de campos de la incidencia previamente autorizada por `ownerBundle`. Se deja un punto de integración sin botones ni formulario (`.parking-case-owner-replies`) para F07.1: cuando se implemente, necesitará endpoint autorizado, auditoría e historial separados de los seguimientos CONTROL.
+
+Las acciones disponibles ahora son **Cerrar detalle**, **Abrir y descargar PDF provisional** (incidencia abierta) o **Descargar PDF final** (cerrada). El CSS compartido se prueba por contrato en el test offline, además de la ausencia de acciones de ADMIN. El aspecto final debe contrastarse **visualmente** en PRE frente al detalle de Administración y en móvil antes de promover a PRO.
+
+
 - En **Propietario → Mis incidencias**, pulsar la **matrícula** o el botón **Ver detalle** abre el expediente de consulta. Al volver, los filtros siguen guardados.
 - Detalle: referencia, matrícula, vivienda, fecha, tipo y situación, estado, prioridad, número de intentos, descripción, enlaces a todas las fotos disponibles, seguimientos con fecha, observación y fotos; resolución cuando esté cerrada.
 - **No** hay control de escritura, respuesta, comentario ni modificación de puntuaciones. El detalle se construye solo con la incidencia presente en `ownerBundle().incidents`, recuperada con RLS y scope por vivienda o vehículo del PR #167. No hace un `listIncidents()` global ni admite cargar otro ID arbitrario.
