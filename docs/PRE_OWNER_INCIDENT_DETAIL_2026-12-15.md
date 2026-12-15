@@ -101,3 +101,9 @@ La cabecera del listado, las cuatro tarjetas de estado y las pestañas de vistas
 - Incluye «Otra opción (escribir)» en ambos campos, con entrada propia visible solo en ese caso y validación de valor no vacío. «Sin especificar» permite conservar/dejar en blanco de manera explícita.
 - Cambiar Tipo actualiza las opciones sin borrar valores ya almacenados. Previsualización, fingerprint ROOT, motivo, confirmación y auditoría se mantienen; no se modifican PDFs/snapshots sellados.
 - Pruebas offline de opciones por tipo y valores históricos, selectores, entrada personalizada, previsualización y límites ROOT. Sin SQL/Edge/Auth/Storage/Cron/Resend.
+
+## PRE — Corrección UX: descarga directa de PDF de propietario (posterior a #169)
+
+- En «Mis incidencias» y en el detalle, el botón de un caso abierto se denomina **Descargar PDF provisional** y ejecuta la generación y descarga en un único clic; no se crea iframe ni un enlace intermedio. El provisional conserva `requireAllPhotos:true` y jsPDF `save()`.
+- Para casos cerrados permanece **Descargar PDF final** mediante `downloadIncidentPdf` autenticado, sin generar otro documento ni alterar PDFs sellados.
+- El botón de la tabla descarga sin abrir automáticamente el expediente. ADMIN no cambia. Sin SQL, Edge, Cron, Auth, Storage, Resend ni escritura de datos. Incluye pruebas de los dos estados, de los permisos y de ausencia de vista previa embebida.

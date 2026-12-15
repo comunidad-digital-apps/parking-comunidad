@@ -84,7 +84,7 @@ function setup({role='PROPIETARIO',incident=null}={}){
     incidentRelatedPlatesClient:()=>[],
     incidentEvidenceLinks:()=>'<a>Admin evidence</a>',
     ownerIncidentPhotoLinks:()=>'<a>Owner photo</a>',
-    ownerIncidentCaseText:key=>key==='finalPdf'?'Descargar PDF final':'Abrir PDF provisional',
+    ownerIncidentCaseText:key=>key==='finalPdf'?'Descargar PDF final':key==='downloadPreview'?'Descargar PDF provisional':'',
     ownerIncidentReleasePdfPreview:()=>{},
     ownerIncidentPdfPreviewUrl:'',
     ownerIncidentPdfFilename:()=> 'report.pdf',
@@ -168,9 +168,53 @@ test('owner cannot use view mode to gain ADMIN data and provisional PDF retains 
   await open.context.sharedIncidents('',{owner:true});
   open.viewButton.onclick();
   await open.read('#owner-incident-pdf').onclick();
-  assert.equal(open.generated.length,1);
-  assert.equal(open.generated[0][2].requireAllPhotos,true);
-  assert.equal(open.generated[0][2].asBlob,true);
-  assert.match(open.read('#owner-incident-pdf-viewer').innerHTML,/iframe/);
-  assert.equal(open.pdfCalls.length,0);
+  assert.equal(open.pdfCalls.length,1,'One click calls the authorized download helper');
+  assert.equal(open.pdfCalls[0][0].ID_Incidencia,'inc-own');
+  assert.equal(open.generated.length,0,'The shared helper owns PDF generation');
+  assert.doesNotMatch(open.read('#incident-detail').innerHTML,/<iframe/i,
+    'No inline PDF preview is added to the owner case');
+});
+
+
+test('owner list downloads PDF directly without opening the detail or rendering a preview',async()=>{
+  for(const status of ['Abierta','Cerrada']){
+    const h=setup({incident:{
+      ID_Incidencia:'inc-own',ID_Vivienda:'home1',MatriculaObservada:'1234ABC',
+      Tipo:'Otro',Estado:status,Intentos:1,FechaHora:'2026-12-15T10:30:00Z',Seguimientos:[]
+    }});
+    await h.context.sharedIncidents('',{owner:true});
+    const list=h.read('#incident-body').innerHTML;
+    assert.match(list,/Descargar PDF (provisional|final)/);
+    assert.ok(h.pdfButton.onclick,'The row has a PDF download handler');
+    await h.pdfButton.onclick();
+    assert.equal(h.pdfCalls.length,1,'One click downloads an authorized row');
+    assert.equal(h.pdfCalls[0][0].ID_Incidencia,'inc-own');
+    assert.equal(h.read('#incident-detail').innerHTML,'',
+      'Download from the list must not open the case or insert a PDF iframe');
+  }
+});
+
+test('one-click helper enforces full photographs for provisional and authenticated final download',async()=>{
+  const start=admin.indexOf('async function openIncidentPdfForRow(');
+  const end=admin.indexOf('function consumeIncidentPdfDeepLink(',start);
+  assert.ok(start>0&&end>start,'Shared PDF helper must exist');
+  const generated=[],calls=[],downloads=[];
+  const context={
+    generateIncidentPdf:async(...args)=>{generated.push(args);return {saved:true}},
+    call:async(...args)=>{calls.push(args);return {url:'https://example.invalid/authorized.pdf'}},
+    downloadIncidentPdfFile:async(...args)=>{downloads.push(args)}
+  };
+  vm.runInNewContext(admin.slice(start,end)+'\nglobalThis.downloadTest=openIncidentPdfForRow;',context);
+  await context.downloadTest({ID_Incidencia:'open',Estado:'Abierta'},'Vivienda 1');
+  assert.equal(generated.length,1);
+  assert.equal(generated[0][2].requireAllPhotos,true);
+  assert.notEqual(generated[0][2].asBlob,true,'Open case uses doc.save(), not preview blobs');
+  assert.equal(calls.length,0);
+  await context.downloadTest({ID_Incidencia:'closed',Estado:'Cerrada'},'Vivienda 1');
+  assert.equal(generated.length,1,'Final PDF must not be regenerated');
+  assert.equal(calls.length,1);
+  assert.equal(calls[0][0],'downloadIncidentPdf');
+  assert.equal(calls[0][1].id,'closed');
+  assert.equal(downloads.length,1);
+  assert.equal(downloads[0][0],'https://example.invalid/authorized.pdf');
 });
