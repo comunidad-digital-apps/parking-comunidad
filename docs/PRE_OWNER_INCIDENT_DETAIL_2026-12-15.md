@@ -1,0 +1,37 @@
+# PRE — Mis incidencias: detalle consultable y PDF provisional
+
+**Fecha:** 15/12/2026. **Motivo:** el propietario ve una fila y una acción «Ver PDF provisional», pero el listado no abre el expediente. También se necesita una pantalla base para F07.1 (respuestas/comentarios del propietario), todavía **no implementado**.
+
+## Comportamiento propuesto
+
+- En **Propietario → Mis incidencias**, pulsar la **matrícula** o el botón **Ver detalle** abre el expediente de consulta. Al volver, los filtros siguen guardados.
+- Detalle: referencia, matrícula, vivienda, fecha, tipo y situación, estado, prioridad, número de intentos, descripción, enlaces a todas las fotos disponibles, seguimientos con fecha, observación y fotos; resolución cuando esté cerrada.
+- **No** hay control de escritura, respuesta, comentario ni modificación de puntuaciones. El detalle se construye solo con la incidencia presente en `ownerBundle().incidents`, recuperada con RLS y scope por vivienda o vehículo del PR #167. No hace un `listIncidents()` global ni admite cargar otro ID arbitrario.
+- **PDF de una incidencia abierta:** el botón del listado abre el detalle y muestra el PDF dentro de la propia vista (`iframe`) tras crear un Blob mediante el renderer oficial ya existente, exigiendo disponibilidad de todas las fotografías; también ofrece descarga explícita. Si falta una fotografía, muestra un error en lugar de producir un documento incompleto. El Blob se libera al volver o antes de otra vista previa.
+- **PDF de una incidencia cerrada:** conserva `openIncidentPdfForRow`, que obtiene el documento oficial con autorización del servidor y descarga el PDF. No reescribe los informes históricos ni modifica Storage.
+- Se preservan enlaces de correos `viewPdf/openIncident`, que ya tienen su propia validación y descarga, sin cambiar el flujo del usuario.
+
+## Seguridad y alcance
+
+- PR solo frontend sobre `supabase-poc`. **PRE y PRO comparten Supabase**: no hay migración, RPC nueva, Edge, Cron, Resend, Auth, RLS ni subida/borrado de archivos.
+- Los enlaces de evidencias se escapan para HTML, exigen HTTPS y se abren con `noopener noreferrer`. Los datos históricos del expediente se escapan antes de presentarse.
+- Los botones del detalle son únicamente «Volver», «Abrir PDF provisional»/«Descargar PDF final», y la descarga de la previsualización. No existe «Responder» hasta F07.1.
+- El PDF provisional sigue usando las funciones `generateIncidentPdf` y `renderOfficialIncidentPdf`; ninguna llamada de cierre, scoring, correo o generación de PDF oficial en backend.
+- Se conserva el comportamiento administrador y el PDF oficial cerrado. Si el PDF falla, verificar carga de las fotografías y librería jsPDF en lugar de desactivar `strictPhotos`.
+
+## Regresiones
+
+`tools/preprod-tests/owner-incident-detail-readonly.test.mjs`: 5 pruebas aisladas (no utilizan datos reales) comprueban apertura de detalle de una incidencia autorizada, contenido y sanitización, seguimiento sin observación, fotos inválidas descartadas, resolución/PDF final, visor provisional y error por fotografía ausente. Se ejecutan en `npm test` con el resto del CI.
+
+## Validación manual en PRE después de merge
+
+1. Iniciar sesión con perfil de **PROPIETARIO real**, visitar «Mis incidencias» y pulsar matrícula y «Ver detalle» en un expediente autorizado.
+2. Confirmar que se ven todos los seguimientos y enlaces a fotos; «Volver» retorna a la lista con filtros preservados.
+3. En una abierta, pulsar «Abrir PDF provisional»; debe mostrarse un visor PDF en la misma página y una acción «Descargar PDF provisional». Comprobar si el navegador puede mostrar `blob:` en un iframe; si no, comprobar que la descarga funcione. Validar que el documento incluye las fotos disponibles.
+4. Si hay una incidencia cerrada autorizada, verificar «Descargar PDF final» en detalle y listado; no crear incidencias nuevas ni modificar ninguna.
+5. Con ADMIN/ROOT, comprobar que sus listas y documentos siguen intactos. Validar en móvil y escritorio.
+6. No fusionar a PRO antes de pruebas reales. Si aparecen errores, conservar la trazabilidad y corregir el PR/retroceder solo frontend.
+
+## Próxima fase: F07.1
+
+Añadir **comentarios/respuestas del propietario** sobre el expediente, con actor, fecha/hora, RLS por vivienda y comunidad, historial inmutable, posible respuesta ADMIN y avisos solo tras aprobación. No utilizar `incident_followups` de CONTROL para las respuestas del propietario: son eventos de vigilancia con fotografía e incremento de intentos. El detalle de esta PR ofrece el punto de integración sin hacer escrituras prematuras.
