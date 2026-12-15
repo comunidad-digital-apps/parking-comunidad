@@ -94,3 +94,10 @@ La cabecera del listado, las cuatro tarjetas de estado y las pestañas de vistas
 - La variante Propietario no muestra identidad del personal, horas de QR/búsquedas, puntuación administrativa, edición/cierre, ROOT, exportación global ni informe semanal. Conserva lista, tarjetas, pestañas, filtros, agrupación por vivienda/matrícula, fotos, seguimientos, resolución, PDF provisional embebido o final autorizado y estado ES/EN.
 - Se retiran `ownerIncidentDetailHtml` y `ownerIncidentOpenDetail` para evitar dos expedientes visuales; únicamente permanecen los helpers de traducción, fotografías y liberación de Blob empleados por el controlador compartido.
 - Pruebas offline en la ruta real de `incidents('',{owner:true})` con mocks de propietario y datos señuelo: consultas autorizadas, ausencia de identidades y controles, detalle único, PDF cerrado y provisional, rol inválido y no escritura. Mismas restricciones previas: sin cambios SQL/Edge/Auth/Storage/Resend/Cron y sin promoción a PRO.
+
+## ROOT: opciones de Situación y Causa (PR #168)
+
+- La corrección ROOT ofrece Situación y Causa como selectores dependientes del tipo, con las situaciones ya usadas al registrar incidencias, causas conocidas y opciones históricas del mismo tipo. El valor almacenado siempre sigue disponible, aunque no pertenezca a la taxonomía actual, para impedir sobrescrituras silenciosas.
+- Incluye «Otra opción (escribir)» en ambos campos, con entrada propia visible solo en ese caso y validación de valor no vacío. «Sin especificar» permite conservar/dejar en blanco de manera explícita.
+- Cambiar Tipo actualiza las opciones sin borrar valores ya almacenados. Previsualización, fingerprint ROOT, motivo, confirmación y auditoría se mantienen; no se modifican PDFs/snapshots sellados.
+- Pruebas offline de opciones por tipo y valores históricos, selectores, entrada personalizada, previsualización y límites ROOT. Sin SQL/Edge/Auth/Storage/Cron/Resend.
