@@ -6899,7 +6899,7 @@ function ownerIncidentCaseText(key,params={}){
   return t('ownerIncidentCase.'+key,params);
 }
 function ownerIncidentPhotoLinks(row,label){
-  const urls=incidentPhotoUrls(row).filter(url=>typeof url==='string' && /^https:\/\/\//i.test(url));
+  const urls=incidentPhotoUrls(row).filter(url=>typeof url==='string' && /^https:\/\//i.test(url));
   if(!urls.length)return `<p class="muted">${esc(ownerIncidentCaseText('noPhotos'))}</p>`;
   return `<div class="actions owner-incident-evidence">${urls.map((url,i)=>
     `<a class="btn secondary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ${i+1}</a>`
