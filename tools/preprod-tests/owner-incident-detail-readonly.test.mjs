@@ -24,8 +24,12 @@ assert.ok(begin>0&&end>begin,'Read-only detail helpers must be in owner.js');
 assert.match(owner,/owner-incident-open/);
 assert.match(admin,/function parkingIncidentCaseStyles\(\)/);
 assert.match(admin,/\$\{parkingIncidentCaseStyles\(\)\}/);
-assert.match(owner.slice(begin,end),/parkingIncidentCaseStyles\(\)/);
-assert.match(owner.slice(begin,end),/parking-case-v4/);
+assert.match(admin,/function parkingIncidentListTable\(/);
+assert.match(admin,/function parkingIncidentCaseFrame\(/);
+assert.match(admin,/host\.innerHTML=parkingIncidentCaseFrame\(/);
+assert.match(admin,/parkingIncidentListTable\(\{bulk:hasUiRole\('ADMIN'\)\}\)/);
+assert.match(owner.slice(begin,end),/parkingIncidentCaseFrame\(\{/);
+assert.match(owner,/parkingIncidentListTable\(\{owner:true\}\)/);
 assert.match(owner,/incs\.find\(r=>r\.ID_Incidencia===openButton\.dataset\.incidentId\)/);
 assert.match(owner,/ownerIncidentOpenDetail\(incident,recordHousingLabel/);
 assert.match(owner,/openIncidentPdfForRow\(incident,recordHousingLabel/);
@@ -61,7 +65,7 @@ function setup({error=null}={}){
       revokeObjectURL(url){released.push(url);}
     }
   };
-  vm.runInNewContext(owner.slice(begin,end)+
+  vm.runInNewContext(admin.slice(admin.indexOf('function parkingIncidentListTable('),admin.indexOf('function parkingIncidentCaseStyles(){'))+owner.slice(begin,end)+
     '\nglobalThis.testDetail={ownerIncidentDetailHtml,ownerIncidentOpenDetail,ownerIncidentReleasePdfPreview};',
     context);
   return {...context,elements,messages,pdfCalls,downloadCalls,objects,released,api:context.testDetail,getBackCalled:()=>context.backCalled===true};
@@ -176,8 +180,8 @@ test('owner list follows ADMIN table contract with filtered, privacy-safe column
   const end=owner.indexOf('async function ownerRequests(){',begin);
   assert.ok(begin>=0&&end>begin);
   const list=owner.slice(begin,end);
-  for(const field of ['admin-incident-table','data-sort="Prioridad"','data-sort="Intentos"',
-    'id="oi-priority"','id="oi-origin"','owner-incident-open','ownerIncidentPhotoLinks',
+  for(const field of ['parkingIncidentListTable({owner:true})','id="oi-priority"','id="oi-origin"',
+    'owner-incident-open','ownerIncidentPhotoLinks',
     'ownerIncidentOpenDetail','Fecha de cierre:','saveViewUiState']){
     assert.ok(list.includes(field),'Missing owner list feature: '+field);
   }
@@ -216,7 +220,7 @@ test('owner list renders closed cases without staff names and never searches act
     parkingIncidentCaseStyles:()=>'',appDisplayName:()=> 'Parking Comunidad',
     document:{querySelectorAll:()=>[]},$:get,err:e=>{throw e}
   };
-  vm.runInNewContext(owner.slice(begin,end)+'\nglobalThis.testOwnerIncidents=ownerIncidents;',context);
+  vm.runInNewContext(admin.slice(admin.indexOf('function parkingIncidentListTable('),admin.indexOf('function parkingIncidentCaseStyles(){'))+owner.slice(begin,end)+'\nglobalThis.testOwnerIncidents=ownerIncidents;',context);
   await context.testOwnerIncidents();
   const header=get('#main').innerHTML,row=get('#oi-body').innerHTML;
   assert.match(header,/admin-incident-table/);
@@ -237,4 +241,37 @@ test('owner list renders closed cases without staff names and never searches act
   get('#oi-search').value='Seguimiento sin novedades';
   get('#oi-search').oninput();
   assert.match(get('#oi-body').innerHTML,/1234ABC/,'Permitted follow-up search must work');
+});
+
+
+test('one shared table and case shell render both roles, with authorized row slots',()=>{
+  const shell=admin.slice(admin.indexOf('function parkingIncidentListTable('),admin.indexOf('function parkingIncidentCaseStyles(){'));
+  const apiContext={
+    esc:x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])),
+    appDisplayName:()=> 'Parking Comunidad',
+    parkingIncidentCaseStyles:()=>'<style>shared</style>'
+  };
+  vm.runInNewContext(shell+'\nglobalThis.sharedUi={parkingIncidentListTable,parkingIncidentCaseFrame};',apiContext);
+  const adminTable=apiContext.sharedUi.parkingIncidentListTable({bulk:true});
+  const ownerTable=apiContext.sharedUi.parkingIncidentListTable({owner:true});
+  for(const field of ['admin-incident-table','data-sort="Prioridad"','data-sort="Intentos"']){
+    assert.ok(adminTable.includes(field)&&ownerTable.includes(field),'Missing shared structure: '+field);
+  }
+  assert.match(adminTable,/Último QR|Última búsqueda/);
+  assert.doesNotMatch(ownerTable,/Último QR|Última búsqueda/);
+  assert.match(adminTable,/incident-select-visible/);
+  assert.doesNotMatch(ownerTable,/incident-select-visible/);
+  const caseRow={ID_Incidencia:'inc-own',Tipo:'Otro',Prioridad:'Normal',Estado:'Abierta',Intentos:1};
+  const detail=role=>apiContext.sharedUi.parkingIncidentCaseFrame({
+    row:caseRow,plate:'1234ABC',title:'EXPEDIENTE DE INCIDENCIA',
+    owner:role==='owner',
+    actions:role==='owner'?'<button id="owner-incident-back">Volver</button>':'<button id="inc-detail-close-case">Resolver incidencia</button>',
+    overview:'<div>Vivienda</div>',main:'<p>Hechos</p>',sidebar:'<p>Documento</p>'
+  });
+  const a=detail('admin'),o=detail('owner');
+  for(const key of ['parking-case-v4','parking-case-hero','parking-case-overview','parking-case-columns','parking-case-main','parking-case-side']){
+    assert.ok(a.includes(key)&&o.includes(key),'Shared case structure missing: '+key);
+  }
+  assert.doesNotMatch(o,/inc-detail-close-case/);
+  assert.doesNotMatch(a,/owner-incident-back/);
 });

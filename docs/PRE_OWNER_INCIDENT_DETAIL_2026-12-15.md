@@ -74,3 +74,11 @@ Validación: `npm test`, `npm run test:i18n`, `npm run check:frontend` y `npm ru
 - Búsqueda en allowlist: matrícula, vivienda, tipo, situación, causa, descripción, estado, resolución y seguimiento. No se busca en todos los campos brutos de la incidencia; las identidades y controles operativos no indexan resultados.
 - Pruebas aisladas añadidas: contrato de columnas/filtros, render de caso cerrado con actores y fechas de CONTROL señuelo, búsqueda por texto permitido y no por autor, y payload propietario sin tiempos de escaneo/búsqueda. Todos los cambios están acotados a frontend/PRE, pruebas y documentación.
 - Pendiente tras CI: merge manual en PRE, despliegue GitHub Pages, smoke y prueba funcional con usuario PROPIETARIO sin rol ADMIN, en ES/EN y móvil/escritorio; PRO requiere aprobación independiente.
+
+## Corrección arquitectónica: misma pantalla, permisos distintos
+
+Se sustituye la replicación manual del armazón por **componentes de presentación compartidos** en `assets/js/admin/incidents.js`: `parkingIncidentListTable()` compone la tabla y sus columnas por capacidad, y `parkingIncidentCaseFrame()` compone la cabecera, resumen y columnas del expediente. Ambas vistas (ADMIN y PROPIETARIO) llaman a estas mismas funciones. Los controladores siguen separados para garantizar que PROPIETARIO usa exclusivamente `ownerBundle` autorizado y que los botones administrativos nunca se entregan a esa vista. Así, compartir la pantalla no implica compartir fuentes globales de datos ni acciones de escritura.
+
+La variante Propietario omite los campos de control QR/búsquedas y los autores; conserva fotos, seguimientos, resolución, PDF, filtros y lectura. La variante ADMIN conserva sus columnas, acciones y datos. Un selector visual no concede permisos.
+
+**Validación adicional:** test offline de ambas variantes del mismo renderizador; CI del HEAD nuevo, inspección visual PRE en móvil/ES/EN y sesión de propietario real pendientes antes del merge. El refactor no implica despliegue ni promoción a PRO.
