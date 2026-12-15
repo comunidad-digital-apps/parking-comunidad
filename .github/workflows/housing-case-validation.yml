@@ -104,6 +104,34 @@ jobs:
           curl --silent --show-error --fail -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @i18n-status.json || true
           exit "$result"
+      # Temporary diagnostic: only the first unlocalized UI string or i18n test name.
+      - name: Extract i18n failure label
+        id: i18n_failure
+        if: failure()
+        shell: bash
+        run: |
+          first=$(grep -m1 -E '^assets/js/[^:]+:[0-9]+:|^preproduccion/[^:]+:[0-9]+:|^scanner/[^:]+:[0-9]+:|^FAIL |^Error:|^not ok ' i18n-check.log || true)
+          tail_summary=$(tail -n 4 i18n-check.log | tr '\n' ' ')
+          [ -n "$first" ] || first='no-first-diagnostic'
+          label1=$(printf 'I18N-CASE-%s' "$first" | tr -c 'a-zA-Z0-9._-' '-' | cut -c1-168)
+          label2=$(printf 'I18N-TAIL-%s' "$tail_summary" | tr -c 'a-zA-Z0-9._-' '-' | cut -c1-168)
+          echo "case_name=$label1" >> "$GITHUB_OUTPUT"
+          echo "tail_name=$label2" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$first" > i18n-diagnostic-summary.txt
+      - name: Publish i18n first failure label
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.i18n_failure.outputs.case_name }}
+          path: i18n-diagnostic-summary.txt
+          retention-days: 1
+      - name: Publish i18n terminal summary label
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.i18n_failure.outputs.tail_name }}
+          path: i18n-diagnostic-summary.txt
+          retention-days: 1
       - run: npm run test:local-gate
       - run: npm run build:frontend
       - run: npm run build:vite
