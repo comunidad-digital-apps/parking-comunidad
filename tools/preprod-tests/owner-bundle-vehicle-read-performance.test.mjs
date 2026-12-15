@@ -146,12 +146,13 @@ test('owner payload removes worker identities and administrative actions while k
   assert.equal(result.incidents.length,1);
   const own=result.incidents[0];
   const forbidden=['Usuario','NombreUsuario','UsuarioCierre','NombreUsuarioCierre',
-    'ID_PropietarioAlHecho','NombrePropietarioAlHecho','MergedBy','AccionesDisponibles'];
+    'NombrePropietarioAlHecho','MergedBy','AccionesDisponibles'];
   for(const key of forbidden)assert.equal(Object.hasOwn(own,key),false,
     'Owner response must not include '+key);
   for(const key of ['Usuario','NombreUsuario'])assert.equal(
     Object.hasOwn(own.Seguimientos[0],key),false,'No follow-up author '+key);
   assert.equal(own.ID_Incidencia,'inc-own');
+  assert.equal(own.ID_PropietarioAlHecho,'past-owner-id','Keep historical attribution for scoring');
   assert.equal(own.Estado,'Cerrada');
   assert.equal(own.ComentarioCierre,'Datos corregidos');
   assert.equal(own.Fotos[0],'https://example.invalid/photo.jpg');

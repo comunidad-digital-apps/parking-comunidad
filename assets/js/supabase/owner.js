@@ -169,7 +169,7 @@
           // Actor identities are NOT needed for owner details or official PDFs.
           const {
             Usuario, NombreUsuario, UsuarioCierre, NombreUsuarioCierre,
-            ID_PropietarioAlHecho, NombrePropietarioAlHecho,
+            NombrePropietarioAlHecho,
             MergedBy, AccionesDisponibles, ...ownerCase
           } = row;
           const followups = Array.isArray(row.Seguimientos)
