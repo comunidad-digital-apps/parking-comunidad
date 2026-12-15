@@ -58,6 +58,26 @@ jobs:
           curl --silent --show-error --fail -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @npm-test-status.json || true
           exit "$result"
+      # Temporary PR #168 read-only diagnosis: expose only a sanitized first error
+      # via artifact metadata; never publish the full log.
+      - name: Extract npm failure diagnostic
+        id: npm_failure
+        if: failure()
+        shell: bash
+        run: |
+          first=$(grep -m1 -E 'not ok|AssertionError|ERR_ASSERTION|Error:|FAIL|SyntaxError' npm-test-check.log || true)
+          second=$(grep -m1 -E 'AssertionError|ERR_ASSERTION|Expected|Received|Error:' npm-test-check.log || true)
+          summary=$(printf 'npm-%s-%s' "$first" "$second" | tr -c 'a-zA-Z0-9._-' '-' | cut -c1-170)
+          if [ -z "$summary" ]; then summary='npm-no-diagnostic'; fi
+          echo "label=$summary" >> "$GITHUB_OUTPUT"
+          printf 'First failure: %s\nFurther context: %s\n' "$first" "$second" > npm-diagnostic-summary.txt
+      - name: Publish sanitized failure label
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.npm_failure.outputs.label }}
+          path: npm-diagnostic-summary.txt
+          retention-days: 1
       - name: Validate i18n and publish diagnostic
         shell: bash
         env:
