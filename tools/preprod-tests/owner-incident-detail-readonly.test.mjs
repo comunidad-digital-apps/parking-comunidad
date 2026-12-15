@@ -52,7 +52,7 @@ function setup({error=null}={}){
   vm.runInNewContext(owner.slice(begin,end)+
     '\nglobalThis.testDetail={ownerIncidentDetailHtml,ownerIncidentOpenDetail,ownerIncidentReleasePdfPreview};',
     context);
-  return {...context,elements,messages,pdfCalls,downloadCalls,objects,released,api:context.testDetail};
+  return {...context,elements,messages,pdfCalls,downloadCalls,objects,released,api:context.testDetail,getBackCalled:()=>context.backCalled===true};
 }
 
 const record={
@@ -115,7 +115,7 @@ test('open case PDF renders in-page with download fallback and strict photo chec
   assert.match(h.elements['#owner-incident-pdf-viewer'].innerHTML,/blob:https:\/\/example.invalid\/mock-0/);
   assert.equal(h.messages.length,0);
   h.elements['#owner-incident-back'].onclick();
-  assert.equal(h.backCalled,true);
+  assert.equal(h.getBackCalled(),true);
   assert.equal(h.released.length,1);
 });
 
