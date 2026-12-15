@@ -6,6 +6,17 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const owner=fs.readFileSync(new URL('../../assets/js/owner/owner.js',import.meta.url),'utf8');
 const admin=fs.readFileSync(new URL('../../assets/js/admin/incidents.js',import.meta.url),'utf8');
+const i18nSource=fs.readFileSync(new URL('../../assets/js/i18n.js',import.meta.url),'utf8');
+const caseDictionary=lang=>{
+  const re=new RegExp('PARKING_I18N\\.'+lang+'\\.ownerIncidentCase=\\{([\\s\\S]*?)\\};');
+  const match=i18nSource.match(re);
+  assert.ok(match,'ownerIncidentCase '+lang+' translations missing');
+  return vm.runInNewContext('({'+match[1]+'})');
+};
+const ownerCaseEs=caseDictionary('es'),ownerCaseEn=caseDictionary('en');
+assert.deepEqual(Object.keys(ownerCaseEs).sort(),Object.keys(ownerCaseEn).sort());
+assert.ok(Object.keys(ownerCaseEs).length>20);
+
 
 const begin=owner.indexOf('let ownerIncidentPdfPreviewUrl =');
 const end=owner.indexOf('async function ownerIncidents(){',begin);
@@ -29,6 +40,7 @@ function setup({error=null}={}){
   })[ch]);
   const context={
     esc:escaped,
+    t:key=>key.startsWith('ownerIncidentCase.')?ownerCaseEs[key.slice('ownerIncidentCase.'.length)]||key:key,
     shortDateTime:s=>String(s).slice(0,16),
     incidentPhotoUrls:row=>[...(row?.Fotos||[]),row?.Foto].filter(Boolean),
     $:id=>elements[id],

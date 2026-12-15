@@ -58,3 +58,9 @@ Como medida de minimización de datos, `assets/js/supabase/owner.js::ownerBundle
 Los informes PDF actuales no incluyen campos estructurados de autor/cerrador; conservar su flujo. **Límite:** las descripciones y observaciones son texto libre y podrían mencionar personas manualmente. Esta medida protege campos de identidad estructurados, no realiza una redacción automática que pudiera alterar evidencias.
 
 Pruebas offline: `owner-bundle-vehicle-read-performance.test.mjs` comprueba ausencia de campos sensibles en el JSON del propietario y permanencia de seguimientos/fotos; `owner-incident-detail-readonly.test.mjs` comprueba que identidades sintéticas de personal no aparecen en HTML, que no hay botones CONTROL/ADMIN y que solo existen «Cerrar detalle»/«PDF». En ambos casos sin consultas ni modificaciones a Supabase remoto.
+
+## Idiomas ES/EN
+
+El detalle de PROPIETARIO debe estar traducido en ambos idiomas. Las etiquetas del expediente, cronología, evidencias, documentos, visor PDF y errores usan las **43 claves** de `PARKING_I18N.es.ownerIncidentCase` y `PARKING_I18N.en.ownerIncidentCase`; no se ignora ni desactiva la auditoría i18n. El usuario ve siempre el idioma elegido, conservando el diseño compartido `parking-case-v4`.
+
+Validación: `npm test`, `npm run test:i18n`, `npm run check:frontend` y `npm run build:vite`; el bundle versionado `assets/js/app.bundle.js` se regenera a partir del fichero canónico `tools/frontend/build-bundle.mjs`.

@@ -2106,6 +2106,99 @@ PARKING_I18N.en.ownerSwap={
   uncertain:'The outcome could not be confirmed. Check Home before trying again; the action will not be retried automatically.'
 };
 
+// Expediente de incidencia del propietario: mismo diseño ADMIN, lectura sin
+// herramientas CONTROL y sin identidades de quienes registran/cierran.
+PARKING_I18N.es.ownerIncidentCase={
+  noPhotos:'No hay fotografías disponibles.',
+  title:'EXPEDIENTE DE INCIDENCIA',
+  defaultType:'Incidencia',
+  close:'Cerrar detalle',
+  home:'Vivienda',
+  registeredAt:'Fecha de registro',
+  vehicle:'Vehículo',
+  identityOrigin:'Identificación y origen',
+  identification:'Identificación',
+  origin:'Origen',
+  situation:'Situación',
+  plateMode:'Matrícula',
+  factsEyebrow:'REGISTRO INICIAL',
+  facts:'Hechos registrados',
+  noDescription:'Sin descripción.',
+  initialPhotos:'Evidencias iniciales',
+  initialEvidence:'Evidencia inicial',
+  evolution:'EVOLUCIÓN',
+  followups:'Seguimientos',
+  attempt:'Intento',
+  observedPlate:'Matrícula observada',
+  noObservation:'Sin observación',
+  followupEvidence:'Evidencia seguimiento',
+  noFollowups:'No hay seguimientos registrados.',
+  resolution:'RESOLUCIÓN',
+  noAction:'Sin actuación',
+  closed:'Cerrada',
+  dateTime:'Fecha y hora',
+  currentVehicle:'Estado actual del vehículo',
+  vehicleType:'Tipo de vehículo',
+  currentState:'Estado actual',
+  currentQr:'QR actual',
+  noInformation:'No informado',
+  documents:'Documentos',
+  documentHelp:'Puedes consultar el documento de esta incidencia.',
+  finalPdf:'Descargar PDF final',
+  previewPdf:'Abrir PDF provisional',
+  preparingPdf:'Preparando el PDF provisional…',
+  downloadPreview:'Descargar PDF provisional',
+  previewTitle:'Vista previa del PDF provisional',
+  pdfMissing:'No se pudo generar el PDF provisional.',
+  pdfError:'No se pudo abrir el PDF.',
+  photoError:'No se pudo generar el PDF: alguna fotografía no está disponible.'
+};
+PARKING_I18N.en.ownerIncidentCase={
+  noPhotos:'No photos are available.',
+  title:'INCIDENT RECORD',
+  defaultType:'Incident',
+  close:'Close details',
+  home:'Property',
+  registeredAt:'Date recorded',
+  vehicle:'Vehicle',
+  identityOrigin:'Identification and source',
+  identification:'Identification',
+  origin:'Source',
+  situation:'Situation',
+  plateMode:'License plate',
+  factsEyebrow:'INITIAL REPORT',
+  facts:'Recorded facts',
+  noDescription:'No description.',
+  initialPhotos:'Initial evidence',
+  initialEvidence:'Initial evidence photo',
+  evolution:'TIMELINE',
+  followups:'Follow-ups',
+  attempt:'Attempt',
+  observedPlate:'Observed plate',
+  noObservation:'No observation',
+  followupEvidence:'Follow-up photo',
+  noFollowups:'No follow-ups recorded.',
+  resolution:'RESOLUTION',
+  noAction:'No action',
+  closed:'Closed',
+  dateTime:'Date and time',
+  currentVehicle:'Current vehicle status',
+  vehicleType:'Vehicle type',
+  currentState:'Current status',
+  currentQr:'Current QR',
+  noInformation:'Not provided',
+  documents:'Documents',
+  documentHelp:'You can view this incident document.',
+  finalPdf:'Download final PDF',
+  previewPdf:'Open draft PDF',
+  preparingPdf:'Preparing the draft PDF…',
+  downloadPreview:'Download draft PDF',
+  previewTitle:'Draft PDF preview',
+  pdfMissing:'Could not generate the draft PDF.',
+  pdfError:'Could not open the PDF.',
+  photoError:'Could not generate the PDF: a photo is unavailable.'
+};
+
 function i18nGet(object,path){
   return String(path||'')
     .split('.')
@@ -6801,122 +6894,141 @@ function ownerIncidentReleasePdfPreview(){
   URL.revokeObjectURL(ownerIncidentPdfPreviewUrl);
   ownerIncidentPdfPreviewUrl='';
 }
+
+function ownerIncidentCaseText(key,params={}){
+  return t('ownerIncidentCase.'+key,params);
+}
 function ownerIncidentPhotoLinks(row,label){
-  const urls=incidentPhotoUrls(row).filter(url=>typeof url==='string' && /^https:\/\//i.test(url));
-  if(!urls.length)return '<p class="muted">No hay fotografías disponibles.</p>';
-  return '<div class="actions owner-incident-evidence">'+urls.map((url,i)=>
-    '<a class="btn secondary" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+
-    esc(label)+' '+(i+1)+'</a>').join('')+'</div>';
+  const urls=incidentPhotoUrls(row).filter(url=>typeof url==='string' && /^https:\/\/\//i.test(url));
+  if(!urls.length)return `<p class="muted">${esc(ownerIncidentCaseText('noPhotos'))}</p>`;
+  return `<div class="actions owner-incident-evidence">${urls.map((url,i)=>
+    `<a class="btn secondary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ${i+1}</a>`
+  ).join('')}</div>`;
 }
 function ownerIncidentDetailHtml(row,housingLabel){
-  // Identical case layout/classes to ADMIN, with an explicit read-only owner
-  // content allowlist. No ADMIN actions, internal audit or other households.
+  // ADMIN and PROPIETARIO use one case layout; only a scoped owner record is
+  // rendered. Actor names, CONTROL operations and ADMIN controls are excluded.
+  const text=ownerIncidentCaseText;
   const display=x=>esc(String(x===null||x===undefined||x===''?'—':x));
   const when=x=>display(x?shortDateTime(x):'—');
-  const field=(label,value)=>'<div><small>'+esc(label)+'</small><b>'+display(value)+'</b></div>';
+  const field=(label,value)=>`<div><small>${esc(label)}</small><b>${display(value)}</b></div>`;
   const plate=row.MatriculaObservada||row.MatriculaInfraccion||
-    row.MatriculaHabitualOrigen||row.MatriculaHabitualVehiculo||'Sin matrícula';
+    row.MatriculaHabitualOrigen||row.MatriculaHabitualVehiculo||text('plateMode');
   const followups=Array.isArray(row.Seguimientos)?row.Seguimientos:[];
   const closed=row.Estado==='Cerrada';
   const officialName=typeof appDisplayName==='function'?appDisplayName():'Parking Comunidad';
-  let out='<section class="card detail-panel incident-detail-v2 parking-official-case parking-case-v4 owner-incident-detail" aria-label="Detalle de incidencia">'+
-    parkingIncidentCaseStyles()+
-    '<header class="parking-case-hero">'+
-      '<div class="parking-case-hero-title"><small>'+display(officialName)+
-      ' · EXPEDIENTE DE INCIDENCIA</small><h3>'+display(row.Tipo||'Incidencia')+
-      ' · '+display(plate)+'</h3>'+
-      '<div class="incident-header-status"><span class="status '+(closed?'':'bad')+'">'+
-      display(row.Estado||'Abierta')+'</span>'+
-      '<span class="incident-priority '+(String(row.Prioridad||'Normal').toLowerCase().replace(/[^a-záéíóúñ]/g,''))+'">'+
-      display(row.Prioridad||'Normal')+'</span>'+
-      '<span>'+display(row.Intentos||1)+' intento(s)</span></div>'+
-      '<div class="parking-case-hero-code" title="'+display(row.ID_Incidencia)+'">'+
-      display(row.ID_Incidencia?'INC-'+String(row.ID_Incidencia).slice(-8).toUpperCase():'')+
-      '</div></div>'+
-      '<div class="actions parking-case-hero-actions">'+
-      '<button type="button" class="secondary" id="owner-incident-back">Cerrar detalle</button></div>'+
-    '</header>'+
-    '<div class="parking-case-inner parking-case-compact">'+
-      '<div class="parking-case-overview">'+
-        field('Vivienda',housingLabel)+
-        field('Fecha de registro',row.FechaHora?shortDateTime(row.FechaHora):'—')+
-        field('Vehículo',plate)+
-      '</div>'+
-      '<div class="parking-case-columns">'+
-        '<div class="parking-case-column parking-case-main">'+
-          '<details class="parking-case-section parking-case-extra">'+
-            '<summary>Identificación y origen</summary><div class="incident-primary-grid">'+
-              field('Identificación',row.OrigenControl==='QR'?'QR':'Matrícula')+
-              field('Origen',row.OrigenControl||'Manual')+
-              (row.Situacion?field('Situación',row.Situacion):'')+
-            '</div></details>'+
-          '<section class="parking-case-section">'+
-            '<section class="incident-detail-section">'+
-              '<div class="incident-section-title"><div>'+
-                '<span class="eyebrow">REGISTRO INICIAL</span>'+
-                '<h4>Hechos registrados</h4></div></div>'+
-              '<div class="incident-narrative">'+display(row.Descripcion||'Sin descripción.')+'</div>'+
-              '<div class="incident-evidence-section">'+
-                '<div class="incident-section-title compact"><h4>Evidencias iniciales</h4></div>'+
-                '<div class="incident-main-evidence">'+
-                  ownerIncidentPhotoLinks(row,'Evidencia inicial')+
-                '</div>'+
-              '</div>'+
-            '</section>'+
-          '</section>'+
-          '<div class="parking-case-followups">'+
-            '<section class="parking-case-section incident-detail-section incident-timeline">'+
-              '<div class="incident-section-title"><div>'+
-                '<span class="eyebrow">EVOLUCIÓN</span><h4>Seguimientos</h4>'+
-                '</div><span class="count">'+followups.length+'</span></div>'+
-              (followups.length?followups.map((item,i)=>
-                '<article class="incident-followup">'+
-                  '<div class="incident-followup-head"><div><b>Intento '+
-                    display(item.NumeroIntento||i+2)+'</b>'+
-                    '<span>'+when(item.FechaHora)+'</span></div></div>'+
-                  '<div class="incident-followup-meta">'+
-                    (item.Situacion?field('Situación',item.Situacion):'')+
-                    (item.MatriculaObservada?field('Matrícula observada',item.MatriculaObservada):'')+
-                  '</div>'+
-                  '<div class="incident-narrative">'+display(item.Observacion||'Sin observación')+'</div>'+
-                  ownerIncidentPhotoLinks(item,'Evidencia seguimiento')+
-                '</article>').join(''):'<p class="muted">No hay seguimientos registrados.</p>')+
-            '</section>'+
-          '</div>'+
-          (closed?'<div class="parking-case-resolution"><section class="parking-case-section">'+
-            '<section class="incident-resolution">'+
-              '<div class="incident-resolution-head"><div><span class="eyebrow">RESOLUCIÓN</span>'+
-                '<h4>'+display(row.AccionCierre||'Sin actuación')+'</h4></div>'+
-                '<span class="status">Cerrada</span></div>'+
-              '<div class="incident-resolution-meta">'+
-                field('Fecha y hora',row.FechaCierre?shortDateTime(row.FechaCierre):'—')+
-              '</div>'+
-              (row.ComentarioCierre?'<div class="incident-narrative">'+display(row.ComentarioCierre)+'</div>':'')+
-            '</section></section></div>':'')+
-          '<div class="parking-case-owner-replies" data-owner-incident-id="'+
-            display(row.ID_Incidencia)+'"></div>'+
-        '</div>'+
-        '<aside class="parking-case-column parking-case-side">'+
-          '<section class="parking-case-section">'+
-            '<h4>Estado actual del vehículo</h4>'+
-            '<div class="incident-primary-grid">'+
-              field('Tipo de vehículo',row.TipoVehiculo||row.TipoVehiculoOrigen||'No informado')+
-              field('Estado actual',row.EstadoVehiculo||'No informado')+
-              (row.QR_Estado?field('QR actual',row.QR_Estado):'')+
-            '</div>'+
-          '</section>'+
-          '<section class="parking-case-section">'+
-            '<h4>Documentos</h4>'+
-            '<p class="muted">Puedes consultar el documento de esta incidencia.</p>'+
-            '<div class="actions"><button type="button" class="secondary" id="owner-incident-pdf">'+
-              (closed?'Descargar PDF final':'Abrir PDF provisional')+
-            '</button></div>'+
-            '<div id="owner-incident-pdf-viewer" aria-live="polite"></div>'+
-          '</section>'+
-        '</aside>'+
-      '</div>'+
-    '</div></section>';
-  return out;
+  const priorityClass=String(row.Prioridad||'Normal').toLowerCase().replace(/[^a-záéíóúñ]/g,'');
+  const detailPhoto=ownerIncidentPhotoLinks(row,text('initialEvidence'));
+  const timeline=followups.length?followups.map((item,i)=>`
+    <article class="incident-followup">
+      <div class="incident-followup-head"><div>
+        <b>${esc(text('attempt'))} ${display(item.NumeroIntento||i+2)}</b>
+        <span>${when(item.FechaHora)}</span>
+      </div></div>
+      <div class="incident-followup-meta">
+        ${item.Situacion?field(text('situation'),item.Situacion):''}
+        ${item.MatriculaObservada?field(text('observedPlate'),item.MatriculaObservada):''}
+      </div>
+      <div class="incident-narrative">${display(item.Observacion||text('noObservation'))}</div>
+      ${ownerIncidentPhotoLinks(item,text('followupEvidence'))}
+    </article>`).join(''):`<p class="muted">${esc(text('noFollowups'))}</p>`;
+  const resolution=closed?`
+    <div class="parking-case-resolution"><section class="parking-case-section">
+      <section class="incident-resolution">
+        <div class="incident-resolution-head">
+          <div><span class="eyebrow">${esc(text('resolution'))}</span>
+            <h4>${display(row.AccionCierre||text('noAction'))}</h4>
+          </div><span class="status">${esc(text('closed'))}</span>
+        </div>
+        <div class="incident-resolution-meta">
+          ${field(text('dateTime'),row.FechaCierre?shortDateTime(row.FechaCierre):'—')}
+        </div>
+        ${row.ComentarioCierre?`<div class="incident-narrative">${display(row.ComentarioCierre)}</div>`:''}
+      </section>
+    </section></div>`:'';
+  return `
+    <section class="card detail-panel incident-detail-v2 parking-official-case parking-case-v4 owner-incident-detail" aria-label="${esc(text('defaultType'))}">
+      ${parkingIncidentCaseStyles()}
+      <header class="parking-case-hero">
+        <div class="parking-case-hero-title">
+          <small>${display(officialName)} · ${esc(text('title'))}</small>
+          <h3>${display(row.Tipo||text('defaultType'))} · ${display(plate)}</h3>
+          <div class="incident-header-status">
+            <span class="status ${closed?'':'bad'}">${display(row.Estado||'Abierta')}</span>
+            <span class="incident-priority ${priorityClass}">${display(row.Prioridad||'Normal')}</span>
+            <span>${display(row.Intentos||1)} ${esc(text('attempt'))}(s)</span>
+          </div>
+          <div class="parking-case-hero-code" title="${display(row.ID_Incidencia)}">${display(row.ID_Incidencia?'INC-'+String(row.ID_Incidencia).slice(-8).toUpperCase():'')}</div>
+        </div>
+        <div class="actions parking-case-hero-actions">
+          <button type="button" class="secondary" id="owner-incident-back">${esc(text('close'))}</button>
+        </div>
+      </header>
+      <div class="parking-case-inner parking-case-compact">
+        <div class="parking-case-overview">
+          ${field(text('home'),housingLabel)}
+          ${field(text('registeredAt'),row.FechaHora?shortDateTime(row.FechaHora):'—')}
+          ${field(text('vehicle'),plate)}
+        </div>
+        <div class="parking-case-columns">
+          <div class="parking-case-column parking-case-main">
+            <details class="parking-case-section parking-case-extra">
+              <summary>${esc(text('identityOrigin'))}</summary>
+              <div class="incident-primary-grid">
+                ${field(text('identification'),row.OrigenControl==='QR'?'QR':text('plateMode'))}
+                ${field(text('origin'),row.OrigenControl||'Manual')}
+                ${row.Situacion?field(text('situation'),row.Situacion):''}
+              </div>
+            </details>
+            <section class="parking-case-section">
+              <section class="incident-detail-section">
+                <div class="incident-section-title">
+                  <div><span class="eyebrow">${esc(text('factsEyebrow'))}</span>
+                    <h4>${esc(text('facts'))}</h4>
+                  </div>
+                </div>
+                <div class="incident-narrative">${display(row.Descripcion||text('noDescription'))}</div>
+                <div class="incident-evidence-section">
+                  <div class="incident-section-title compact"><h4>${esc(text('initialPhotos'))}</h4></div>
+                  <div class="incident-main-evidence">${detailPhoto}</div>
+                </div>
+              </section>
+            </section>
+            <div class="parking-case-followups">
+              <section class="parking-case-section incident-detail-section incident-timeline">
+                <div class="incident-section-title">
+                  <div><span class="eyebrow">${esc(text('evolution'))}</span>
+                    <h4>${esc(text('followups'))}</h4>
+                  </div>
+                  <span class="count">${followups.length}</span>
+                </div>
+                ${timeline}
+              </section>
+            </div>
+            ${resolution}
+            <div class="parking-case-owner-replies" data-owner-incident-id="${display(row.ID_Incidencia)}"></div>
+          </div>
+          <aside class="parking-case-column parking-case-side">
+            <section class="parking-case-section">
+              <h4>${esc(text('currentVehicle'))}</h4>
+              <div class="incident-primary-grid">
+                ${field(text('vehicleType'),row.TipoVehiculo||row.TipoVehiculoOrigen||text('noInformation'))}
+                ${field(text('currentState'),row.EstadoVehiculo||text('noInformation'))}
+                ${row.QR_Estado?field(text('currentQr'),row.QR_Estado):''}
+              </div>
+            </section>
+            <section class="parking-case-section">
+              <h4>${esc(text('documents'))}</h4>
+              <p class="muted">${esc(text('documentHelp'))}</p>
+              <div class="actions">
+                <button type="button" class="secondary" id="owner-incident-pdf">${esc(text(closed?'finalPdf':'previewPdf'))}</button>
+              </div>
+              <div id="owner-incident-pdf-viewer" aria-live="polite"></div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </section>`;
 }
 
 function ownerIncidentOpenDetail(row,housingLabel){
@@ -6938,22 +7050,22 @@ function ownerIncidentOpenDetail(row,housingLabel){
         return;
       }
       ownerIncidentReleasePdfPreview();
-      viewer.textContent='Preparando el PDF provisional…';
+      viewer.textContent=ownerIncidentCaseText('preparingPdf');
       const pdf=await generateIncidentPdf(row,housingLabel,{requireAllPhotos:true,asBlob:true});
-      if(!pdf||!pdf.size)throw new Error('No se pudo generar el PDF provisional.');
+      if(!pdf||!pdf.size)throw new Error(ownerIncidentCaseText('pdfMissing'));
       // Embed rather than opening a popup after an async image request: mobile
       // browsers may block window.open(), while download remains available.
       const blobUrl=URL.createObjectURL(pdf);
       ownerIncidentPdfPreviewUrl=blobUrl;
       viewer.innerHTML='<div class="actions" style="margin-top:1rem"><a class="btn secondary" href="'+
-        esc(blobUrl)+'" download="'+esc(incidentPdfFilename(row))+'">Descargar PDF provisional</a></div>'+
-        '<iframe title="Vista previa del PDF provisional" src="'+esc(blobUrl)+
+        esc(blobUrl)+'" download="'+esc(incidentPdfFilename(row))+'">'+esc(ownerIncidentCaseText('downloadPreview'))+'</a></div>'+ 
+        '<iframe title="'+esc(ownerIncidentCaseText('previewTitle'))+'" src="'+esc(blobUrl)+
         '" style="width:100%;height:65vh;min-height:380px;border:1px solid #d5e0df;border-radius:8px;margin-top:.7rem"></iframe>';
     }catch(error){
       viewer.textContent='';
       toast(error?.message==='OFFICIAL_PDF_PHOTO_UNAVAILABLE'?
-        'No se pudo generar el PDF: alguna fotografía no está disponible.':
-        (error?.message||'No se pudo abrir el PDF.'),true);
+        ownerIncidentCaseText('photoError'):
+        (error?.message||ownerIncidentCaseText('pdfError')),true);
     }finally{busy(button,false)}
   };
 }
