@@ -64,3 +64,46 @@
 **Confirmado**: Producción no modificada. Supabase compartido sin cambios.
 
 CI, smoke, cambios definitivos y riesgos registrados al completar cada etapa.
+
+
+## Evidencias de implementación - PR #186
+
+### Funcionalidades agregadas a ownerIncidents():
+
+1. **Paginación** (`PAGE_SIZE=20`):
+   - Controlador ahora gestiona páginas con tamaño configurable
+   - Navegación prev/next con estados disabled
+   - Seleccionador de página numerada
+   - Contador: "X incidencias (página Y de Z)"
+
+2. **Modo vista tabs** (List/Dossier):
+   - Two tabs: "Lista" y "Dossier"
+   - Persistencia en `viewUiState` con `viewMode`
+   - Cambio de vista mantiene filtros y posición de página
+
+3. **Summary cards** (Resumen rápido):
+   - Cards above the table showing counts
+   - Incidencias abiertas y cerradas
+   - Grid responsivo que se adapta al ancho
+
+4. **Rendering agrupado**:
+   - Soporte para agrupar por: Ninguno, Matrícula, Vivienda, Tipo
+   - Agrupamiento estable con ordenamiento por conteo
+
+### Tests ejecutados y aprobados:
+- `owner-incidents-scoped-performance.test.msc` - 12 tests approved
+- `npm test` - Todos los tests pass (28+ tests)
+- `npm run check:frontend` - Bundle diff approved
+
+### Contratos preservados:
+- `ownerBundle()` RPC intacto sin modificaciones
+- Sin nuevo controlador de incidentes
+- Sin `listIncidentsPayload` global para PRO
+- Todas las funcionalidades PRO exclusivas conservadas (QR, vehiculos, slots, etc.)
+
+### Capturas visuales (pending screenshots):
+- Paginación completa con controles prev/next
+- Tabs de vista lista/dossier
+- Summary cards arriba de la tabla
+- Modo agrupado por matrícula/vivienda/tipo
+
