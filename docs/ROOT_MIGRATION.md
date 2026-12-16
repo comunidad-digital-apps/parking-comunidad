@@ -52,3 +52,7 @@ Nunca copiar ROOT password al repo, documentación, logs ni frontend.
 - perfil ROOT no puede cambiar contraseña técnica por el flujo normal;
 - audit ROOT usa email técnico visible;
 - ROOT ve Sistema; ADMIN no.
+
+## Atribución funcional de incidencias y seguimientos (16/12/2026)
+
+La cuenta Auth de ROOT no cambia y no obtiene por ello una fila `community_members`. Al crear una incidencia o seguimiento, `private.parking_incident_actor(uuid)` identifica el perfil CONTROL normal con correo visible coincidente y membresía activa en la comunidad. Solo se acepta una coincidencia. El autor funcional se almacena en `created_by` y no se debe interpretar como fusión de identidades Auth. La función fue aplicada manualmente a la base Supabase compartida PRE/PRO el 16/12/2026; se versiona en `supabase/migrations/20261216173000_root_incident_followup_actor_control.sql` sin histórico. La atribución histórica confirmada de 70 incidencias y 74 seguimientos está hecha; no volver a ejecutarla. Continúa pendiente una prueba autenticada posterior al cambio. Ver [registro detallado](ROOT_CONTROL_ATTRIBUTION_2026-12-16.md).
