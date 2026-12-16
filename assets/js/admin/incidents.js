@@ -323,6 +323,31 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
 }
 
 // Authenticated email deep-link; URL ownership never bypasses RLS.
+// ADMIN/ROOT recovery uses the same canonical browser renderer as open cases.
+// It does not release emails, change incident state or replace an existing PDF.
+// The server is the authority for access, immutable Storage and outbox safety.
+async function uploadIncidentCloseReports(row,housingLabel){
+  if(!row||row.Estado!=='Cerrada'||!row.ID_Incidencia)
+    throw new Error('Solo se puede preparar el PDF de una incidencia cerrada.');
+  if(!(state.user?.IsRoot===true||hasUiRole('ADMIN')))
+    throw new Error('Solo ADMIN/ROOT puede preparar un PDF oficial.');
+  const result=await call('downloadIncidentPdf',{id:row.ID_Incidencia});
+  if(!result?.missing)
+    throw new Error('El PDF oficial ya existe. No se puede reemplazar.');
+  const pdf=await generateIncidentPdf(row,housingLabel,{
+    asBlob:true,requireAllPhotos:true
+  });
+  if(!pdf||!pdf.size||pdf.size>10*1024*1024)
+    throw new Error('El PDF no es válido o supera 10 MB.');
+  const base64=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result||'').split(',')[1]||'');
+    reader.onerror=()=>reject(reader.error||new Error('No se pudo leer el PDF.'));
+    reader.readAsDataURL(pdf);
+  });
+  await call('uploadIncidentPdf',{id:row.ID_Incidencia,audience:'ADMIN',pdfBase64:base64});
+}
+
 async function openIncidentPdfForRow(row,housingLabel=''){
   if(row.Estado!=='Cerrada')
     return generateIncidentPdf(row,housingLabel,{requireAllPhotos:true});
@@ -849,17 +874,28 @@ async function incidents(openId='',options={}){
       $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await generateIncidentPdf(r,recordHousingLabel(r,h));toast('PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
       // parking_official_pdf_single_button_v1: download only the stored, shared final report.
       const officialPdf=$('#inc-detail-official-pdf');
+      let prepareOfficialPdf=false;
       if(officialPdf)officialPdf.onclick=async()=>{
         busy(officialPdf);
         try{
+          if(prepareOfficialPdf){
+            // Explicit second click by ADMIN/ROOT. Never upload on a read.
+            await uploadIncidentCloseReports(r,recordHousingLabel(r,h));
+            prepareOfficialPdf=false;
+            officialPdf.textContent='Ver / descargar PDF';
+          }
           const result=await call('downloadIncidentPdf',{id:r.ID_Incidencia});
           if(result?.missing){
-            toast(t('common.pdfServerPreparing'),true);
+            if(!(state.user?.IsRoot===true||hasUiRole('ADMIN')))
+              throw new Error('El PDF oficial no está disponible. Contacta con administración.');
+            prepareOfficialPdf=true;
+            officialPdf.textContent='Preparar PDF oficial';
+            toast('PDF ausente. Revisa el expediente antes de preparar el documento desde sus datos actuales.');
             return;
           }
           if(!result?.url)throw new Error('No se encontró el PDF oficial del expediente.');
           await downloadIncidentPdfFile(result.url,r);
-        }catch(e){toast(e.message||t('common.pdfServerOpenFailed'),true)}
+        }catch(e){toast(e.message||'No se pudo preparar o abrir el PDF oficial.',true)}
         finally{busy(officialPdf,false)}
       };
       const close=$('#inc-detail-close-case');
