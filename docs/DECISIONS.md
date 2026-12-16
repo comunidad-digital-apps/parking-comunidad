@@ -128,3 +128,7 @@ La aplicación PRE podrá usar el visor tras fusionar el PR y publicar Pages. PR
 **Confirmación del usuario:** el intercambio de vehículos desde `Inicio → Mis viviendas` se considera funcionalmente correcto y aceptado (punto 1 OK). Los PR #139 y #140 están fusionados y con despliegue PRE exitoso. No reabrir ni rediseñar ese flujo sin nueva incidencia.
 
 La aceptación UX **no sustituye** la evidencia independiente de QR preservados, estado Desasignado sin permiso de estacionamiento ni segregación de viviendas en el gate de promoción R-01. Documentar esos controles al preparar PRO. No alterar backend, notificaciones, PDFs ni otros circuitos por el cierre de Q-01.
+
+## ADR-33 — 16/12/2026: identidad funcional ROOT para incidencias y seguimientos
+
+**Decisión:** la cuenta Auth técnica ROOT sigue separada, pero una operación de incidencia/seguimiento realizada desde ROOT debe guardarse con el único perfil funcional CONTROL activo de la misma comunidad y correo de acceso visible; si la relación no es única, rechazar la operación en lugar de guardar `created_by = NULL`. Usuarios normales conservan su propio `auth.uid()`. Ya se aplicó manualmente la función en Supabase remoto compartido; el backfill autorizado 70+74 está realizado y verificado, no se repite. Versionar mediante migración independiente sin reejecución automática remota. **Gate:** pendiente prueba funcional posterior al cambio, CI y reconciliación de historial de migraciones. Ver [ROOT_CONTROL_ATTRIBUTION_2026-12-16.md](ROOT_CONTROL_ATTRIBUTION_2026-12-16.md).
