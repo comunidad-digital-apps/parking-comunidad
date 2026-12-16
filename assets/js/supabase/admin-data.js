@@ -7,7 +7,8 @@
     listHousing,
     listVehicles,
     listRequests,
-    listIncidents
+    listIncidents,
+    parkingAdmin
   }) => {
     async function managerData(
       payload = {}
@@ -15,14 +16,23 @@
       const kind = payload.kind;
 
       if (kind === 'users') {
-        const [rows, options] =
+        // Read real Supabase Auth sign-in timestamps, not the Sheet-imported
+        // profiles.last_access_at value. This action is ADMIN/ROOT only.
+        const [rows, options, access] =
           await Promise.all([
             listUsers(),
-            formOptions()
+            formOptions(),
+            parkingAdmin('getUserLastSignIns')
           ]);
+        const lastSignIns = access?.lastSignIns || {};
 
         return {
-          rows,
+          rows: rows.map((row) => ({
+            ...row,
+            LastAccessAt: Object.prototype.hasOwnProperty.call(lastSignIns, row.ID_Usuario)
+              ? lastSignIns[row.ID_Usuario] || ''
+              : ''
+          })),
           options
         };
       }

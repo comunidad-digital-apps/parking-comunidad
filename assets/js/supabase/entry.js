@@ -296,7 +296,8 @@ const adminDataApi =
     listHousing,
     listVehicles,
     listRequests,
-    listIncidents
+    listIncidents,
+    parkingAdmin
   });
 
 const router =
