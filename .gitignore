@@ -1,0 +1,15 @@
+.DS_Store
+supabase/.temp/
+*.bak-*
+*.before-*
+*.backup-*
+node_modules/
+playwright-report/
+test-results/
+
+dist/
+
+supabase/.branches/
+
+# Local single-use review and anti-duplicate records; never commit personal emails.
+.parking-mail-test/

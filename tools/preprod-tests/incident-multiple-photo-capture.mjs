@@ -1,0 +1,26 @@
+// Regression contract: repeated mobile captures must append instead of replacing existing photos.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source=fs.readFileSync(new URL('../../assets/js/admin/incidents.js',import.meta.url),'utf8');
+const lang=fs.readFileSync(new URL('../../assets/js/i18n.js',import.meta.url),'utf8');
+const bundle=fs.readFileSync(new URL('../../assets/js/app.bundle.js',import.meta.url),'utf8');
+const start=source.indexOf('function incidentForm(');
+const end=source.indexOf('function fileData(',start);
+assert.ok(start>0&&end>start,'Incident creation form exists');
+const form=source.slice(start,end);
+assert.match(form,/id="incident-camera"[^>]*capture="environment"/);
+assert.match(form,/id="photo"[^>]*multiple/);
+assert.match(form,/const incidentPhotos=\[\]/);
+assert.match(form,/incidentPhotos\.push\(\{url:result\.url,preview,key:photoKey\(file\)\}\)/);
+assert.match(form,/incidentPhotos\.splice\(index,1\)/);
+assert.match(form,/incidentPhotos\.length\+pending\.length>5/);
+assert.match(form,/photoInputs\.forEach\(input=>input\.onchange=addIncidentPhotos\)/);
+assert.match(form,/FotosJson/);
+assert.match(form,/data\.Foto=data\.Fotos\[0\]/);
+assert.match(form,/saveIncidentFollowup/);
+assert.match(form,/if\(incidentPhotoUploading\)/);
+assert.ok(!form.includes("capture=\"environment\" multiple required"),'Old camera input removed');
+assert.match(lang,/"Sacar foto": "Take photo"/);
+assert.match(lang,/"Elegir de galería": "Choose from gallery"/);
+assert.ok(bundle.includes('const incidentPhotos=[]'),'Bundle includes new photo accumulator');
+console.log('Mobile incident photos: capture and gallery accumulation contract OK');

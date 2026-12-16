@@ -1,0 +1,30 @@
+# Manual de usuario de Parking Comunidad / User guide
+
+Los usuarios de la comunidad disponen de **un único manual compartido**, con contenido en español e inglés. El botón de ayuda de la aplicación abre el visor publicado en GitHub Pages.
+
+- **[Abrir manual en español](https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang=es)**
+- **[Open English user guide](https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang=en)**
+
+## Contenido
+
+Las dos ediciones incluyen 19 apartados para tres perfiles: **propietarios**, **personal de control** y **administración**. Cubren acceso, recuperación de contraseña, navegación móvil, viviendas, vehículos, QR, plazas, matrículas temporales, reemplazos, solicitudes, incidencias, informes, auditoría y preguntas habituales.
+
+Se han añadido **10 ilustraciones** de pantallas basadas en etiquetas y flujos reales del frontend, almacenadas en `media/*.svg`. Las imágenes son **orientativas** y utilizan exclusivamente datos ficticios; no deben presentarse como capturas auténticas ni reproducir identidades reales.
+
+El texto público evita referencias a implementación, nombres de despliegues, identificadores internos y operaciones de administración privilegiada no destinadas a usuarios.
+
+## Fuentes de contenido
+
+- [Guía en español](Manual_Usuario_Parking_Comunidad_ES.md)
+- [English guide](Community_Parking_User_Manual_EN.md)
+- [Visor web](manual.html)
+
+La publicación de GitHub Pages toma las dos fuentes Markdown de `supabase-poc` y las instala en una ruta común de la raíz, accesible desde ambos entornos. Editar GitHub no actualiza la web hasta completar el despliegue.
+
+## Archivo documental
+
+Los antiguos [PDF en español](Manual_Usuario_Parking_Comunidad_ES.pdf) y [PDF en inglés](Community_Parking_User_Manual_EN.pdf), así como sus [fuentes DOCX](source/), se conservan únicamente como archivo. No son el manual vigente de la aplicación. Esta decisión **no afecta al PDF oficial de cierre de incidencias**, que sigue siendo un documento operativo independiente.
+
+## Mantenimiento
+
+Al cambiar una función visible para usuarios: revisar el flujo real, actualizar ES y EN, añadir o modificar la imagen ilustrativa correspondiente, ejecutar `tools/preprod-tests/manual-user-coverage.test.mjs`, comprobar enlaces e idioma en GitHub Pages y verificar el botón de ayuda desde el sitio publicado. Evitar datos personales reales, información interna y cambios a las funcionalidades de correo o base de datos por una simple edición documental.

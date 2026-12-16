@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Urbanización Flores de Riviera</title>
+  <link rel="stylesheet" href="./assets/css/app.css?v=control-actions-top-v2">
+  <!-- parking-case-unified-20261120 -->
+  <link rel="stylesheet" href="assets/css/parking-case-unified.css?v=20261120" />
+  <!-- parking-pre-case-v2 -->
+  <link rel="stylesheet" href="assets/css/parking-pre-case-v2.css?v=20261120" />
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    window.INITIAL_PUBLIC_SETTINGS = {
+      NombreOficial: 'Urbanización Flores de Riviera',
+      NombreCorto: 'Parking Comunidad',
+      Descripcion: 'Gestión de acceso y parking de la comunidad'
+    };
+    window.INITIAL_TOKEN = new URLSearchParams(location.search).get('q') || '';
+    window.WEB_APP_URL = location.origin + location.pathname;
+    // PRE only: enable read-only last-scan RPC AFTER the shared Supabase
+    // migration has been applied and verified. Do not enable on PRO.
+    window.PARKING_LAST_SCAN_RPC_ENABLED =
+      /^\/parking-comunidad\/preproduccion\/(?:index\.html)?$/.test(location.pathname);
+    window.EXTERNAL_SCANNER_URL = new URL('./scanner/', location.href).href;
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0"></script>
+  <script src="./assets/js/supabase-config.js"></script>
+  <script src="./assets/js/app.bundle.js?v=control-actions-top-v2"></script>
+  <!-- Adaptador Supabase único: Auth, datos, control, administración y ROOT. -->
+  <script src="./assets/js/supabase/requests.js?v=refactor-5d"></script>
+  <script src="./assets/js/supabase/temporary-periods.js?v=refactor-5dc1"></script>
+  <script src="./assets/js/supabase/vehicles.js?v=refactor-5dc2"></script>
+  <script src="./assets/js/supabase/housing.js?v=refactor-5dc3"></script>
+  <script src="./assets/js/supabase/users.js?v=refactor-5dc5"></script>
+  <script src="./assets/js/supabase/audit.js?v=refactor-5dc6"></script>
+  <script src="./assets/js/supabase/evidence.js?v=refactor-5dc7"></script>
+  <script src="./assets/js/supabase/incidents.js?v=refactor-5dc4"></script>
+  <script src="./assets/js/supabase/control.js?v=refactor-5dc11"></script>
+  <script src="./assets/js/supabase/dashboard.js?v=refactor-5dc8"></script>
+  <script src="./assets/js/supabase/owner.js?v=refactor-5dc9"></script>
+  <script src="./assets/js/supabase/search.js?v=refactor-5dc10"></script>
+  <script src="./assets/js/supabase/settings.js?v=refactor-5dc13"></script>
+  <script src="./assets/js/supabase/system.js?v=refactor-5dc12"></script>
+  <script src="./assets/js/supabase/admin-users.js?v=refactor-5dc14"></script>
+  <script src="./assets/js/supabase/admin-import.js?v=refactor-5dc14"></script>
+  <script src="./assets/js/supabase/admin-data.js?v=refactor-5dc14"></script>
+  <script src="./assets/js/supabase/auth.js?v=refactor-5dc15"></script>
+  <script src="./assets/js/supabase/profile.js?v=refactor-5dc15"></script>
+  <script type="module" src="./assets/js/supabase/entry.js?v=esm-6a2"></script>
+</body>
+</html>

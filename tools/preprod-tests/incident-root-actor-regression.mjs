@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const p='supabase/migrations/20261203223000_incident_root_actor_optional_comments_fix.sql';
+const s=fs.readFileSync(p,'utf8');
+const prior=fs.readFileSync('supabase/migrations/20261203123000_optional_incident_comments.sql','utf8');
+assert.equal((prior.match(/\(select auth\.uid\(\)\)/g)||[]).length,4,'Regression fixture must contain four direct actor references');
+assert.doesNotMatch(s,/\(select auth\.uid\(\)\)/);
+assert.match(s,/p_community_id,private\.parking_incident_actor\(p_community_id\)/);
+assert.match(s,/private\.parking_incident_actor\(v_existing\.community_id\),v_attempt/);
+assert.match(s,/resolved_by=private\.parking_incident_actor\(v_incident\.community_id\)/);
+assert.match(s,/closed_by=private\.parking_incident_actor\(v_incident\.community_id\)/);
+assert.match(s,/coalesce\(p_observation,''\),p_photo_url/);
+assert.match(s,/close_comment=coalesce\(p_comment,''\)/);
+assert.match(s,/La fotografía del seguimiento es obligatoria/);
+assert.match(s,/Debes adjuntar una fotografía antes de registrar la incidencia/);
+assert.doesNotMatch(s,/El comentario de cierre es obligatorio|La observación del seguimiento es obligatoria/);
+assert.match(s,/revoke all on function private\.insert_parking_incident_candidate\(uuid,jsonb\) from public,anon,authenticated/);
+assert.match(s,/grant execute on function public\.save_parking_incident_followup\(uuid,jsonb,text,text\) to authenticated/);
+assert.match(s,/grant execute on function public\.close_parking_incident\(uuid,text,text\) to authenticated/);
+console.log('ROOT actor attribution: creation/followup/closure safe; optional comments, photos and grants preserved');

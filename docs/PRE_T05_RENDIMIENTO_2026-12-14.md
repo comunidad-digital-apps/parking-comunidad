@@ -1,0 +1,90 @@
+# T05 — Plan de rendimiento y simplificación en PRE
+
+**Estado: plan de pruebas y optimización, NO implementado.** Corte: 14/12/2026. **Rama de trabajo:** `supabase-poc@f4090409075a0a0ffa158b3ec61c399d38ca7205`. **Producción de referencia:** `main@3a11cd27210abba0878ea22973687dae1c628424`, tras PR #163.
+
+## Regla principal de desarrollo
+1. **Todo cambio T05 se prepara en PR pequeño y DRAFT con base `supabase-poc`**. El responsable lo fusiona después de CI y revisión; verificar publicación GitHub Pages en `/parking-comunidad/preproduccion/`.
+2. **Solo después de medir y validar en PRE**, preparar PR **selectivo** a `main`, preservando módulos propios de PRO; nunca fusionar las ramas enteras.
+3. **PRE y PRO usan un mismo Supabase remoto**: las mediciones son **solo lectura**, con carga controlada y sin crear/modificar matrículas, vehículos, incidencias, PDFs, notas, emails, Storage, credenciales, reglas ni Cron.
+4. Supabase, Edge, Auth, RLS, índices/SQL y notificaciones quedan fuera del primer PR de optimización. Si luego fueran necesarios, requieren propuesta y autorización específicas, fixtures de DB aislada y rollback probado.
+
+## Diagnóstico existente; NO es una medición de PRE
+La captura enviada por el responsable en PRO (14/12) corresponde a la observabilidad de **un navegador**, ventana de 160 operaciones: media 1.998 ms; P95 4.947 ms; 70 superiores a 2.000 ms; éxito 94,4 %. Entre las acciones más lentas: `listIncidentsPayload` ~4.311 ms, `ownerBundle` ~4.212 ms, `dashboard` ~4.114 ms y `managerData` ~3.110 ms (medias de captura).
+
+La muestra mezcla escenarios, caché y errores de negocio intencionales; son duraciones totales de `call()`, no latencias SQL. **Nunca calificar un fallo de validación de matrícula o una sesión caducada como indisponibilidad de Supabase sin más diagnóstico.**
+
+## Paridad verificada PRE ↔ PRO antes de comenzar
+Estos archivos fuente tienen blobs Git idénticos al comparar `main@3a11cd27` y `supabase-poc@f4090409`:
+- `assets/js/supabase/dashboard.js`
+- `assets/js/supabase/owner.js`
+- `assets/js/supabase/incidents.js`
+- `assets/js/supabase/admin-data.js`
+- `assets/js/supabase/runtime.js`
+- `assets/js/supabase/reference-data.js`
+
+**No asumir paridad para otros archivos, CSS, bundles, SQL, Edge o datos:** comprobar cada nuevo alcance antes de copiar/adaptar una modificación. Los registros remotos son compartidos.
+
+## T05.0 — Medición comparable (primer incremento)
+- Capturar para cada rol autorizado **PROPIETARIO**, **ADMIN** y **ROOT**: pantalla, dispositivo/red, cantidad de registros visible, 3–5 cargas consecutivas, cache fría/caliente, número de peticiones, tamaños, duración de red, espera, transformación JS y render.
+- Comparar versiones PRE y PRO en escenarios equiparables sin provocar escritura; registrar mediana, P95 y porcentaje superior a 2 s. Usar muestreo ligero con cargas espaciadas, **no** el botón de concurrencia 5/10/20 en backend común.
+- Separar reintentos (el `call()` actual puede acumular 650 ms de espera), errores de negocio esperados y errores reales. La telemetría no contendrá tokens, matrículas, emails, fotos, UUID personales ni documentos.
+- Definir presupuesto/objetivo tras conocer los números; no prometer aceleración basada solo en la captura PRO.
+
+## Candidatos priorizados para PR posteriores
+| Fase | Fuente | Hipótesis a medir y cambio mínimo admisible |
+|---|---|---|
+| T05.1 | `owner.js::ownerBundle` | Repite consulta `vehicles.id` a pesar de traer `vehicleRows`; derivar IDs locales con pruebas de paridad, y después estudiar filtrado autorizado de incidencias |
+| T05.2 | `dashboard.js::dashboard` | Además de `app_dashboard`, recupera colecciones completas de solicitudes, vehículos, incidencias y temporales; separar resumen de detalle sin romper tarjetas o navegación |
+| T05.3 | `incidents.js::listIncidents` | Descarga incidentes, seguimientos, `file_objects` y referencias; considerar fotos bajo demanda/paginación preservando todo histórico, adjuntos, PDF, QR, búsqueda y puntaje |
+| T05.4 | `admin-data.js::managerData` y `runtime.js::cached` | Diferir datos no usados del listado y coalescer lecturas concurrentes con invalidación correcta tras escrituras |
+| T05.5 | `system.js` y opciones antiguas | Revisar funciones heredadas con placeholders antes de retirarlas; **NO retirar** Google Drive, backup ni bridge activo |
+
+## Gates para aceptar una mejora
+1. Resultado PRE antes/después, mismo rol/escenario/datos y datos de éxito/error clasificados.
+2. Revisión de `npm test`, tests propios `tools/preprod-tests/`, `npm run check:frontend`, `npm run build:vite`; no dar verde a pruebas omitidas.
+3. Tests negativos de permisos por vivienda, propietario, incidencia y comunidad (RLS), sin consultar datos ajenos ni relajar autenticación.
+4. Regresión de PDF oficiales, Resend sin envíos, intercambio de vehículos, suspensión/QR, temporales, filtros, agrupación por expediente y scoring congelado.
+5. CI verde + autorización de merge a PRE + Deploy/Smoke PRE exitoso + comprobación real del operador; **solo entonces** preparar promoción selectiva a PRO.
+6. Registrar en cada PR las métricas y errores del escenario elegido. Si empeora o pierde datos, rollback del frontend, nunca retocar SQL/Edge automáticamente.
+
+## Conexión con otras tareas
+- **F07.1** (respuestas del propietario) también comienza en PRE y deberá aprovechar las mejoras de carga sin redefinir historial ni el ámbito de permisos.
+- **T01** es revisar el backup **Google Drive** existente; no instalar el candidato iCloud del PR #41. El estado PRO reportó «BACKUP OK», último 14/12/2026 03:33 y «Automático: NO INSTALADO»: inspección de estado y restauración en entorno aislado, no ejecutar copia manual como prueba de lectura.
+- La documentación detallada y backlog aprobados ya están incorporados en `main` mediante el PR #163; este documento es el **contrato de ejecución en PRE**, no un nuevo motor ni una nueva funcionalidad.
+
+## T05.1 — Primer cambio propuesto en PRE (PR DRAFT)
+
+**Hipótesis:** en `ownerBundle()` se repite una consulta de `vehicles` por los mismos `dwelling_id`: la lectura `select('*')` para renderizar y una lectura `select('id')` solo para cargar periodos. Se sustituye por **una sola lectura de vehículos** y se reutilizan sus IDs, sin variar los filtros RLS, la lista de viviendas, solicitudes, incidencias, QR o periodos. La consulta de solicitudes continúa iniciándose en paralelo con la de vehículos. Si no existen vehículos, no se emite la consulta `temporary_periods IN []`.
+
+**Resultado garantizado por diseño:** un viaje de red de vehículos menos por ejecución de `ownerBundle`. **No hay medición real de latencia de PRE todavía.** No deducir una reducción de 4,2 s ni de P95 global: `listIncidents()` sigue cargando datos completos y puede dominar la duración.
+
+**Regresión automatizada aislada:** `tools/preprod-tests/owner-bundle-vehicle-read-performance.test.mjs`: dos viviendas, temporales de ambos coches, aislamiento de propietario, solicitudes, vínculo histórico vía vivienda y vehículo, caso cero coches, caso cero viviendas y concurrencia de lectura de solicitudes. Integrada en `npm test` y la batería PRE de Pages.
+
+**Próximo gate:** CI en verde, fusionar por responsable a PRE, Deploy/Smoke, comprobar Inicio en navegador real y comparar tiempos/frío-caliente contra base de PRO sin escrituras. No ejecutar SQL, Edge, Cron, Auth, mails ni datos de prueba. Promoción selectiva a `main` solo tras aprobación posterior.
+
+
+## T05.2 — Lecturas acotadas de incidencias desde Inicio del propietario (15/12/2026)
+
+**Contexto medido:** tras PR #165, el operador borró las métricas históricas de su navegador y registró en PRE una muestra pequeña: `ownerBundle` 3 llamadas, media ~4.807 ms, P95 ~6.390 ms. Es una referencia **indicativa**, no comparativa ni prueba de mejora/empeoramiento. El formulario de seguimiento sin observación fue corregido aparte (PR #166, backend compartido); **esta optimización no toca ese contrato ni la base de datos**.
+
+**Hipótesis:** `ownerBundle()` filtra localmente incidentes después de llamar a `listIncidents()` sin ámbito. La función global obtiene filas de `incidents`, `incident_followups`, `file_objects` y solicita URLs de evidencia para todos los expedientes visibles, incluidos otros propietarios. El tiempo y el coste de lectura crecen con el histórico.
+
+**Cambio propuesto, únicamente en PRE:**
+- `ownerBundle` pasa a `listIncidents({dwellingIds, vehicleIds})`, usando las viviendas asignadas actualmente al propietario y los vehículos de esas viviendas. Mantiene el filtro final por `ID_Vivienda` / `ID_Vehiculo`, igual que antes: no se incorpora propietario histórico, matrícula coincidente, vehículo relacionado ni vivienda relacionada como criterio alternativo.
+- `listIncidents(scope=null)` preserva intacta su ruta global sin parámetros para ADMIN, ROOT, panel de incidencias, informes, exportaciones y documentación. La ruta acotada usa PostgREST `OR` por `dwelling_id` / `vehicle_id`, siempre bajo la RLS existente. Si el ámbito está explícitamente vacío, devuelve `[]` sin una lectura global.
+- Las consultas a `incident_followups` se acotan a los IDs activos y no absorbidos resultantes; los archivos de `file_objects` a dichos IDs y a sus seguimientos. Se siguen generando **todas** las URLs de evidencia necesarias para esos incidentes, sin descarga diferida ni cambios en fotografías, PDF, historial, puntuación, límites por día, QR o envíos.
+- `joinedReferenceData()` **se mantiene** para conservar el comportamiento actual de etiquetas de viviendas, responsable al hecho, vínculos y asociaciones de matrícula posteriores. Esto puede limitar el beneficio de rendimiento: medir, no prometer.
+
+**Regresiones offline:**
+- `tools/preprod-tests/owner-incidents-scoped-performance.test.mjs`: dos orígenes (vivienda/vehículo), seguimientos y fotografías, fotografías de seguimientos, expedientes absorbidos, no exposición de otros propietarios, ámbitos vacíos y ruta global intacta.
+- `tools/preprod-tests/owner-bundle-vehicle-read-performance.test.mjs`: verifica que el ámbito enviado coincide con las viviendas/vehículos ya recuperados.
+- Ambas se ejecutan en `npm test`; CI de PR a PRE usa base aislada para el resto, sin tocar remoto.
+
+**Verificación manual tras merge/Deploy/Smoke PRE (sin escrituras):**
+1. Iniciar sesión como PROPIETARIO con acceso legítimo. Confirmar que no faltan incidencias históricas vinculadas por vivienda o vehículo y que sus seguimientos/fotos se muestran.
+2. En un propietario sin incidencias (si existe una sesión disponible), comprobar vacío correcto. No crear incidencias de prueba.
+3. Borrar las métricas locales una sola vez; medir 3–5 cargas `ownerBundle` en la misma red/dispositivo, con caché fría y caliente anotadas. Comparar mediana, P95 y número de registros, sin concurrencia de estrés.
+4. Verificar ADMIN/ROOT: listado global de incidencias, PDF y detalles; no ejecutar envíos de correos, cierres ni cambios de estado.
+5. Solo si la experiencia mejora sin pérdida de casos o fotos, considerar promoción **selectiva** a PRO en otro PR. Si no mejora, diagnosticar `joinedReferenceData`, firmas de URLs y fases de carga; revertir **solo frontend** si aparecen regresiones.
+
+**Limitaciones conocidas:** filtros `IN` de URLs de PostgREST para ámbitos muy grandes podrían necesitar partición por lotes; no se introduce paginación ni SQL en este incremento. La comparación PRE/PRO todavía no separa automáticamente métricas de los dos entornos guardadas en el mismo navegador.
