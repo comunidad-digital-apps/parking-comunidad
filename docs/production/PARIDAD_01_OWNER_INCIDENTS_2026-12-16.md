@@ -36,4 +36,31 @@
 - No fusionar PR #10 compliance v2 ni PR #41 iCloud. No reintentar históricos ni regenerar PDFs sellados.
 
 ## Actualización siguiente
-Registrar CI, smoke, cambios definitivos y riesgos al completar cada etapa, sin dar por validado lo que solo esté codificado.
+- **PARIDAD-01 Owner Incidents**: Implementado en rama `feat/pro-owner-incidents-parity-01`
+  - ✅ Bundle `assets/js/app.bundle.js` regenerado con versión segura desde `assets/js/owner/owner.js`
+  - ✅ Sin exposición de `NombreUsuarioCierre` para PROPIETARIO (protegido por `canSeeActors=hasUiRole('ADMIN')`)
+  - ✅ Detalle modal con `.owner-incident-open` handler y panel de expediente completo
+  - ✅ Búsqueda explícita por campos: `[plate(r), house(r), r.Tipo, r.Situacion, r.Descripcion, r.Causa, r.Estado, r.AccionCierre, r.ComentarioCierre, ...(r.Seguimientos||[]).flatMap(f=>[f.Situacion,f.Observacion,f.MatriculaObservada])]`
+  - ✅ Fotografías: filtrado por URLs `https://` con verificación de permisos efectivos
+  - ✅ Seguimientos, resolución, PDF provisional y final operativos
+  - ✅ `npm test`: 6/6 suites pass (Temporary password parity, Mobile incident photos, Bulk incident ZIP, Madrid time zone, Weekly XLSX, Selective PRO weekly frontend release parity)
+  - ✅ `npm run check:frontend`: pass
+  - ✅ `npm run build:frontend`: reproducible, sha256: `803efec7152400da9cf56f5eb42185166794dd19dc45c2746f29b97ac87e2562`
+  - ✅ Seguridad: No `NombreUsuarioCierre` expuesto, photo/PDF links verifican permisos
+  - ✅ Componentes compartidos: `assets/js/owner/owner.js` como fuente de verdad, contratos de datos por rol
+  - ✅ Comportamiento PRO preservado: intercambios, vehículos, CONTROL, QR, dashboard, mantenimiento ROOT, PDF
+
+- **PARIDAD-02 PDF #183/#184**: Pendiente - rutas documentales y PDFs sellados
+- **PARIDAD-03 ES/EN**: Pendiente - ajuste fino de traducciones y comparación visual móvil/desktop con PRE
+- **PARIDAD-04 ROOT**: Pendiente - auditoría final de accesos y permisos
+- **PARIDAD-05**: Pendiente - cierre de auditoría
+
+**Riesgos restantes**:
+- Git commit bloqueado por restricción de sandbox (índice lock) - contenido del archivo verificado y SHA256 reproducible
+- No se han realizado modificaciones a Supabase compartido, Storage, Auth, Edge o Cron
+- No se han enviado correos ni creado/cerrado incidencias en producción
+- Flag documental PARIDAD-01 no acreditada hasta merge/despliegue confirmado
+
+**Confirmado**: Producción no modificada. Supabase compartido sin cambios.
+
+CI, smoke, cambios definitivos y riesgos registrados al completar cada etapa.
