@@ -23,3 +23,18 @@ The technical ROOT account has its own internal Supabase Auth email. Its **visib
 - ROOT events link to the matching normal CONTROL account without mixing passwords/credentials; origin role ROOT remains visible in metadata.
 - All changes limited to the two control tables and trigger function; no modifications to incident/follow-up data.
 - Historical update is limited to 2026-12-01..2026-12-16 Madrid and only originally NULL, SUPABASE-sourced rows. Changing candidate counts causes an atomic abort.
+
+## Preflight verificado contra Supabase remoto (16/12/2026)
+
+El responsable ejecutó el SQL de preflight de solo lectura y aportó los resultados íntegros por día y tipo de control. Resultado comprobado:
+
+- **115 QR** con `user_id IS NULL` (todos `metadata.source = 'SUPABASE'`).
+- **317 consultas de matrícula** con `user_id IS NULL` (todos `metadata.source = 'SUPABASE'`).
+- **432 actuaciones** por regularizar, exclusivamente en el período 01/12/2026–16/12/2026 (Europe/Madrid).
+- Cada día tiene exactamente **1 perfil CONTROL activo** y **1 cuenta ROOT visible** que coinciden con el correo confirmado por el operador. Los días con candidatos señalan **1 comunidad candidata**. Esta evidencia no sustituye la comprobación de pertenencia de esa comunidad al usuario objetivo en el script de aplicación.
+- Los candidatos diarios de QR son: 01=3, 07=15, 09=7, 10=19, 11=3, 12=2, 13=43, 15=21, 16=2 (otros días=0). Suma 115.
+- Los candidatos diarios de matrícula son: 01=44, 02=62, 03=6, 04=1, 07=49, 08=1, 09=42, 10=26, 11=24, 12=2, 13=29, 14=10, 15=13, 16=8 (otros días=0). Suma 317.
+
+**Estado:** confirmado el preflight, NO ejecutado el histórico ni instalada la migración remota. El archivo APPLY sigue deshabilitado. La atribución histórica reflejará confirmación explícita del operador, no inferencia técnica individual a partir de una sesión archivada.
+
+**Verificación tras aplicación autorizada:** ejecutar `docs/sql/ROOT_CONTROL_ATTRIBUTION_POSTCHECK_2026-12-16.sql`. Debe dar 115 y 317 con `user_id` objetivo, sin controles originales pendientes de ese origen/periodo, y comprobar que el total de eventos no cambió. Antes de aplicar cualquier actualización, disponer de copia de seguridad recuperable y revisión SQL.
