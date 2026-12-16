@@ -322,6 +322,56 @@ Deno.serve(async (request) => {
 
   try {
 
+    if (action === 'getUserLastActivities') {
+      // Existing authorization gate limits this to ADMIN/ROOT.
+      // The community comes from the authenticated actor, never the payload.
+      const members = await service.from('community_members')
+        .select('user_id').eq('community_id', actorCommunityId);
+      if (members.error) throw members.error;
+      const memberIds = new Set((members.data || [])
+        .map((row: AnyRow) => String(row.user_id)).filter(Boolean));
+      const lastActivities: Record<string, string | null> = {};
+      for (const id of memberIds) lastActivities[id] = null;
+
+      const sources = [
+        { table: 'qr_controls', actor: 'user_id' },
+        { table: 'plate_controls', actor: 'user_id' },
+        { table: 'incidents', actor: 'created_by' },
+        { table: 'incident_followups', actor: 'created_by' }
+      ];
+      const pageSize = 1000;
+      const maxPages = 50;
+      for (const { table, actor } of sources) {
+        let completed = false;
+        for (let page = 0; page < maxPages; page++) {
+          const start = page * pageSize;
+          const result = await service.from(table)
+            .select(`${actor},occurred_at`)
+            .eq('community_id', actorCommunityId)
+            .order('occurred_at', { ascending: false })
+            .order('id', { ascending: false })
+            .range(start, start + pageSize - 1);
+          if (result.error) throw result.error;
+          const rows = result.data || [];
+          for (const row of rows) {
+            const id = String(row[actor] || '');
+            const timestamp = row.occurred_at;
+            if (memberIds.has(id) && timestamp &&
+                (!lastActivities[id] || timestamp > lastActivities[id]!)) {
+              lastActivities[id] = timestamp;
+            }
+          }
+          if (rows.length < pageSize) {
+            completed = true;
+            break;
+          }
+        }
+        // Never present a partially collected history as complete.
+        if (!completed) throw new Error('No se pudo completar el historial de actividad.');
+      }
+      return jsonResponse(200, { lastActivities }, origin);
+    }
+
     if (action === 'getUserLastSignIns') {
       // The service-role lookup never runs for unauthenticated or non-ADMIN
       // callers: actor and role checks are performed before action dispatch.
