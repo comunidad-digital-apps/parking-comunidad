@@ -47,7 +47,13 @@ ok(!pdf.includes('Registrado por'), 'PDF excludes identity labels for creation a
 ok(!pdf.includes('Cerrada por'), 'PDF excludes identity labels for resolution');
 ok(pdf.includes("auditLine(`Seguimiento · intento"), 'PDF retains dated follow-up chronology without actor names');
 ok(pdf.includes('resolutionBox();'), 'PDF retains resolution and closure comment');
-ok(!pdf.includes('uploadIncidentCloseReports('), 'Browser does not prepare automatic closing attachments');
+// Explicit ADMIN/ROOT recovery is allowed only after the user deliberately
+// confirms a missing official PDF. A normal incident closure must not upload.
+ok(!admin.includes('await uploadIncidentCloseReports(closed') &&
+   (admin.match(/await uploadIncidentCloseReports\(/g)||[]).length===1 &&
+   admin.includes('if(prepareOfficialPdf){') &&
+   admin.includes("officialPdf.textContent='Preparar PDF oficial'"),
+   'Closing PDF upload requires explicit ADMIN confirmation and never runs on ordinary closure');
 ok(!admin.includes('prepareIncidentOpeningReports('), 'Browser does not prepare automatic opening attachments');
 ok(admin.includes('renderOfficialIncidentPdf(row,housingLabel,'), 'Browser previews still reuse the canonical renderer');
 const preparer=read('supabase/functions/parking-notifications/grouped-official-document-preparer.ts');

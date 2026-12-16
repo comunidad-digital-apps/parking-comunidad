@@ -333,6 +333,7 @@ Object.assign(PARKING_I18N.en,{
 
 
 const PARKING_UI_EN_EXACT={
+  'PDF ausente. Revisa el expediente antes de preparar el documento desde sus datos actuales.': 'PDF missing. Review the case before preparing a report from its current data.',
   // QR permanente, cambios entre plazas y estados sancionados.
   'Este QR identifica al vehículo; solo autoriza estacionar si está Activo con plaza asignada.': 'This QR identifies the vehicle; parking is only allowed when active with an assigned space.',
   'Este vehículo no tiene un QR disponible. Los Desasignados conservan su QR, pero no pueden estacionar.': 'This vehicle has no available QR. Unassigned vehicles keep their QR but cannot park.',
