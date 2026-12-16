@@ -16,21 +16,22 @@
       const kind = payload.kind;
 
       if (kind === 'users') {
-        // Read real Supabase Auth sign-in timestamps, not the Sheet-imported
-        // profiles.last_access_at value. This action is ADMIN/ROOT only.
-        const [rows, options, access] =
+        // Activity is independent of Auth sign-ins or renewed sessions.
+        const [rows, options, activity] =
           await Promise.all([
             listUsers(),
             formOptions(),
-            parkingAdmin('getUserLastSignIns')
+            parkingAdmin('getUserLastActivities')
           ]);
-        const lastSignIns = access?.lastSignIns || {};
-
+        if (!activity || !activity.lastActivities) {
+          throw new Error('No se pudo obtener la actividad de usuarios.');
+        }
+        const lastActivities = activity.lastActivities;
         return {
           rows: rows.map((row) => ({
             ...row,
-            LastAccessAt: Object.prototype.hasOwnProperty.call(lastSignIns, row.ID_Usuario)
-              ? lastSignIns[row.ID_Usuario] || ''
+            LastActivityAt: Object.prototype.hasOwnProperty.call(lastActivities, row.ID_Usuario)
+              ? lastActivities[row.ID_Usuario] || ''
               : ''
           })),
           options

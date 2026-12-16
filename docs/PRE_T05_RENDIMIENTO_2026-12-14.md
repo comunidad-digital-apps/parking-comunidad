@@ -120,3 +120,13 @@ Estos archivos fuente tienen blobs Git idénticos al comparar `main@3a11cd27` y 
 **Precauciones:** `last_sign_in_at` indica el último inicio de sesión conocido por Auth, **no la última actividad, ni el último uso de un token existente**. Los registros migrados pueden contener fechas antiguas procedentes de aprovisionamiento: no afirmar actividad humana sin otras evidencias. La cuenta ROOT técnica no se mezcla con la funcional CONTROL; las fechas se obtienen por UUID Auth de cada usuario, sin unir por email. No editar historiales ni importar firmas privadas.
 
 **Despliegue coordinado pendiente:** PRE y PRO comparten la misma Edge Function. Fusionar frontend PRE sin desplegar previamente esta acción haría que la pantalla Usuarios fallase; primero validar contrato aislado y autorizar explícitamente el despliegue no destructivo de la Edge Function común, verificar permisos ADMIN/ROOT y rechazo de PROPIETARIO/CONTROL, y después habilitar la UI en PRE y promover selectivamente a PRO. No desplegar automáticamente durante el merge/CI.
+
+## Gestión → Usuarios — fecha de última actividad operativa (16/12/2026)
+
+**Decisión:** sustituir la columna «Último inicio de sesión» por «Última actividad», sin tocar históricos Auth. El login no implica actividad ni representa uso con sesión persistente. Ejemplo: Ana Delgado tiene actuaciones el 08/12 aunque Auth registra el último login de noviembre.
+
+**Criterio:** máximo `occurred_at` entre `qr_controls.user_id`, `plate_controls.user_id`, `incidents.created_by` e `incident_followups.created_by`, por UUID funcional y comunidad. La corrección ROOT → CONTROL existente ya se refleja en atribuciones; no volver a regularizar. No incluye accesos a la web sin actuaciones. Sin movimientos, mostrar «—».
+
+**Implementación:** acción solo lectura `getUserLastActivities` en la Edge Function administrativa existente, autorizada solo para ADMIN/ROOT, con `actorCommunityId` derivada de la sesión, paginación y fallo explícito ante historial incompleto. La UI presenta `LastActivityAt` sin reutilizar `profiles.last_access_at` ni consultar Auth; se mantiene `getUserLastSignIns` por compatibilidad. Pruebas offline en `tools/preprod-tests/user-last-activity.test.mjs`, incluidas en `npm test`.
+
+**ATENCIÓN al despliegue:** PRE y PRO comparten la misma Edge Function. Desplegar la acción compatible en backend compartido **antes** de fusionar el frontend; no ejecutar SQL ni enviar correos. Probar datos ADMIN/ROOT, denegación CONTROL/PROPIETARIO, comunidad y fecha Madrid. No confundir última actividad con inicio de sesión.
