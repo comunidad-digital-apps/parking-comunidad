@@ -22,7 +22,7 @@ export async function prepareGroupedOfficialPdfs(
   if(target&&!PATH.test(target))throw new Error('OFFICIAL_PDF_INVALID_INCIDENT_ID');
   let builder=service.from('parking_notification_dispatch').select(
     'id,community_id,entity_id,event_type,event_at,event_snapshot,attachment_path,state,origin,release_state')
-    .eq('origin','live').eq('release_state','approved');
+    .eq('origin','live').in('release_state',['approved','held']);
   builder=target?builder.eq('entity_id',target).eq('event_type','incident.closed')
     .in('state',['pending','sent','failed'])
     :builder.eq('state','pending').in('event_type',['incident.created','incident.closed']);
@@ -31,13 +31,17 @@ export async function prepareGroupedOfficialPdfs(
     // the batch, otherwise old pending rows can starve new sealed events.
     .contains('event_snapshot',{official_document:{schema:'parking-official-document-v1'}})
     .is('attachment_path',null)
-    .order('created_at',{ascending:true}).limit(Math.min(30,Math.max(1,options.limit||10)));
+    .order('created_at',{ascending:true})
+    // Scan beyond the first batch; bounded failures cannot starve the next closing.
+    .limit(Math.min(300,Math.max(30,(options.limit||10)*10)));
   if(query.error)throw new Error('OFFICIAL_PDF_PREPARE_QUEUE_READ_FAILED');
   let ready=0,blocked=0,existing=0;
+  const maxReady=Math.min(30,Math.max(1,options.limit||10));
   for(const row of query.data||[]){
+    if(ready>=maxReady)break;
     if(!PATH.test(row.id)||!PATH.test(row.community_id)||!PATH.test(row.entity_id)||
        !['incident.created','incident.closed'].includes(row.event_type)||
-       row.origin!=='live'||row.release_state!=='approved'||
+       row.origin!=='live'||!['approved','held'].includes(row.release_state)||
        (target?!['pending','sent','failed'].includes(row.state):row.state!=='pending')){
       blocked++;continue;
     }
@@ -118,7 +122,7 @@ export async function prepareGroupedOfficialPdfs(
       const linked=await service.from('parking_notification_dispatch')
         .update({attachment_path:path})
         .eq('id',row.id).eq('state',row.state)
-        .eq('origin','live').eq('release_state','approved')
+        .eq('origin','live').in('release_state',['approved','held'])
         .is('attachment_path',null).select('id').maybeSingle();
       if(linked.error||!linked.data)
         throw new Error('OFFICIAL_PDF_BINDING_CONFLICT');
