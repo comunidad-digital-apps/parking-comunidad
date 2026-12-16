@@ -88,3 +88,13 @@ Estos archivos fuente tienen blobs Git idénticos al comparar `main@3a11cd27` y 
 5. Solo si la experiencia mejora sin pérdida de casos o fotos, considerar promoción **selectiva** a PRO en otro PR. Si no mejora, diagnosticar `joinedReferenceData`, firmas de URLs y fases de carga; revertir **solo frontend** si aparecen regresiones.
 
 **Limitaciones conocidas:** filtros `IN` de URLs de PostgREST para ámbitos muy grandes podrían necesitar partición por lotes; no se introduce paginación ni SQL en este incremento. La comparación PRE/PRO todavía no separa automáticamente métricas de los dos entornos guardadas en el mismo navegador.
+
+## T05.4a — Coalescencia de lecturas simultáneas de caché (16/12/2026)
+
+**Hipótesis comprobable en código (no benchmark remoto):** `createRuntime().cached()` almacenaba únicamente la respuesta resuelta. Tras caché fría, `listHousing`, `listVehicles`, `profilesById` y `joinedReferenceData` podían disparar cargas repetidas de una misma clave en paralelo, con el mismo TTL. Esta mejora introduce `inFlight` por clave y generación de invalidación: las llamadas simultáneas reutilizan una única promesa, un rechazo no queda cacheado y una petición anterior a `invalidate()` no puede reinsertar resultados obsoletos.
+
+**Seguridad:** NO mezcla claves distintas, NO cambia las políticas RLS ni la identidad de sesión, NO amplía el TTL. Como anteriormente, cada cambio de sesión debe seguir llamando `invalidate()` (comprobar consumidores). No añade datos personales a logs. Ningún cambio en SQL, Edge, Cron, Auth, Storage ni notificaciones.
+
+**Pruebas offline:** `tools/preprod-tests/runtime-cache-coalescing.test.mjs`: concurrencia, claves distintas, rechazos, invalidación en carrera y TTL. **La reducción de peticiones es una propiedad del caso concurrente, no una cifra demostrada en producción**. Antes de promover a PRO: CI, comprobación del bundle generado, smoke PRE y mediciones comparables frente a `dashboard` / `ownerBundle`. Si la sesión cambia sin invalidación o aparece fuga de datos, no fusionar; reparar invalidación primero.
+
+**Nota de prioridad:** este incremento independiente T05.4a no sustituye el diagnóstico T05.0 ni las mejoras T05.2/3 del dashboard y lista de incidencias.

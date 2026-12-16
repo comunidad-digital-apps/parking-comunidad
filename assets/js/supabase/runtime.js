@@ -77,6 +77,8 @@ export function createRuntime() {
 
   const CACHE_MS = 15000;
   const cache = new Map();
+  const inFlight = new Map();
+  let cacheGeneration = 0;
 
   let bootstrapCache = null;
   let publicStateCache = null;
@@ -92,20 +94,36 @@ export function createRuntime() {
       return hit.value;
     }
 
-    const value = await loader();
+    // Share only the same pending read; preserve each key's RLS/auth scope.
+    if (inFlight.has(key)) {
+      return inFlight.get(key);
+    }
 
-    cache.set(
-      key,
-      {
-        at: Date.now(),
-        value
+    const generation = cacheGeneration;
+    const pending = Promise.resolve().then(loader);
+    inFlight.set(key, pending);
+
+    try {
+      const value = await pending;
+      // Writes / logout may invalidate while a fetch is still pending.
+      // Never reinsert a stale response after invalidate().
+      if (generation === cacheGeneration) {
+        cache.set(key, {
+          at: Date.now(),
+          value
+        });
       }
-    );
-
-    return value;
+      return value;
+    } finally {
+      if (inFlight.get(key) === pending) {
+        inFlight.delete(key);
+      }
+    }
   };
 
   const invalidate = () => {
+    cacheGeneration += 1;
+    inFlight.clear();
     cache.clear();
     bootstrapCache = null;
   };
