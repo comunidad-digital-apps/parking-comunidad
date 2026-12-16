@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const js=fs.readFileSync('scanner/scanner.js','utf8');
+const html=fs.readFileSync('scanner/index.html','utf8');
+const locale=fs.readFileSync('assets/js/i18n.js','utf8');
+assert.match(html,/id="torch"[^>]*hidden/);
+assert.match(js,/getRunningTrackCapabilities\(\)/);
+assert.match(js,/applyVideoConstraints\(\{advanced:\[\{torch:enabled\}\]\}\)/);
+assert.match(js,/if\(torchAvailable\)await setTorch\(true\)/);
+assert.match(js,/if\(torchOn\)await setTorch\(false\)/);
+assert.match(js,/torchButton\.addEventListener\('click'/);
+assert.equal((locale.match(/torchOn:/g)||[]).length,2);
+assert.equal((locale.match(/torchOff:/g)||[]).length,2);
+console.log('OK: scanner flashlight enabled on start when supported, manual toggle, cleanup, ES/EN');

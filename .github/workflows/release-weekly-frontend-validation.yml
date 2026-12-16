@@ -1,0 +1,30 @@
+name: Release weekly frontend validation
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'assets/js/admin/incidents.js'
+      - 'assets/js/app.bundle.js'
+      - 'assets/js/supabase/router.js'
+      - 'package.json'
+      - 'tools/preprod-tests/release-weekly-frontend-parity.mjs'
+      - '.github/workflows/release-weekly-frontend-validation.yml'
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run check:frontend
+      - run: npm run build:vite
+      - run: node --check assets/js/admin/incidents.js
+      - run: node --input-type=module --check < assets/js/supabase/router.js

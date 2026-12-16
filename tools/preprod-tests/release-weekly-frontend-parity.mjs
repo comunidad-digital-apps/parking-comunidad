@@ -1,0 +1,28 @@
+// Selective release verification for frontend on main. Shared Edge Function v29 validated separately.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const read=p=>fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+const ui=read('assets/js/admin/incidents.js');
+const router=read('assets/js/supabase/router.js');
+const bundle=read('assets/js/app.bundle.js');
+const start=ui.indexOf('function currentWeekMadrid()');
+const end=ui.indexOf('function previousWeekMadrid()',start);
+assert.ok(start>=0&&end>start,'Madrid current-week helper is present');
+const sandbox={Date,Intl};
+vm.runInNewContext(ui.slice(start,end)+';this.week=currentWeekMadrid;',sandbox);
+const week=sandbox.week();
+assert.match(week.start,/^\d{4}-\d{2}-\d{2}$/);
+assert.equal((Date.parse(week.end)-Date.parse(week.start))/86400000,7);
+assert.equal(new Date(week.start+'T12:00:00Z').getUTCDay(),1);
+assert.match(router,/case 'downloadCurrentWeeklyReport':/);
+assert.match(router,/action:'download-current-weekly-report'/);
+assert.match(router,/response.data instanceof Blob/);
+assert.match(router,/ADMIN requerido/);
+assert.match(ui,/incident-weekly-current-download/);
+assert.match(ui,/Informe_Incidencias_PROVISIONAL_/);
+assert.match(ui,/parkingMadridDateTime\(version.generated_at\)\|\|version.id/);
+assert.match(bundle,/incident-weekly-current-download/);
+assert.match(bundle,/parkingMadridDateTime\(version.generated_at\)\|\|version.id/);
+assert.doesNotMatch(ui,/option.textContent=.*version.generated_at\|\|version.id/);
+console.log('Selective PRO weekly frontend release parity: OK');

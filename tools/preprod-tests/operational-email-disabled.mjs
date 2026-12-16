@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const src=readFileSync('supabase/functions/parking-notifications/index.ts','utf8');
+const auth=readFileSync('assets/js/supabase/auth.js','utf8');
+assert.match(src,/const OPERATIONAL_EMAILS_DISABLED = Deno\.env\.get\('OPERATIONAL_EMAILS_DISABLED'\) !== 'false';/);
+assert.match(src,/async function processOutbox[^]*?if\(OPERATIONAL_EMAILS_DISABLED\) return \{sent:0,failed:0,blocked:0,mode:'MANUAL_ONLY'\};/);
+const outbox=src.slice(src.indexOf('async function processOutbox('),src.indexOf('async function authenticatedAdmin('));
+assert.match(outbox,/sendWithPrimaryFailover\(/);
+assert.match(outbox,/PARKING_EMAIL_TRANSPORT/);
+assert.match(outbox,/resend-with-mailapp-fallback/);
+assert.doesNotMatch(outbox,/sendViaGmailApi\(|sendViaAppsScript\(|sendViaResend\(/);
+assert.match(auth,/resetPasswordForEmail\(/,'Supabase Auth password recovery remains available');
+console.log('OK: operational emails default to MANUAL_ONLY; password recovery remains separate');

@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const read = p => fs.readFileSync(p, 'utf8');
+const migration = read('supabase/migrations/20261204013000_request_creation_root_actor_fk.sql');
+const prior = read('supabase/migrations/20261203093000_request_actor_membership_fk.sql');
+const original = read('supabase/migrations/20261029012500_owner_vehicle_request_parity.sql');
+const legacyFunction = original.match(/create or replace function public\.create_parking_request\([\s\S]*?grant execute on function public\.create_parking_request\(uuid,text,text,date,date\) to authenticated;/)?.[0];
+const correctedFunction = migration.match(/create or replace function public\.create_parking_request\([\s\S]*?grant execute on function public\.create_parking_request\(uuid,text,text,date,date\) to authenticated;/)?.[0];
+assert.ok(legacyFunction, 'Original create_parking_request body must exist');
+assert.ok(correctedFunction, 'Corrective create_parking_request body must exist');
+assert.equal((legacyFunction.match(/\(select auth\.uid\(\)\)/g)||[]).length,1);
+assert.equal(correctedFunction,legacyFunction.replace('v_vehicle.community_id, (select auth.uid()), v_vehicle.dwelling_id','v_vehicle.community_id, private.parking_request_actor(v_vehicle.community_id), v_vehicle.dwelling_id'),'Only actor attribution may change');
+assert.match(prior,/create or replace function private\.parking_request_actor\(p_community_id uuid\)/);
+assert.match(prior,/if private\.is_root\(\) then\s*return null;/);
+assert.match(prior,/cm\.community_id = p_community_id[\s\S]*?cm\.user_id = v_uid[\s\S]*?cm\.state = 'Activo'/);
+assert.match(prior,/raise exception 'El usuario autenticado no tiene una membresía activa en la comunidad\.'/);
+assert.match(prior,/revoke all on function private\.parking_request_actor\(uuid\) from public, anon, authenticated;/);
+assert.match(migration,/begin;[\s\S]*commit;/);
+assert.match(correctedFunction,/private\.has_community_role\(v_vehicle\.community_id, array\['ADMIN'\]::text\[\]\)/);
+assert.match(correctedFunction,/private\.owns_vehicle\(v_vehicle\.id\)/);
+assert.match(correctedFunction,/Ya existe una solicitud abierta de este tipo para el vehículo/);
+assert.match(correctedFunction,/grant execute on function public\.create_parking_request\(uuid,text,text,date,date\) to authenticated;/);
+console.log('Request actor FK parity: ROOT NULL actor, active members preserved, authorization and request contracts unchanged');
