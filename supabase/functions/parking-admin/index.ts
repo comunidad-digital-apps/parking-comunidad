@@ -404,6 +404,34 @@ Deno.serve(async (request) => {
         if (!completed) throw new Error('No se pudo completar el historial de auditoría.');
       }
 
+      // Last login is another possible activity signal. Preserve the existing
+      // Auth UUID boundary: never match by email (technical ROOT differs from
+      // the functional CONTROL user). No session/token data is returned.
+      {
+        const perPage = 1000;
+        const maxAuthPages = 20;
+        let completed = false;
+        for (let page = 1; page <= maxAuthPages; page++) {
+          const result = await service.auth.admin.listUsers({ page, perPage });
+          if (result.error) throw result.error;
+          const users = result.data?.users || [];
+          for (const user of users) {
+            const id = String(user.id || '');
+            const timestamp = user.last_sign_in_at || null;
+            if (memberIds.has(id) && timestamp &&
+                (!lastActivities[id] || timestamp > lastActivities[id]!)) {
+              lastActivities[id] = timestamp;
+            }
+          }
+          if (users.length < perPage) {
+            completed = true;
+            break;
+          }
+        }
+        // Incomplete Auth pagination must never masquerade as an empty login.
+        if (!completed) throw new Error('No se pudo completar el historial de accesos Auth.');
+      }
+
       return jsonResponse(200, { lastActivities }, origin);
     }
 
