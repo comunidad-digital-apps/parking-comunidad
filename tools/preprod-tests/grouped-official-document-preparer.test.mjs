@@ -119,6 +119,34 @@ test('old pending summaries cannot starve the first fully sealed new event',asyn
  assert.equal(f.get().uploaded,1);
  assert.equal(f.get().links,1);
 });
+test('future live held closing prepares PDF but does not release email',async()=>{
+ const frozen=snap();frozen.event_type='incident.closed';
+ const held={...row(frozen),event_type:'incident.closed',release_state:'held'};
+ const f=fixture(held);
+ const result=await prepareGroupedOfficialPdfs(f.service,{enabled:true});
+ assert.equal(result.ready,1);
+ assert.equal(f.get().uploaded,2);
+ assert.equal(held.release_state,'held');
+ assert.equal(held.state,'pending');
+});
+test('historical held closure without frozen snapshot remains untouched',async()=>{
+ const held={...row(),event_type:'incident.closed',release_state:'held'};
+ const f=fixture(held);
+ const result=await prepareGroupedOfficialPdfs(f.service,{enabled:true});
+ assert.equal(result.ready,0);
+ assert.equal(f.get().uploaded,0);
+ assert.equal(f.get().writes,0);
+});
+test('invalid sealed rows do not starve a valid closing in bounded scan',async()=>{
+ const invalid=snap();invalid.entity_id='44444444-4444-4444-8444-444444444444';
+ const blocked=Array.from({length:15},(_,j)=>({
+   ...row(invalid),id:'44444444-4444-4444-8444-'+String(j+1).padStart(12,'0')
+ }));
+ const f=fixture([...blocked,row(snap())]);
+ const result=await prepareGroupedOfficialPdfs(f.service,{enabled:true,limit:1});
+ assert.equal(result.ready,1);
+ assert.equal(result.blocked,15);
+});
 test('existing orphan event PDF is verified and linked without overwriting',async()=>{
  const f=fixture(row(snap()));
  const path=c+'/incidents/'+id+'/opening-'+dispatch+'.pdf';
@@ -174,7 +202,7 @@ test('worker is isolated from notification sends and recovery approvals',()=>{
  const source=fs.readFileSync(file,'utf8');
  assert.doesNotMatch(source,/sendViaResend|sendWithPrimaryFailover|parking_approve_recovery/);
  assert.match(source,/eq\('origin','live'\)/);
- assert.match(source,/eq\('release_state','approved'\)/);
+ assert.match(source,/in\('release_state',\['approved','held'\]\)/);
  assert.match(source,/upsert:false/);
  const main=fs.readFileSync(new URL('../../supabase/functions/parking-notifications/index.ts',import.meta.url),'utf8');
  assert.match(main,/PARKING_DOCUMENT_PREPARATION_ENABLED/);
