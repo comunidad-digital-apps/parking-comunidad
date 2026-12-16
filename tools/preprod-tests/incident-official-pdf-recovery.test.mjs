@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../../assets/js/admin/incidents.js',import.meta.url),'utf8');
 const start=source.indexOf('async function uploadIncidentCloseReports(');
-const end=source.indexOf('// Authenticated email deep-link;',start);
+const end=source.indexOf('async function openIncidentPdfForRow(',start);
 const actionStart=source.indexOf("const officialPdf=$('#inc-detail-official-pdf');");
 const actionEnd=source.indexOf("const close=$('#inc-detail-close-case');",actionStart);
 test('ADMIN and ROOT recover a missing PDF with the same strict renderer',async()=>{
