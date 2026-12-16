@@ -15,17 +15,17 @@ function fixture(action) {
   listVehicles:async()=>[],listRequests:async()=>[],listIncidents:async()=>[],parkingAdmin:action
  });
 }
-test('uses last movement, not last login, including user with no movement',async()=>{
+test('shows newest timestamp from backend, including login-only users',async()=>{
  const api=fixture(async name=>{
   assert.equal(name,'getUserLastActivities');
-  return {lastActivities:{ana:'2026-12-08T10:30:34Z',eduardo:null}};
+  return {lastActivities:{ana:'2026-12-08T10:30:34Z',eduardo:'2026-12-03T18:10:37Z'}};
  });
  const res=await api.managerData({kind:'users'});
  assert.equal(res.rows[0].LastActivityAt,'2026-12-08T10:30:34Z');
- assert.equal(res.rows[1].LastActivityAt,'');
+ assert.equal(res.rows[1].LastActivityAt,'2026-12-03T18:10:37Z');
  assert.equal(res.rows[0].LastAccessAt,'2026-10-28');
 });
-test('failed or missing data never silently fall back to old login',async()=>{
+test('failed or missing combined data never silently fall back to imported timestamp',async()=>{
  await assert.rejects(fixture(async()=>{throw Error('offline');}).managerData({kind:'users'}),/offline/);
  await assert.rejects(fixture(async()=>({})).managerData({kind:'users'}),/No se pudo obtener/);
 });
@@ -36,6 +36,11 @@ test('read-only action takes four sources, actor scope and pagination',()=>{
  assert.ok(a.includes("actor: 'user_id'"));
  assert.ok(a.includes("actor: 'created_by'"));
  assert.ok(a.includes("service.from('audit_log')"));
+ assert.ok(a.includes("service.auth.admin.listUsers({ page, perPage })"));
+ assert.ok(a.includes("user.last_sign_in_at || null"));
+ assert.ok(a.includes("memberIds.has(id) && timestamp"));
+ assert.ok(a.includes("No se pudo completar el historial de accesos Auth."));
+
  assert.ok(a.includes("'id,actor_user_id,occurred_at,action,entity'"));
  assert.ok(a.includes(".eq('source', 'APPLICATION')"));
  assert.ok(a.includes("String(row.actor_user_id || '')"));

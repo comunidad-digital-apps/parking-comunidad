@@ -140,3 +140,13 @@ Estos archivos fuente tienen blobs Git idénticos al comparar `main@3a11cd27` y 
 **Compatibilidad:** solo cambia la acción existente `getUserLastActivities` de `parking-admin`. El frontend y su contrato permanecen intactos. Se agregan aserciones offline en `tools/preprod-tests/user-last-activity.test.mjs`, y la consulta tiene paginación con fallo explícito ante resultados incompletos.
 
 **Gates:** PRE/PRO usan la misma Edge Function. No desplegar automáticamente; aprobar el backend compartido tras CI, comprobar ADMIN/ROOT, rechazo de CONTROL/PROPIETARIO, auditoría de propietarios con cambios reales, usuarios sin actividad, y ausencia de atribución por `user_id` o correo. Las lecturas sin evento registrado no aparecen.
+
+## Gestión → Usuarios — fecha única de última actividad (16/12/2026)
+
+**Decisión final del operador:** mantener **solo** la columna «Última actividad», sin columnas ni contador de operaciones. Mostrar la fecha más reciente de (1) último login de Supabase Auth (`last_sign_in_at`), (2) cambios auditados `audit_log` por `actor_user_id` y (3) escaneos QR, búsquedas, incidencias creadas y seguimientos con atribución funcional. El máximo se calcula sobre timestamps completos antes de convertirlos para mostrar Madrid.
+
+**Backend:** reutilizar `getUserLastActivities` de `parking-admin` (contrato frontend idéntico). Tras leer movimientos y auditoría, recorrer Auth mediante `service.auth.admin.listUsers` con paginación completa, actualizando por UUID **solo miembros** de la comunidad autorizada. Nunca cruzar email ROOT técnico/CONTROL ni atribuir operaciones del usuario afectado al actor equivocado. Si falla la paginación, devolver error, no fechas parciales.
+
+**Interpretación:** una fecha puede proceder únicamente de login aunque no existan operaciones. Un guion indica **ausencia de señal en las tres fuentes**, no prueba que nunca haya utilizado la web. No se crea telemetría de navegación, ni se cambian columnas de la interfaz, auditoría histórica, Auth, SQL o registros. Tests offline actualizados para usuario con actividad y usuario con solo login, permisos y seguridad de Auth.
+
+**Activación:** el frontend de PRE ya invoca esta acción, pero la Edge Function es compartida con PRO: validar CI, aprobar y desplegar de forma controlada desde commit exacto, comprobar fechas de casos conocidos y el rechazo CONTROL/PROPIETARIO. Ningún despliegue automático al fusionar.
