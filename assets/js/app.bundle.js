@@ -5851,9 +5851,36 @@ function incidentEvidenceLinks(row,label='Evidencia'){
 }
 async function incidentPdfImage(url){
   try{
-    const res=await fetch(url,{cache:'no-store'});
+    let imageUrl=String(url||'');
+    const apiUrl=window.SUPABASE_CONFIG?.url;
+    if(apiUrl&&imageUrl){
+      const signed=new URL(imageUrl,location.href);
+      const api=new URL(apiUrl);
+      const prefix='/storage/v1/object/sign/parking-private/';
+      if(signed.protocol==='https:'&&signed.origin===api.origin&&
+         signed.pathname.startsWith(prefix)){
+        // Case views cache signed links for 15 minutes. Refresh evidence on
+        // demand, preserving the strict no-missing-photos PDF requirement.
+        const objectPath=decodeURIComponent(signed.pathname.slice(prefix.length));
+        if(!/^[a-f0-9-]{36}\/pending\/[^/?#]+$/i.test(objectPath)||
+           objectPath.includes('..'))throw new Error('Invalid private photo path');
+        const sb=window.parkingSupabase;
+        if(!sb?.storage?.from)throw new Error('Supabase evidence reader unavailable');
+        const fresh=await sb.storage.from('parking-private')
+          .createSignedUrl(objectPath,120);
+        if(fresh.error||!fresh.data?.signedUrl)
+          throw new Error('Private photo link could not be refreshed');
+        const freshUrl=new URL(fresh.data.signedUrl,api);
+        if(freshUrl.protocol!=='https:'||freshUrl.origin!==api.origin||
+           !freshUrl.pathname.startsWith(prefix))
+          throw new Error('Invalid refreshed private photo URL');
+        imageUrl=freshUrl.href;
+      }
+    }
+    const res=await fetch(imageUrl,{cache:'no-store'});
     if(!res.ok)throw new Error('image');
     const blob=await res.blob();
+    if(!blob.size)throw new Error('Empty image');
     return await new Promise((ok,no)=>{
       const r=new FileReader();
       r.onload=()=>ok(r.result);
