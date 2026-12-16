@@ -4,10 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const source = fs.readFileSync(new URL('../../assets/js/supabase/runtime.js', import.meta.url), 'utf8');
-const previousWindow = globalThis.window;
 globalThis.window = { SUPABASE_CONFIG: { url: 'https://example.invalid', publishableKey: 'offline-key' }, parkingSupabase: {} };
 const { createRuntime } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
-globalThis.window = previousWindow;
 
 const deferred = () => {
   let resolve;
