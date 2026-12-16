@@ -76,3 +76,11 @@
 - GitHub Actions: `https://github.com/floresderiviera/parking-comunidad/actions/runs/49247089318`, `https://github.com/floresderiviera/parking-comunidad/actions/runs/49247197462`.
 
 **Control de cambios de esta actualización:** solo documentación. No afecta al despliegue, correo, SQL, datos ni seguridad.
+
+## Atribución funcional ROOT en incidencias/seguimientos — 16/12/2026
+
+**REMOTO informado por operador:** la función `private.parking_incident_actor(uuid)` se sustituyó directamente en el único Supabase de PRE/PRO para registrar el único CONTROL activo de la comunidad cuyo email coincide con el login visible de ROOT. Los usuarios autenticados no ROOT conservan su propio UUID de membresía. No se fusionaron cuentas Auth. El mapeo devolvió una sola correspondencia válida. Se regularizaron exactamente **70 incidencias y 74 seguimientos** históricos del 01–16/12 (hora Madrid), con 0 `created_by` sin autor en las comprobaciones; otros usuarios conservaron sus registros. **No repetir el backfill.**
+
+**CÓDIGO versionado en PR selectivo:** `supabase/migrations/20261216173000_root_incident_followup_actor_control.sql`, con test pgTAP `supabase/tests/042_root_incident_followup_actor_control.sql`. No contiene updates históricos. La función también es utilizada por rutas de cierre (`closed_by`, `resolved_by`); validar dichos consumidores, no asumir que solo afecta a altas. Este es un cambio exclusivamente SQL/documentación, **no** promoción general de PRE a PRO.
+
+**Pendiente:** prueba autenticada de alta y seguimiento ROOT posteriores al cambio, verificación de cierres/solicitudes, reconciliar historial de migraciones remotas antes de cualquier nuevo despliegue. PRE y PRO comparten base: **no ejecutar `db push` ni SQL manual al fusionar**. El estado SQL remoto no queda demostrado solo por GitHub; la evidencia procede de consultas comunicadas por el operador. Los totales del Excel por día necesitan una exportación posterior, pues se observó pasar de 144 a 145 seguimientos.
