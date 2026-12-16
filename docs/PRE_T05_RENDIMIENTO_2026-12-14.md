@@ -130,3 +130,13 @@ Estos archivos fuente tienen blobs Git idénticos al comparar `main@3a11cd27` y 
 **Implementación:** acción solo lectura `getUserLastActivities` en la Edge Function administrativa existente, autorizada solo para ADMIN/ROOT, con `actorCommunityId` derivada de la sesión, paginación y fallo explícito ante historial incompleto. La UI presenta `LastActivityAt` sin reutilizar `profiles.last_access_at` ni consultar Auth; se mantiene `getUserLastSignIns` por compatibilidad. Pruebas offline en `tools/preprod-tests/user-last-activity.test.mjs`, incluidas en `npm test`.
 
 **ATENCIÓN al despliegue:** PRE y PRO comparten la misma Edge Function. Desplegar la acción compatible en backend compartido **antes** de fusionar el frontend; no ejecutar SQL ni enviar correos. Probar datos ADMIN/ROOT, denegación CONTROL/PROPIETARIO, comunidad y fecha Madrid. No confundir última actividad con inicio de sesión.
+
+## Gestión → Usuarios — sumar movimientos de auditoría (16/12/2026)
+
+**Decisión funcional:** «Última actividad» refleja también cambios auditados por propietarios y administradores, no únicamente las cuatro operaciones de CONTROL. Se calcula el máximo `occurred_at` entre QR, búsqueda de matrícula, alta de incidencia, seguimiento y `audit_log` de la comunidad; no equivale a último login ni última visita.
+
+**Autoría segura:** se utiliza exclusivamente `actor_user_id` de auditoría, **nunca** `user_id` (que puede ser el usuario afectado) ni `actor_email` (ROOT técnico y CONTROL funcional comparten email visible). Solo `source = 'APPLICATION'`: se excluyen `LEGACY_SHEET` y `MIGRATION`. Los eventos `ROOT_*` sobre entidad `SYSTEM` son de sesión técnica y no cuentan como actividad operativa. La actividad ROOT técnica no se atribuye artificialmente al usuario funcional por email. Las cuatro fuentes actuales permanecen sin cambios.
+
+**Compatibilidad:** solo cambia la acción existente `getUserLastActivities` de `parking-admin`. El frontend y su contrato permanecen intactos. Se agregan aserciones offline en `tools/preprod-tests/user-last-activity.test.mjs`, y la consulta tiene paginación con fallo explícito ante resultados incompletos.
+
+**Gates:** PRE/PRO usan la misma Edge Function. No desplegar automáticamente; aprobar el backend compartido tras CI, comprobar ADMIN/ROOT, rechazo de CONTROL/PROPIETARIO, auditoría de propietarios con cambios reales, usuarios sin actividad, y ausencia de atribución por `user_id` o correo. Las lecturas sin evento registrado no aparecen.
