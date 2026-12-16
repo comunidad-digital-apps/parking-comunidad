@@ -322,6 +322,41 @@ Deno.serve(async (request) => {
 
   try {
 
+    if (action === 'getUserLastSignIns') {
+      // The service-role lookup never runs for unauthenticated or non-ADMIN
+      // callers: actor and role checks are performed before action dispatch.
+      // Scope the returned identifiers to this actor's community only.
+      const members = await service.from('community_members')
+        .select('user_id')
+        .eq('community_id', actorCommunityId);
+      if (members.error) throw members.error;
+      const memberIds = new Set((members.data || []).map((row: AnyRow) => String(row.user_id)));
+      const lastSignIns: Record<string, string | null> = {};
+      if (!memberIds.size) return jsonResponse(200, { lastSignIns }, origin);
+
+      // auth.admin.listUsers is paginated. Fail closed if its result cannot
+      // be fully scanned; a partial page must never look like "no login".
+      const perPage = 1000;
+      const maxPages = 20;
+      let completed = false;
+      for (let page = 1; page <= maxPages; page++) {
+        const result = await service.auth.admin.listUsers({ page, perPage });
+        if (result.error) throw result.error;
+        const users = result.data?.users || [];
+        for (const user of users) {
+          if (memberIds.has(String(user.id))) {
+            lastSignIns[user.id] = user.last_sign_in_at || null;
+          }
+        }
+        if (users.length < perPage) {
+          completed = true;
+          break;
+        }
+      }
+      if (!completed) throw new Error('No se pudo completar el inventario de sesiones Auth.');
+      return jsonResponse(200, { lastSignIns }, origin);
+    }
+
     if (action === 'backupExport') {
       if (!actorProfile.data?.is_root) {
         return jsonResponse(
