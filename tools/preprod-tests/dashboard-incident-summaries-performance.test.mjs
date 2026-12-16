@@ -17,7 +17,7 @@ const makeIncident = ({ id, state='Abierta', when='2026-12-10T12:00:00Z',
   merged_into_incident_id:merged
 });
 
-function createFixture(incidentRows) {
+function createFixture(incidentRows, incidentError = null) {
   const events=[];
   let fullListCalls=0;
   let invoiceCalls=0;
@@ -35,7 +35,7 @@ function createFixture(incidentRows) {
           order(col,opts){
             assert.equal(col,'occurred_at');
             assert.equal(opts.ascending,false);
-            return Promise.resolve({data:incidentRows,error:null});
+            return Promise.resolve({data:incidentRows,error:incidentError});
           }
         };
         return data;
@@ -86,10 +86,8 @@ test('same permission scope as RLS incident rows, no other incidental request',a
   assert.equal(fixture.fullListCalls(),0);
 });
 
-test('PostgREST read errors are propagated, not replaced with zero incidents',async()=>{
-  const f=createFixture([]);
-  const original=f.api.dashboard;
-  // Validate normal read contract with isolated mock; no try/catch fallback exists.
-  assert.match(source,/const rows = unwrap\([\s\S]*?sb\.from\('incidents'\)/);
-  assert.equal(typeof original,'function');
+test('PostgREST read failures propagate instead of showing zero incidents',async()=>{
+  const fixture = createFixture([], new Error('RLS/read failed'));
+  await assert.rejects(fixture.api.dashboard(), /RLS\/read failed/);
+  assert.equal(fixture.fullListCalls(),0);
 });
