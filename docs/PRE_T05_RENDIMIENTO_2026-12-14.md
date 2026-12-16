@@ -96,3 +96,17 @@ Estos archivos fuente tienen blobs Git idénticos al comparar `main@3a11cd27` y 
 **Mejora:** `createRuntime().cached()` comparte peticiones simultáneas de la **misma clave** mediante `inFlight`; conserva TTL 15 s, no persiste errores, y una generación de invalidación impide que una lectura antigua vuelva a poblar la caché tras `invalidate()`. No combina claves diferentes ni modifica RLS. Tests offline: `tools/preprod-tests/runtime-cache-coalescing.test.mjs`, incorporado a `npm test`.
 
 **Gates:** comprobar GitHub diff con ausencia de borrados no autorizados y CI (pruebas, bundle, Vite); revisar invalidación al cerrar sesión y tras escrituras, y verificar smoke PRE tras eventual merge. Medir tiempos reales comparables en Owner/Dashboard antes de concluir aceleración. PRE/PRO comparten Supabase: no hay migración, escritura ni consulta remota de carga en este incremento. **No promover a PRO sin medición y validación funcional.**
+
+## T05.2 — Proyección ligera de incidencias del Dashboard (16/12/2026)
+
+**Problema verificado en código:** `dashboard()` utilizaba `listIncidents()`, que descarga expedientes completos, seguimientos, `file_objects`, referencias y potencialmente metadatos de último control, y resuelve evidencias aunque el Dashboard únicamente usa estado, fecha, tipo, matrícula observada, IDs de vivienda/vehículo e intentos. Ese coste no era necesario para pintar estadísticas y avisos.
+
+**Cambio acotado PRE:** `dashboardIncidentSummaries()` consulta directamente `public.incidents` por PostgREST bajo **la misma sesión y RLS vigente**, seleccionando solo nueve columnas. Excluye expedientes absorbidos como `listIncidents()` y conserva el orden descendente por `occurred_at`. La representación enviada al cálculo del Dashboard preserva `ID_Incidencia`, `FechaHora`, `Estado`, `Tipo`, `MatriculaObservada`, `ID_Vivienda`, `ID_Vehiculo` e `Intentos`. No introduce filtros nuevos que oculten históricos. La ruta `listIncidents()` continúa íntegra en listados, detalle, PDF y descargas.
+
+**Alcance de eficiencia garantizado por diseño:** evita pedir `incident_followups`, `file_objects`, firmas de evidencias, referencias y RPC de últimos controles **solo para la lectura de incidencias del Dashboard**. Continúa obteniendo todas las filas visibles de `incidents` para preservar tendencias, antigüedad y avisos; no es paginación ni prueba de reducción cuantitativa de P95. El resto del Dashboard mantiene sus lecturas.
+
+**Pruebas offline:** `tools/preprod-tests/dashboard-incident-summaries-performance.test.mjs`, incluida en `npm test`: conteos abiertos y repetidos, exclusión de absorbidos, alertas, ausencia de lectura completa y ámbito de RLS sin bypass. Una evaluación real en PRE debe medir 3–5 cargas, conteos y latencia antes/después, con usuarios ADMIN/ROOT/PROPIETARIO autorizados, sin pruebas de carga ni escrituras.
+
+**Protección de integridad:** comparar el árbol y todos los blob SHA antes de publicar: ningún archivo se elimina, solo cambia `dashboard.js`, `package.json`, este documento y se añade el test. No se toca el bundle de `assets/js/app.bundle.js`: el generador `tools/frontend/build-bundle.mjs` solo agrupa módulos frontend no Supabase, por lo que este módulo se carga por su propio archivo.
+
+**Gates pendientes:** CI aislado, comprobación de accesos por rol, Dashboard visual/contador, Deploy/Smoke PRE y medición comparativa. No aplicar SQL, no alterar Edge/Auth/RLS ni enviar correos. Promoción selectiva PRO tras validación y aprobación.

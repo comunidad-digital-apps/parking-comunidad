@@ -22,6 +22,31 @@
       throw new Error('ParkingSupabaseDashboard: faltan dependencias.');
     }
 
+    // Dashboard only needs a compact, RLS-filtered incident projection.
+    // The full listIncidents() continues to load follow-ups, evidence and
+    // last-control metadata for the incident list, detail, PDF and exports.
+    async function dashboardIncidentSummaries() {
+      const rows = unwrap(
+        await sb.from('incidents')
+          .select('id,occurred_at,state,type,observed_plate,dwelling_id,vehicle_id,attempts,merged_into_incident_id')
+          .order('occurred_at', { ascending: false })
+      ) || [];
+
+      // Keep exactly the same absorbed-incident exclusion as listIncidents().
+      return rows
+        .filter((row) => !row.merged_into_incident_id)
+        .map((row) => ({
+          ID_Incidencia: row.id,
+          FechaHora: row.occurred_at,
+          Estado: row.state,
+          Tipo: row.type,
+          MatriculaObservada: row.observed_plate || '',
+          ID_Vivienda: row.dwelling_id || '',
+          ID_Vehiculo: row.vehicle_id || '',
+          Intentos: row.attempts || 1
+        }));
+    }
+
     async function dashboard() {
       const [
         summary,
@@ -35,7 +60,7 @@
         listHousing(),
         listVehicles(),
         listRequests(),
-        listIncidents(),
+        dashboardIncidentSummaries(),
         unwrap(
           await sb
             .from('temporary_periods')
