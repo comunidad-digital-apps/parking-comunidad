@@ -88,3 +88,11 @@ Estos archivos fuente tienen blobs Git idénticos al comparar `main@3a11cd27` y 
 5. Solo si la experiencia mejora sin pérdida de casos o fotos, considerar promoción **selectiva** a PRO en otro PR. Si no mejora, diagnosticar `joinedReferenceData`, firmas de URLs y fases de carga; revertir **solo frontend** si aparecen regresiones.
 
 **Limitaciones conocidas:** filtros `IN` de URLs de PostgREST para ámbitos muy grandes podrían necesitar partición por lotes; no se introduce paginación ni SQL en este incremento. La comparación PRE/PRO todavía no separa automáticamente métricas de los dos entornos guardadas en el mismo navegador.
+
+## T05.4a — Reintroducción segura de la caché concurrente (16/12/2026)
+
+**Incidente y recuperación:** el PR #174 creó accidentalmente un árbol Git incompleto (PRE pasó de 461 a 3 entradas); el PR #175 restauró el árbol exacto del commit anterior, pasando el CI de validación aislada y publicando Pages PRE. La optimización del #174 quedó revertida. **No reutilizar su commit, árbol Git ni hacer merge de ramas completas.** Este nuevo PR nace de `supabase-poc@08fc3590` y verifica explícitamente que su árbol incluye todos los archivos previos y solo modifica los cuatro archivos previstos.
+
+**Mejora:** `createRuntime().cached()` comparte peticiones simultáneas de la **misma clave** mediante `inFlight`; conserva TTL 15 s, no persiste errores, y una generación de invalidación impide que una lectura antigua vuelva a poblar la caché tras `invalidate()`. No combina claves diferentes ni modifica RLS. Tests offline: `tools/preprod-tests/runtime-cache-coalescing.test.mjs`, incorporado a `npm test`.
+
+**Gates:** comprobar GitHub diff con ausencia de borrados no autorizados y CI (pruebas, bundle, Vite); revisar invalidación al cerrar sesión y tras escrituras, y verificar smoke PRE tras eventual merge. Medir tiempos reales comparables en Owner/Dashboard antes de concluir aceleración. PRE/PRO comparten Supabase: no hay migración, escritura ni consulta remota de carga en este incremento. **No promover a PRO sin medición y validación funcional.**
