@@ -35,6 +35,13 @@ test('read-only action takes four sources, actor scope and pagination',()=>{
  for(const table of ['qr_controls','plate_controls','incidents','incident_followups'])assert.ok(a.includes("table: '"+table+"'"));
  assert.ok(a.includes("actor: 'user_id'"));
  assert.ok(a.includes("actor: 'created_by'"));
+ assert.ok(a.includes("service.from('audit_log')"));
+ assert.ok(a.includes("'id,actor_user_id,occurred_at,action,entity'"));
+ assert.ok(a.includes(".eq('source', 'APPLICATION')"));
+ assert.ok(a.includes("String(row.actor_user_id || '')"));
+ assert.ok(!a.includes("String(row.user_id || '')"));
+ assert.ok(a.includes("startsWith('ROOT_')"));
+ assert.ok(a.includes("No se pudo completar el historial de auditoría"));
  assert.ok(a.includes(".eq('community_id', actorCommunityId)"));
  assert.ok(a.includes("if (!completed) throw"));
  assert.ok(backend.indexOf("if (!isAdmin) return jsonResponse(403")<backend.indexOf("if (action === 'getUserLastActivities')"));

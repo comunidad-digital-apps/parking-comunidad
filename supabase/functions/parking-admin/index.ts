@@ -369,6 +369,41 @@ Deno.serve(async (request) => {
         // Never present a partially collected history as complete.
         if (!completed) throw new Error('No se pudo completar el historial de actividad.');
       }
+      // Audit records changes by owners and administrators as well as
+      // controls. actor_user_id identifies the performer; user_id may identify
+      // the affected account, never use it for authorship.
+      // Ignore historical import/migration and technical session events.
+      {
+        let completed = false;
+        for (let page = 0; page < maxPages; page++) {
+          const start = page * pageSize;
+          const result = await service.from('audit_log')
+            .select('id,actor_user_id,occurred_at,action,entity')
+            .eq('community_id', actorCommunityId)
+            .eq('source', 'APPLICATION')
+            .order('occurred_at', { ascending: false })
+            .order('id', { ascending: false })
+            .range(start, start + pageSize - 1);
+          if (result.error) throw result.error;
+          const rows = result.data || [];
+          for (const row of rows) {
+            if (String(row.action || '').startsWith('ROOT_') &&
+                String(row.entity || '').toUpperCase() === 'SYSTEM') continue;
+            const id = String(row.actor_user_id || '');
+            const timestamp = row.occurred_at;
+            if (memberIds.has(id) && timestamp &&
+                (!lastActivities[id] || timestamp > lastActivities[id]!)) {
+              lastActivities[id] = timestamp;
+            }
+          }
+          if (rows.length < pageSize) {
+            completed = true;
+            break;
+          }
+        }
+        if (!completed) throw new Error('No se pudo completar el historial de auditoría.');
+      }
+
       return jsonResponse(200, { lastActivities }, origin);
     }
 
