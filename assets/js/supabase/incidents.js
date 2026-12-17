@@ -178,7 +178,6 @@
       add('Otra');
     } else if (type === 'Acceso no autorizado') {
       if (vehicle && state === 'Suspendido') add('Mantener suspensión');
-      if (vehicle && state === 'Activo' && !moto && (situation === 'QR revocado' || vehicle.QR_Estado === 'Revocado')) add('Renovar QR');
       add('Datos corregidos'); add('Otra');
     } else if (type === 'QR no presentado') {
       add('Otra');

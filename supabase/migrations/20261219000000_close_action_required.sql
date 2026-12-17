@@ -7,6 +7,9 @@ begin;
 -- 2. p_comment no sea vacío o solo espacios
 -- 3. La acción seleccionada debe estar en el catálogo válido para el tipo de incidencia
 -- "Sin actuación" es válida solo si se selecciona explícitamente
+--
+-- NOTA: Según PR #189, "Renovar QR" y "Dar de baja" NO están permitidas desde
+-- resolución de incidencias. Deben hacerse mediante solicitud.
 
 create or replace function public.close_parking_incident(
   p_incident_id uuid, p_action text, p_comment text
@@ -20,7 +23,7 @@ declare
   v_incident public.incidents%rowtype;
   v_vehicle public.vehicles%rowtype;
   v_qr_vehicle public.vehicles%rowtype;
-  v_allowed text[] := array['Sin actuación','Aviso al propietario']::text[];
+  v_allowed text[] := array['Sin actuación','Aviso al propietario','Revocar QR','Suspender vehículo','Mantener suspensión','Datos corregidos','Otra']::text[];
   v_state text;
   v_moto boolean := false;
   v_action text;
@@ -31,8 +34,8 @@ begin
   if v_incident.state='Cerrada' then raise exception 'La incidencia ya fue cerrada por otro usuario o proceso.'; end if;
 
   -- F10: Validar que el comentario es obligatorio y no está vacío/solo espacios
-  if btrim(coalesce(p_comment,'')) = '' then 
-    raise exception 'El comentario de cierre es obligatorio.'; 
+  if btrim(coalesce(p_comment,'')) = '' then
+    raise exception 'El comentario de cierre es obligatorio.';
   end if;
 
   if v_incident.vehicle_id is not null then
@@ -40,6 +43,8 @@ begin
     v_state := v_vehicle.state;
     v_moto := v_vehicle.type='Moto';
   end if;
+
+  v_allowed := array['Sin actuación','Aviso al propietario']::text[];
 
   if v_incident.type='Uso indebido' then
     if v_incident.situation='Cesión de QR' then
@@ -75,10 +80,8 @@ begin
     elsif v_vehicle.id is not null and v_state='Suspendido' then v_allowed:=array_append(v_allowed,'Mantener suspensión'); end if;
     v_allowed:=array_append(v_allowed,'Otra');
   elsif v_incident.type='Acceso no autorizado' then
+    -- Renovar QR no está permitido: solo mediante solicitud (PR #189)
     if v_vehicle.id is not null and v_state='Suspendido' then v_allowed:=array_append(v_allowed,'Mantener suspensión'); end if;
-    if v_vehicle.id is not null and v_state='Activo' and not v_moto and (v_incident.situation='QR revocado' or v_vehicle.qr_state='Revocado') then
-      v_allowed:=array_append(v_allowed,'Renovar QR');
-    end if;
     v_allowed:=array_append(v_allowed,'Datos corregidos');
     v_allowed:=array_append(v_allowed,'Otra');
   elsif v_incident.type='QR no presentado' then
@@ -110,13 +113,10 @@ begin
       if v_vehicle.id is null then raise exception 'Esta incidencia no está vinculada a un vehículo del sistema.'; end if;
       perform public.revoke_vehicle_qr(v_vehicle.id);
     end if;
-  elsif v_action='Renovar QR' then
-    if v_vehicle.id is null then raise exception 'Esta incidencia no está vinculada a un vehículo del sistema.'; end if;
-    perform public.renew_vehicle_qr(v_vehicle.id);
   elsif v_action='Suspender vehículo' then
     if v_vehicle.id is null then raise exception 'Esta incidencia no está vinculada a un vehículo del sistema.'; end if;
     if v_vehicle.state<>'Activo' then raise exception 'Solo se puede suspender un vehículo activo.'; end if;
-    update public.vehicles set state='Suspendido' where id=v_vehicle.id;
+    update public.vehicles set state='Suspendido',slot=null,qr_token=null,qr_state=null where id=v_vehicle.id;
     update public.requests set
       state='Rechazada',resolved_at=now(),resolved_by=(select auth.uid()),
       resolution_notes='El vehículo fue suspendido al resolver una incidencia.'
