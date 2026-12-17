@@ -23,7 +23,7 @@ declare
   v_incident public.incidents%rowtype;
   v_vehicle public.vehicles%rowtype;
   v_qr_vehicle public.vehicles%rowtype;
-  v_allowed text[] := array['Sin actuación','Aviso al propietario','Revocar QR','Suspender vehículo','Mantener suspensión','Datos corregidos','Otra']::text[];
+  v_allowed text[] := array['Sin actuación','Aviso al propietario']::text[];
   v_state text;
   v_moto boolean := false;
   v_action text;
