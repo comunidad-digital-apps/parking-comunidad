@@ -803,6 +803,11 @@
         const row = accessCandidate(payload, observedIdentity, ctx, crypto.randomUUID());
         if (row) return [row];
       }
+      // NEW: Handle habitual no vigente case - do not throw error, create access incident instead
+      if (observedIdentity && observedIdentity.get('kind') == 'HABITUAL_NO_VIGENTE') {
+        const row = accessCandidate(payload, observedIdentity, ctx, crypto.randomUUID());
+        if (row) return [row];
+      }
       if (['QR no corresponde con matrícula', 'Uso indebido'].includes(String(payload.Tipo || ''))) {
         throw new Error('La matrícula observada corresponde al mismo vehículo (matrícula habitual o temporal vigente). Selecciona otra incidencia si corresponde.');
       }
