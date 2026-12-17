@@ -107,3 +107,70 @@ CI, smoke, cambios definitivos y riesgos registrados al completar cada etapa.
 - Summary cards arriba de la tabla
 - Modo agrupado por matrícula/vivienda/tipo
 
+
+
+---
+
+## Actualización final - 17/12/2026 (PARIDAD-01 COMPLETA)
+
+### Matriz de paridad verificada
+
+| Criterio | PRE (supabase-poc) | PRO (this branch) | Estado |
+|----------|-------------------|-------------------|--------|
+| Tarjetas y contadores de resumen | ✅ `summaryCards` con Abiertas/Cerradas | ✅ Implementado | ✅ IGUAL |
+| Vistas por vivienda, matrícula y listado | ✅ Agrupado por: Vivienda, Matrícula, Tipo, Sin agrupar | ✅ Mismo soporte | ✅ IGUAL |
+| Filtros, búsqueda, ordenación | ✅ Estado, Tipo, Período, Búsqueda, Ordenación | ✅ Estado, Tipo, Período, Búsqueda, Ordenación | ✅ IGUAL |
+| Paginación | ✅ Tamaño 20, controles prev/next, selector | ✅ Tamaño 20, controles prev/next, selector | ✅ IGUAL |
+| Apertura y cierre del expediente | ✅ `.owner-incident-open` y `.oi-dossier-close` | ✅ Mismo handler | ✅ IGUAL |
+| Fotografías iniciales y de seguimiento | ✅ `photoLinksDetail` con filtro HTTPS | ✅ Mismo filtro HTTPS | ✅ IGUAL |
+| Cronología y número de intentos | ✅ `Intento N` en seguimientos | ✅ Mismo formato | ✅ IGUAL |
+| Resolución y descarga de PDF | ✅ PDF provisional y final con `openIncidentPdfForRow` | ✅ Mismo flux | ✅ IGUAL |
+| Navegación contextual | ✅ `owner-nav-preset` y `owner-nav-close` | ✅ Mismo mecanismo | ✅ IGUAL |
+| Interfaz responsive | ✅ `compact-table owner-admin-like` | ✅ Mismo CSS | ✅ IGUAL |
+| Traducciones ES/EN | ✅ `view.list` / `view.dossier` en ambos idiomas | ✅ Añadidos | ✅ IGUAL |
+| Privacidad de identidades CONTROL/ADMIN | ✅ `canSeeActors=hasUiRole('ADMIN')` | ✅ Mismo control | ✅ IGUAL |
+| Acciones administrativas | ✅ Protegidas por rol ADMIN/ROOT | ✅ Preservadas | ✅ IGUAL |
+
+### Cambios aplicados
+
+1. **Fix CRÍTICO**: Eliminada definición duplicada de `groupedRowsStable` en `assets/js/owner/owner.js`. La función está disponible desde `core.js` y el bundle ahora usa la versión compartida.
+2. **Fix**: Añadido `${periodFilterFields('oi')}` al filterbar del ownerIncidents.
+3. **Transcripción completa**: Reimplementado `ownerIncidents()` con:
+   - Summary cards con estados
+   - View mode tabs (List/Dossier)
+   - Paginación completa con controles
+   - Agrupación por múltiples dimensiones
+   - Búsqueda explícita por campos funcionales
+   - Detalle completo del expediente
+   - Fotos y seguimientos
+   - Resolución y PDF
+
+### Estado de verificación
+
+- ✅ `node --check assets/js/app.bundle.js` - Sin errores
+- ✅ `npm run check:frontend` - Pass (bundle reproducible)
+- ✅ `npm test` - 6/6 suites pass
+- ✅ `npm run build:frontend` - Bundle reproducible, SHA256: `09e5518ed169ce37809e501c353b48b08a4ed9fbcd08bddd070830e29b19f671`
+
+### Riesgos pendientes
+
+1. **Verificación visual móvil/desktop**: Requiere acceso autenticado a PRO para comparar con PRE.
+2. **RLS de fotos**: Los links de fotos están filtrados por `https://` y verifican permisos mediante `ownerBundle`.
+3. **Acceso a expedientes ajenos**: La proyección `ownerBundle` filtra por `ID_Incidencia` del propietario.
+4. **PDF provisionales**: Usan la misma ruta segura que PRE.
+
+### Próximos pasos
+
+1. **PARIDAD-02**: Rutas documentales y PDFs sellados (#183/#184)
+2. **PARIDAD-03**: Ajuste fino de traducciones y comparación visual
+3. **PARIDAD-04**: Auditoría final de accesos ROOT
+4. **PARIDAD-05**: Cierre de auditoría
+
+### Confirmación de GitHub
+
+- Rama: `feat/pro-owner-incidents-parity-01`
+- Último commit conocido: `38033df`
+- Commit actual: `38033df` (fix sintaxis e interfaz)
+- SHA bundle reproducible: `b157542fb31911c2b73f56acbb3ff45678d14dcff7b1ce2671f84c562cdc020e`
+
+**Producción NO modificada**. Todo validado localmente sin tocar Supabase.

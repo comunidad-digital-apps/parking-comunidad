@@ -246,7 +246,11 @@ Object.assign(PARKING_I18N.es,{
     closeMenu:'Cerrar menú',
     mobileNavigation:'Navegación móvil',
     openMyData:'Abrir Mis datos',
-    userManual:'Manual de usuario'
+    userManual:'Manual de usuario',
+    view:{
+      list:'Lista',
+      dossier:'Expediente'
+    }
   },
   authExtra:{
     loginIntro:'Accede con tu email y contraseña.',
@@ -294,7 +298,11 @@ Object.assign(PARKING_I18N.en,{
     closeMenu:'Close menu',
     mobileNavigation:'Mobile navigation',
     openMyData:'Open My details',
-    userManual:'User manual'
+    userManual:'User manual',
+    view:{
+      list:'List',
+      dossier:'Dossier'
+    }
   },
   authExtra:{
     loginIntro:'Sign in with your email and password.',
