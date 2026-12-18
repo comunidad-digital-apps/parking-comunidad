@@ -103,15 +103,13 @@ const checks = [
   ],
   [
     'workflow publica entry Vite en PROD',
-    workflow.includes(
-      'main-src/dist/assets/js/supabase/entry.js'
-    )
+    workflow.includes('publish_frontend main-src _site') &&
+    workflow.includes('cp "$src/dist/assets/js/supabase/entry.js" "$dst/assets/js/supabase/entry.js"')
   ],
   [
     'workflow publica entry Vite en PRE',
-    workflow.includes(
-      'pre-src/dist/assets/js/supabase/entry.js'
-    )
+    workflow.includes('publish_frontend pre-src _site/preproduccion') &&
+    workflow.includes('cp "$src/dist/assets/js/supabase/entry.js" "$dst/assets/js/supabase/entry.js"')
   ]
 ];
 
