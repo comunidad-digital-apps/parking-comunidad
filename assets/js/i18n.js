@@ -6,6 +6,7 @@ const PARKING_I18N={
       title:'Descarga del PDF oficial',
       downloading:'Preparando descarga segura…',
       started:'Descarga iniciada. Puedes cerrar esta pestaña.',
+      reconstructed:'Informe reconstruido descargado. No es el PDF oficial del cierre.',
       retry:'Descargar de nuevo',
       failed:'No se pudo completar la descarga.'
     },
@@ -122,6 +123,7 @@ const PARKING_I18N={
       title:'Official PDF download',
       downloading:'Preparing secure download…',
       started:'Download started. You can close this tab.',
+      reconstructed:'Reconstructed report downloaded. This is not the official PDF recorded at closure.',
       retry:'Download again',
       failed:'The download could not be completed.'
     },

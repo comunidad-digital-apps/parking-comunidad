@@ -41,10 +41,10 @@ async function handleOfficialPdfEmailDownload(){
     pending=true;retry.hidden=true;retry.disabled=true;
     status.textContent=t('mailPdf.downloading');
     try{
-      await downloadIncidentPdfFromEmailLink(id);
+      const outcome=await downloadIncidentPdfFromEmailLink(id);
       // Avoid duplicate downloads and do not leave a CASE_URL behind.
       history.replaceState(history.state,'',cleanUrl());
-      status.textContent=t('mailPdf.started');
+      status.textContent=t(outcome==='reconstructed'?'mailPdf.reconstructed':'mailPdf.started');
       // Browsers can silently suppress an automatic download; offer a manual retry.
       retry.hidden=false;retry.disabled=false;
     }catch(error){
