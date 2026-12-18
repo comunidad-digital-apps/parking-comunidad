@@ -10,6 +10,9 @@ begin;
 --
 -- NOTA: Según PR #189, "Renovar QR" y "Dar de baja" NO están permitidas desde
 -- resolución de incidencias. Deben hacerse mediante solicitud.
+--
+-- SEGURIDAD: El check de merge debe venir DESPUÉS de has_community_role para
+-- no revelar información a usuarios no autorizados sobre incidencias absorbidas.
 
 create or replace function public.close_parking_incident(
   p_incident_id uuid, p_action text, p_comment text
@@ -30,7 +33,10 @@ declare
 begin
   select * into v_incident from public.incidents where id=p_incident_id for update;
   if not found then raise exception 'Incidencia no encontrada.'; end if;
+  -- PERMISSIONS CHECK FIRST - prevents unauthorized users from discovering absorbed incidents
   if not private.has_community_role(v_incident.community_id,array['ADMIN']::text[]) then raise exception 'No tienes permisos.'; end if;
+  -- Absorbed check after authorization - user is authorized to see this info
+  if v_incident.merged_into_incident_id is not null then raise exception 'La incidencia fue absorbida por otro expediente.'; end if;
   if v_incident.state='Cerrada' then raise exception 'La incidencia ya fue cerrada por otro usuario o proceso.'; end if;
 
   -- F10: Validar que el comentario es obligatorio y no está vacío/solo espacios
@@ -118,14 +124,15 @@ begin
     if v_vehicle.state<>'Activo' then raise exception 'Solo se puede suspender un vehículo activo.'; end if;
     update public.vehicles set state='Suspendido',slot=null,qr_token=null,qr_state=null where id=v_vehicle.id;
     update public.requests set
-      state='Rechazada',resolved_at=now(),resolved_by=(select auth.uid()),
+      state='Rechazada',resolved_at=now(),resolved_by=private.parking_incident_actor(v_incident.community_id),
       resolution_notes='El vehículo fue suspendido al resolver una incidencia.'
      where vehicle_id=v_vehicle.id and type='RENOVACION_QR' and state='Abierta';
   end if;
 
   -- F10: Usar la acción normalizada en lugar de coalesce
+  -- Usar parking_incident_actor para manejar ROOT (retorna NULL) y ADMIN correctamente
   update public.incidents set
-    state='Cerrada', closed_at=now(), closed_by=(select auth.uid()),
+    state='Cerrada', closed_at=now(), closed_by=private.parking_incident_actor(v_incident.community_id),
     close_action=v_action, close_comment=p_comment
   where id=p_incident_id returning * into v_incident;
   return to_jsonb(v_incident);
