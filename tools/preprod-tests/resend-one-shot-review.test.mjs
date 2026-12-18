@@ -4,6 +4,8 @@ import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {prepareResendPilot,sendApprovedResendPilot,PILOT_CONFIRMATION} from '../resend/one-shot.mjs';
+// Offline fixture, never a production secret.
+process.env.PARKING_APP_URL='https://parking.example.org/parking-comunidad/';
 function fixture(){
   const directory=mkdtempSync(join(tmpdir(),'resend-pilot-test-'));
   const keyFile=join(directory,'secret');
