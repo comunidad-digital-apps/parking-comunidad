@@ -49,7 +49,7 @@ function fixture(record){
      return {
        select(){reads++;return this;},
        eq(key,val){
-         assert.ok(['origin','release_state','state','id'].includes(key));
+         assert.ok(['origin','release_state','state','id','entity_id','event_type'].includes(key));
          predicates.push(item=>item[key]===val);return this;
        },
        in(key,values){predicates.push(item=>values.includes(item[key]));return this;},
