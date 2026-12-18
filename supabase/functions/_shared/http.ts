@@ -5,7 +5,8 @@ export function allowedOrigins(): Set<string> {
     Deno.env.get('ALLOWED_ORIGIN') || '',
     Deno.env.get('ALLOWED_ORIGINS') || '',
     Deno.env.get('SUPABASE_URL') || '',
-    'https://floresderiviera.github.io'
+    'https://floresderiviera.github.io',
+    'https://comunidad-digital-apps.github.io'
   ].flatMap((value) => value.split(',')).map((value) => value.trim().replace(/\/$/, '')).filter(Boolean);
   return new Set(configured);
 }

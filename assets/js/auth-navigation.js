@@ -476,7 +476,7 @@ function isMobileViewport(){return window.matchMedia&&window.matchMedia('(max-wi
 function userManualUrl(){
   const language=currentLanguage()==='en'?'en':'es';
   // One shared Pages manual for PRE and PRO.
-  return 'https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang='+language;
+  return 'https://comunidad-digital-apps.github.io/parking-comunidad/docs/user-manual/manual.html?lang='+language;
 }
 
 function openUserManual(){
