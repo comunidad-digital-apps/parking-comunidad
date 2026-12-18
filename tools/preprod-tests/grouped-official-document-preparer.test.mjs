@@ -208,3 +208,30 @@ test('worker is isolated from notification sends and recovery approvals',()=>{
  assert.match(main,/PARKING_DOCUMENT_PREPARATION_ENABLED/);
  assert.match(main,/enabled:Deno\.env\.get\('PARKING_DOCUMENT_PREPARATION_ENABLED'\)==='true'/);
 });
+test('closed incident with sent state is prepared in default mode',async()=>{
+ const closed=snap();closed.event_type='incident.closed';
+ const sent={...row(closed),event_type:'incident.closed',state:'sent'};
+ const f=fixture(sent);
+ const result=await prepareGroupedOfficialPdfs(f.service,{enabled:true});
+ assert.equal(result.ready,1);
+ assert.equal(f.get().uploaded,2);
+ assert.equal(sent.state,'sent'); // state should remain unchanged
+});
+test('closed incident with failed state is prepared in default mode',async()=>{
+ const closed=snap();closed.event_type='incident.closed';
+ const failed={...row(closed),event_type:'incident.closed',state:'failed'};
+ const f=fixture(failed);
+ const result=await prepareGroupedOfficialPdfs(f.service,{enabled:true});
+ assert.equal(result.ready,1);
+ assert.equal(f.get().uploaded,2);
+ assert.equal(failed.state,'failed'); // state should remain unchanged
+});
+test('closed incident with obsolete state is prepared in default mode',async()=>{
+ const closed=snap();closed.event_type='incident.closed';
+ const obsolete={...row(closed),event_type:'incident.closed',state:'obsolete'};
+ const f=fixture(obsolete);
+ const result=await prepareGroupedOfficialPdfs(f.service,{enabled:true});
+ assert.equal(result.ready,1);
+ assert.equal(f.get().uploaded,2);
+ assert.equal(obsolete.state,'obsolete'); // state should remain unchanged
+});
