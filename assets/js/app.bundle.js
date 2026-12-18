@@ -2396,7 +2396,7 @@ function loadExternal(key,urls,globalName){
 }
 const ensureQr=()=>loadExternal('qr',['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js','https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'],'QRCode');
 const ensureScanner=()=>loadExternal('scanner',['https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js','https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'],'Html5Qrcode');
-function qrTarget(token){const base=WEB_APP_URL||location.href.split('?')[0];return base+'?q='+encodeURIComponent(token)}
+function qrTarget(token){return String(token||'').trim()}
 function qrSize(){return Math.max(220,Math.min(280,window.innerWidth-80))}
 
 const qrPngCache=new Map();
@@ -4826,7 +4826,7 @@ async function configurationView(initialTab='identity'){
     if(initialTab==='system')await renderSystem();else if(initialTab==='compliance')await renderCompliance();else if(initialTab==='data')await renderData();else await renderIdentity();
   }catch(e){err(e)}
 }
-function controlScannerUrl(){const returnUrl=WEB_APP_URL||location.href.split('?')[0];return EXTERNAL_SCANNER_URL+'?return='+encodeURIComponent(returnUrl)+'&lang='+encodeURIComponent(currentLanguage())}
+function controlScannerUrl(){return EXTERNAL_SCANNER_URL}
 async function control(token=''){
   if(token){
     $('#main').innerHTML=`<section class="hero"><h1>Control de acceso</h1><p>Comprobando el código escaneado.</p></section><div id="control-body"><section class="card loading-state"><div class="spinner"></div><h2>Comprobando QR…</h2><p class="muted">Validando vehículo y autorización de acceso.</p></section></div>`;
