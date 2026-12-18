@@ -183,3 +183,12 @@ test('weekly report goes only to designated ADMIN despite accidental owner ID',(
   assert.equal(mail.recipient,DESIGNATED_ADMIN);
   assert.deepEqual(mail.cc,[]);
 });
+
+test('configured app URL works with trailing slash omitted and no domain constant',()=>{
+  const configured='https://parking.example.org/parking-comunidad';
+  const email=grouped(base,people,configured,identity);
+  assert.match(email.template.variables.CASE_URL,
+    /^https:\/\/parking\.example\.org\/parking-comunidad\/\?openIncident=/);
+  assert.throws(()=>grouped(base,people,'https://parking.example.org/parking-comunidad/?redirect=evil',identity));
+  assert.throws(()=>grouped(base,people,'https://user:pass@parking.example.org/parking-comunidad/',identity));
+});
