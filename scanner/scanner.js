@@ -52,21 +52,26 @@ function parkingToken(text){
   }catch(_err){return ''}
 }
 function validParkingUrl(text){return !!parkingToken(text)}
-function scanTarget(text){
-  const token=parkingToken(text);if(!token)return '';
+// A QR scanner can be opened through a shared URL: never trust its return= value.
+function scannerReturnTarget(){
   const base=new URL('../',location.href);
   let target;
   try{target=new URL(returnUrl||base.href,location.href)}catch(_err){target=base}
-  if(target.origin!==base.origin||![base.pathname,base.pathname+'index.html'].includes(target.pathname))target=base;
+  if(target.origin!==base.origin||![base.pathname,base.pathname+'index.html'].includes(target.pathname))return base;
+  return target;
+}
+function scanTarget(text){
+  const token=parkingToken(text);if(!token)return '';
+  const target=scannerReturnTarget();
   target.searchParams.set('q',token);
   target.hash='';
   return target.href;
 }
 function plateSearchTarget(){
-  const base=new URL('../',location.href);
-  let target;try{target=new URL(returnUrl||base.href,location.href)}catch(_err){target=base}
-  if(target.origin!==base.origin||![base.pathname,base.pathname+'index.html'].includes(target.pathname))target=base;
-  target.searchParams.delete('q');target.hash='control-plate-search';return target.href;
+  const target=scannerReturnTarget();
+  target.searchParams.delete('q');
+  target.hash='control-plate-search';
+  return target.href;
 }
 async function stop(){if(scanner){if(torchOn)await setTorch(false);try{await scanner.stop()}catch(e){}try{scanner.clear()}catch(e){}scanner=null}torchAvailable=false;torchOn=false;updateTorchButton()}
 async function start(){
@@ -91,7 +96,7 @@ async function start(){
 torchButton.addEventListener('click',()=>setTorch(!torchOn));
 fallback.addEventListener('click',start);
 plateSearchButton.addEventListener('click',async()=>{if(done)return;done=true;await stop();window.location.href=plateSearchTarget()});
-back.addEventListener('click',async()=>{done=true;await stop();if(returnUrl){window.location.href=returnUrl}else if(history.length>1){history.back()}else{window.location.href=new URL('../',location.href).href}});
+back.addEventListener('click',async()=>{done=true;await stop();window.location.href=scannerReturnTarget().href});
 window.addEventListener('pagehide',()=>{stop()});
 async function publicState(){
   try{

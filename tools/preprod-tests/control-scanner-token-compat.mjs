@@ -42,7 +42,12 @@ for(const prefix of ['/parking-comunidad/','/parking-comunidad/preproduccion/'])
       assert.equal(target(invalid),'','invalid QR cannot navigate');
     }
   }
-  const {ctx}=scannerContext(prefix,'https://evil.example/steal');
-  assert.equal(vm.runInContext('scanTarget('+JSON.stringify(uuid)+')',ctx),base+'?q='+uuid,'untrusted return URL rejected');
+  for(const external of ['https://evil.example/steal','https://floresderiviera.github.io/other-app/','javascript:alert(1)']){
+    const {ctx}=scannerContext(prefix,external);
+    assert.equal(vm.runInContext('scanTarget('+JSON.stringify(uuid)+')',ctx),base+'?q='+uuid,'untrusted return URL rejected');
+    assert.equal(vm.runInContext('scannerReturnTarget().href',ctx),base,'back button also rejects untrusted return');
+  }
+  const {ctx:validCtx}=scannerContext(prefix,base);
+  assert.equal(vm.runInContext('scannerReturnTarget().href',validCtx),base,'valid return URL preserved');
 }
 console.log('OK: old HTTPS QR and new UUID-only QR route to current PRE/PRO app without opening QR URL');
