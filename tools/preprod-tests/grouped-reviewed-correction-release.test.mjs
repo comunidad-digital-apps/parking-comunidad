@@ -108,11 +108,11 @@ test('correction email uses accurate current plate, owner To/admin CC and explic
   mail.attachments=[{filename:'Incidencia_Estacionamiento.jpg',
     content:Buffer.from([255,216,255,1,2,3,4,5,6,7,8,9]).toString('base64'),
     content_id:'incident-photo',content_type:'image/jpeg'}];
-  const body=validateResendInput(mail,{apiKey:'re_abcdefghijklm',from:'notificaciones@parking-comunidad.cloudns.ph'});
+  const body=validateResendInput(mail,{apiKey:'re_abcdefghijklm',from:'notificaciones@parking-comunidad.cloudns.ph',appUrl:'https://comunidad-digital-apps.github.io/parking-comunidad/'});
   assert.match(body.subject,/datos corregidos/i);
   assert.match(body.html,/HM269WD/);
   assert.match(body.html,/cid:incident-photo/);
   assert.throws(()=>validateResendInput({...mail,template:{id:'incident-notification',
-    variables:{}}},{apiKey:'re_abcdefghijklm',from:'notificaciones@parking-comunidad.cloudns.ph'}),
+    variables:{}}},{apiKey:'re_abcdefghijklm',from:'notificaciones@parking-comunidad.cloudns.ph',appUrl:'https://comunidad-digital-apps.github.io/parking-comunidad/'}),
     /dedicated rendered/);
 });
