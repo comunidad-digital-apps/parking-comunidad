@@ -102,7 +102,7 @@ function fixture({denySent=false,historical=false}={}){
 test('after accepting a real-looking email, sent write respects NOT NULL without retries',async()=>{
   const f=fixture();
   const result=await processGroupedDispatch(f.service,
-    'https://floresderiviera.github.io/parking-comunidad/',f.opts,f.deps);
+    'https://comunidad-digital-apps.github.io/parking-comunidad/',f.opts,f.deps);
   assert.deepEqual(result,{mode:'GROUPED',sent:1,failed:0,blocked:0});
   assert.equal(f.sent.length,1);
   assert.equal(f.dispatch.state,'sent');
@@ -116,7 +116,7 @@ test('after accepting a real-looking email, sent write respects NOT NULL without
 test('post-provider SQL error retains a no-retry hold and structured error message',async()=>{
   const f=fixture({denySent:true});
   const result=await processGroupedDispatch(f.service,
-    'https://floresderiviera.github.io/parking-comunidad/',f.opts,f.deps);
+    'https://comunidad-digital-apps.github.io/parking-comunidad/',f.opts,f.deps);
   assert.deepEqual(result,{mode:'GROUPED',sent:0,failed:1,blocked:0});
   assert.equal(f.sent.length,1);
   assert.equal(f.dispatch.state,'failed');
@@ -129,13 +129,13 @@ test('post-provider SQL error retains a no-retry hold and structured error messa
 test('historical auto-drain requires quota and exact community scope',async()=>{
   const f=fixture({historical:true});
   assert.deepEqual(await processGroupedDispatch(f.service,
-    'https://floresderiviera.github.io/parking-comunidad/',f.opts,f.deps),
+    'https://comunidad-digital-apps.github.io/parking-comunidad/',f.opts,f.deps),
     {mode:'RESEND_QUOTA_GUARD_NOT_CONFIGURED',sent:0,failed:0,blocked:0});
   assert.equal(f.sent.length,0);
   f.opts.quotaBudget={reserve:async()=>({allowed:true,reason:'OK',retryAt:when})};
   f.opts.reviewedOpenAutoCommunityId=null;
   assert.equal((await processGroupedDispatch(f.service,
-    'https://floresderiviera.github.io/parking-comunidad/',f.opts,f.deps)).mode,
+    'https://comunidad-digital-apps.github.io/parking-comunidad/',f.opts,f.deps)).mode,
     'REVIEWED_AUTO_DRAIN_NOT_CONFIGURED');
   assert.equal(f.sent.length,0);
 });
@@ -148,7 +148,7 @@ test('historical auto-drain remains pending when recipient quota is full',async(
       retryAt:'2026-12-12T00:00:00.000Z'};
   }};
   const result=await processGroupedDispatch(f.service,
-    'https://floresderiviera.github.io/parking-comunidad/',f.opts,f.deps);
+    'https://comunidad-digital-apps.github.io/parking-comunidad/',f.opts,f.deps);
   assert.deepEqual(result,{mode:'GROUPED',sent:0,failed:0,blocked:0,quotaDeferred:1});
   assert.equal(f.sent.length,0);
   assert.equal(f.dispatch.state,'pending');
@@ -164,13 +164,13 @@ test('approved reviewed-open auto-drain sends exactly once without an allowlist'
     return {allowed:true,reason:'QUOTA_OK',retryAt:when};
   }};
   const first=await processGroupedDispatch(f.service,
-    'https://floresderiviera.github.io/parking-comunidad/',f.opts,f.deps);
+    'https://comunidad-digital-apps.github.io/parking-comunidad/',f.opts,f.deps);
   assert.deepEqual(first,{mode:'GROUPED',sent:1,failed:0,blocked:0});
   assert.equal(f.dispatch.state,'sent');
   assert.equal(f.dispatch.provider_message_id,f.providerId);
   assert.equal(f.sent.length,1);
   const second=await processGroupedDispatch(f.service,
-    'https://floresderiviera.github.io/parking-comunidad/',f.opts,f.deps);
+    'https://comunidad-digital-apps.github.io/parking-comunidad/',f.opts,f.deps);
   assert.deepEqual(second,{mode:'GROUPED',sent:0,failed:0,blocked:0});
   assert.equal(f.sent.length,1);
 });
