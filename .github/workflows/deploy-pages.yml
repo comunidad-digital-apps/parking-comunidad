@@ -69,80 +69,113 @@ jobs:
           test -s dist/assets/js/supabase/entry.js
           echo "Production Vite ESM entry generated"
 
-      - name: Build Pages artifact
+      - name: Build Pages artifact from explicit public allowlist
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
 
-          mkdir -p _site
+          # Only browser deliverables. Never rsync a repository into public Pages.
+          publish_frontend() {
+            local src="$1" dst="$2"
+            mkdir -p "$dst/assets/css" "$dst/assets/js/supabase" "$dst/scanner"
+            cp "$src/index.html" "$dst/index.html"
+            cp "$src"/assets/css/*.css "$dst/assets/css/"
+            cp "$src/assets/js/supabase-config.js" "$dst/assets/js/"
+            cp "$src/assets/js/i18n.js" "$dst/assets/js/"
+            # entry.js dynamically loads ../app-init.js.
+            cp "$src/assets/js/app-init.js" "$dst/assets/js/"
+            cp "$src"/assets/js/supabase/*.js "$dst/assets/js/supabase/"
+            cp "$src/dist/assets/js/app.bundle.js" "$dst/assets/js/app.bundle.js"
+            cp "$src/dist/assets/js/supabase/entry.js" "$dst/assets/js/supabase/entry.js"
+            cp "$src/scanner/index.html" "$src/scanner/scanner.css" \
+              "$src/scanner/scanner.js" "$dst/scanner/"
+          }
 
-          # PRODUCCION: siempre sale de main.
-          rsync -a \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='assets/js/app.bundle.preprod.js' \
-            main-src/ _site/
+          publish_public_manual() {
+            local dst="$1"
+            mkdir -p "$dst/docs/user-manual/media"
+            cp pre-src/docs/user-manual/manual.html "$dst/docs/user-manual/"
+            cp pre-src/docs/user-manual/Manual_Usuario_Parking_Comunidad_ES.md "$dst/docs/user-manual/"
+            cp pre-src/docs/user-manual/Community_Parking_User_Manual_EN.md "$dst/docs/user-manual/"
+            cp pre-src/docs/user-manual/Manual_Usuario_Parking_Comunidad_ES.pdf "$dst/docs/user-manual/"
+            cp pre-src/docs/user-manual/Community_Parking_User_Manual_EN.pdf "$dst/docs/user-manual/"
+            cp pre-src/docs/user-manual/media/*.svg "$dst/docs/user-manual/media/"
+          }
 
-          # PROD publica los artefactos frontend construidos por Vite.
-          cp main-src/dist/assets/js/app.bundle.js \
-            _site/assets/js/app.bundle.js
-
-          cp main-src/dist/assets/js/supabase/entry.js \
-            _site/assets/js/supabase/entry.js
-
-          # Publicar un UNICO manual compartido por PRE y PRO en la
-          # ruta raiz, usando siempre las fuentes vigentes en supabase-poc.
-          mkdir -p _site/docs/user-manual
-          cp pre-src/docs/user-manual/manual.html _site/docs/user-manual/manual.html
-          cp pre-src/docs/user-manual/Manual_Usuario_Parking_Comunidad_ES.md _site/docs/user-manual/Manual_Usuario_Parking_Comunidad_ES.md
-          cp pre-src/docs/user-manual/Community_Parking_User_Manual_EN.md _site/docs/user-manual/Community_Parking_User_Manual_EN.md
-          # Illustration assets are required by the shared Markdown viewer.
-          cp -R pre-src/docs/user-manual/media _site/docs/user-manual/media
-          test -s _site/docs/user-manual/media/inicio-es.svg
-          test -s _site/docs/user-manual/media/control-es.svg
-          test -s _site/docs/user-manual/manual.html
-          test -s _site/docs/user-manual/Manual_Usuario_Parking_Comunidad_ES.md
-          test -s _site/docs/user-manual/Community_Parking_User_Manual_EN.md
-
-          # PREPRODUCCION: siempre sale de supabase-poc.
           mkdir -p _site/preproduccion
+          publish_frontend main-src _site
+          publish_frontend pre-src _site/preproduccion
+          publish_public_manual _site
+          # Keep previously published PRE manual URLs working as well.
+          publish_public_manual _site/preproduccion
 
-          rsync -a \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='node_modules' \
-            --exclude='dist' \
-            pre-src/ _site/preproduccion/
+      - name: Reject unexpected public files and broken local references
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit, unquote
+          import re
 
-          # Los artefactos frontend de PRE se publican desde Vite.
-          cp pre-src/dist/assets/js/app.bundle.js \
-            _site/preproduccion/assets/js/app.bundle.js
-
-          cp pre-src/dist/assets/js/supabase/entry.js \
-            _site/preproduccion/assets/js/supabase/entry.js
-
-          # PRE usa el index.html de la rama supabase-poc.
-          # El rsync anterior lo publica como /preproduccion/index.html.
-
-          # Verificaciones mínimas del artefacto.
-          test -f _site/index.html
-          test -f _site/preproduccion/index.html
-          test -f _site/assets/js/app.bundle.js
-          test -f _site/assets/js/supabase/entry.js
-          test -f _site/preproduccion/assets/js/app.bundle.js
-          test -f _site/preproduccion/assets/js/supabase/entry.js
-
-          echo "=== PRODUCCION ==="
-          grep -E 'title>|app\.bundle' _site/index.html
-
-          echo "=== PREPRODUCCION ==="
-          grep -E 'title>|app\.bundle' _site/preproduccion/index.html
-
-          echo "=== ARTEFACTO FINAL ==="
-          find _site -maxdepth 3 -type f | sort | head -200
-
-          echo "=== PRE INDEX ==="
-          ls -la _site/preproduccion/
-          test -f _site/preproduccion/index.html
+          root=Path('_site').resolve()
+          files={p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
+          safe=re.compile(
+              r'(?:preproduccion/)?(?:'
+              r'index\.html|'
+              r'assets/css/[A-Za-z0-9._-]+\.css|'
+              r'assets/js/(?:app\.bundle|app-init|i18n|supabase-config)\.js|'
+              r'assets/js/supabase/[A-Za-z0-9._-]+\.js|'
+              r'scanner/(?:index\.html|scanner\.js|scanner\.css)|'
+              r'docs/user-manual/(?:manual\.html|'
+              r'Manual_Usuario_Parking_Comunidad_ES\.(?:md|pdf)|'
+              r'Community_Parking_User_Manual_EN\.(?:md|pdf)|'
+              r'media/[A-Za-z0-9._-]+\.svg)'
+              r')'
+          )
+          forbidden=sorted(p for p in files if not safe.fullmatch(p))
+          if forbidden:
+              raise SystemExit('Unexpected PUBLIC file(s): '+repr(forbidden))
+          required=[
+              'index.html','preproduccion/index.html',
+              'assets/js/app.bundle.js','preproduccion/assets/js/app.bundle.js',
+              'assets/js/supabase/entry.js','preproduccion/assets/js/supabase/entry.js',
+              'assets/js/app-init.js','preproduccion/assets/js/app-init.js',
+              'scanner/index.html','preproduccion/scanner/index.html',
+              'docs/user-manual/manual.html',
+              'docs/user-manual/Manual_Usuario_Parking_Comunidad_ES.md',
+              'docs/user-manual/Community_Parking_User_Manual_EN.md'
+          ]
+          missing=[p for p in required if p not in files]
+          if missing: raise SystemExit('Missing public files: '+repr(missing))
+          for prefix in ('','preproduccion/'):
+              for path in ('index.html','scanner/index.html'):
+                  page=root/prefix/path
+                  class Links(HTMLParser):
+                      def __init__(self):
+                          super().__init__()
+                          self.urls=[]
+                      def handle_starttag(self,tag,attrs):
+                          d=dict(attrs)
+                          if tag=='script' and d.get('src'): self.urls.append(d['src'])
+                          if tag=='link' and d.get('href'): self.urls.append(d['href'])
+                  parser=Links()
+                  parser.feed(page.read_text(encoding='utf-8'))
+                  for url in parser.urls:
+                      if url.startswith(('https://','http://','data:','#')): continue
+                      rel=unquote(urlsplit(url).path)
+                      if not rel: continue
+                      target=(page.parent/rel).resolve()
+                      if not target.is_relative_to(root) or not target.is_file():
+                          raise SystemExit(f'Broken or unsafe local reference: {page}: {url}')
+              for manual in (
+                  'docs/user-manual/Manual_Usuario_Parking_Comunidad_ES.md',
+                  'docs/user-manual/Community_Parking_User_Manual_EN.md'
+              ):
+                  assert (root/prefix/manual).is_file()
+          print(f'PASS: {len(files)} approved public files; PRO/PRE HTML refs valid.')
+          PY
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
