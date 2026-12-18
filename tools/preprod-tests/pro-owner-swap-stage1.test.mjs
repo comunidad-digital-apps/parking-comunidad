@@ -34,8 +34,9 @@ assert.match(nav,/docs\/user-manual\/manual\.html\?lang=/);
 assert.match(incidents,/async function openIncidentPdfForRow\(/);
 assert.match(incidents,/function consumeIncidentPdfDeepLink\(/);
 assert.match(incidents,/async function uploadIncidentCloseReports\(/);
-assert.match(incidents,/await uploadIncidentCloseReports\(closed/);
-assert.match(incidents,/await uploadIncidentCloseReports\(r,/);
+assert.match(incidents,/await call\('prepareOfficialPdf',\{id:r.ID_Incidencia\}\)/);
+assert.doesNotMatch(incidents,/await uploadIncidentCloseReports\(/);
+assert.match(read('assets/js/supabase/router.js'),/case 'prepareOfficialPdf'/);
 assert.match(owner,/await openIncidentPdfForRow\(incident,/);
 assert.match(owner,/consumeIncidentPdfDeepLink\(preset\.incidentId\)/);
 const pdfReadHelper=incidents.match(/async function openIncidentPdfForRow[\s\S]*?\nfunction consumeIncidentPdfDeepLink/);
@@ -44,13 +45,13 @@ assert.match(pdfReadHelper[0],/row\.Estado!==\'Cerrada\'\)return generateInciden
 assert.match(pdfReadHelper[0],/call\(\'downloadIncidentPdf\',\{id:row\.ID_Incidencia\}\)/);
 assert.ok(!pdfReadHelper[0].includes('uploadIncidentCloseReports'),
   'Reading a closed PDF must not regenerate or upload the official report');
-assert.equal((incidents.match(/uploadIncidentCloseReports\(/g)||[]).length,3,
-  'Keep exactly the PRO uploader definition plus close and explicit-prepare call sites');
+assert.equal((incidents.match(/uploadIncidentCloseReports\(/g)||[]).length,1,
+  'Historical upload helper remains defined, but no closed-case UI may invoke it');
 assert.match(entry,/window\.PARKING_LAST_SCAN_RPC_ENABLED\s*=\s*true\s*;/,
   'PRO must enable the actual global last-scan RPC flag consumed by the incident adapter');
 assert.ok(!/INITIAL_PUBLIC_SETTINGS\s*=\s*\{[^}]*PARKING_LAST_SCAN_RPC_ENABLED/s.test(entry),
   'The last-scan feature flag must not be nested in INITIAL_PUBLIC_SETTINGS');
-assert.match(entry,/app\.bundle\.js\?v=pro-f03-f04-f05-selective-20261214-v1/,'Cache version must identify the selective F03/F04/F05 release');
+assert.match(entry,/app\.bundle\.js\?v=pro-doc01-sealed-20261218-v1/,'PRO must fetch the DOC-01 bundle');
 assert.match(entry,/app\.css\?v=pro-f03-f04-f05-selective-20261214-v1/,'CSS must share the same release cache version');
 // Frontend parity gate after PRE to PRO full promotion (backend unchanged).
 const adapterEvidence=read('assets/js/supabase/evidence.js');
