@@ -26,7 +26,7 @@ const REQUIRED_TEMPLATE_VARIABLES:Record<NotificationEvent['eventType'],string[]
 };
 // Public Pages path derived from the GitHub project and deployment structure.
 // This URL has no tokens or personal identifiers, and requires app login.
-const HOME_URL='https://floresderiviera.github.io/parking-comunidad/';
+const HOME_URL='https://comunidad-digital-apps.github.io/parking-comunidad/';
 function escapeHtml(text:unknown):string{
   return String(text??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]||c));
 }
@@ -34,7 +34,7 @@ function safeLink(input:string|undefined):string|null{
   if(!input)return null;
   try {
     const u=new URL(input);
-    const approvedPage=(u.hostname==='floresderiviera.github.io'&&
+    const approvedPage=(u.hostname==='comunidad-digital-apps.github.io'&&
       (u.pathname.startsWith('/parking-comunidad/'))) ||
       (u.hostname==='alanmulloa.github.io'&&u.pathname.startsWith('/parking-scanner/'));
     if(u.protocol!=='https:'||u.username||u.password||!approvedPage)return null;

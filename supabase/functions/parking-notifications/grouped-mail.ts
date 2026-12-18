@@ -67,7 +67,7 @@ function displayDate(date:string){
 function canonicalAppUrl(value:string):string{
   let u:URL;
   try{u=new URL(value);}catch{throw new Error('Invalid production app URL');}
-  if(u.protocol!=='https:'||u.host!=='floresderiviera.github.io'||
+  if(u.protocol!=='https:'||u.host!=='comunidad-digital-apps.github.io'||
       !['/parking-comunidad/','/parking-comunidad/index.html'].includes(u.pathname)||
       u.search||u.hash||u.username||u.password)
     throw new Error('Notification URL must be the exact production app');

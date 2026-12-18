@@ -25,7 +25,7 @@ const settings={disabled:false,enabled:true,dryRun:false,
   approvedDispatchIds:did,
   designatedAdminEmail:'a-admin@example.invalid',
   resend:{apiKey:'re_offline_fake_key_123456789',from:'notificaciones@parking-comunidad.cloudns.ph'}};
-const app='https://floresderiviera.github.io/parking-comunidad/index.html';
+const app='https://comunidad-digital-apps.github.io/parking-comunidad/index.html';
 function fixture(input={},options={}){
   const dispatch={...row,...input},photos=new Map([[path,bytes]]),
     reads=[],uploads=[],sends=[],updates=[];
