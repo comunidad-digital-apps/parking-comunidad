@@ -20,7 +20,8 @@ test('detail sanitizes HTML, omits staff and disallows non-https links',()=>{
   Seguimientos:[{Observacion:'<script>unsafe</script>',NombreUsuario:'PRIVATE_FOLLOWUP',Foto:'http://example.invalid/bad.jpg'}]},'Casa');
  assert.match(html,/1234ABC/);
  assert.match(html,/https:\/\/example.invalid\/evidence.jpg/);
- assert.doesNotMatch(html,/PRIVATE_ADMIN_NAME|PRIVATE_CLOSER|PRIVATE_FOLLOWUP|javascript:|http:\/\/example.invalid|<script>|onerror=/);
+ assert.doesNotMatch(html,/PRIVATE_ADMIN_NAME|PRIVATE_CLOSER|PRIVATE_FOLLOWUP|javascript:|http:\/\/example.invalid|<script>|<img\b/i);
+ assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/,'Untrusted description remains escaped text');
  assert.match(html,/Descargar PDF final/);
 });
 test('owner case is restricted to bundle rows, never administrative writes',()=>{
