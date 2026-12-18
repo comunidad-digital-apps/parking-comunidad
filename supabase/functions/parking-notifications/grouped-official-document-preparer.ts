@@ -10,13 +10,32 @@ type Db={
     upload:(path:string,bytes:Uint8Array,opts:Record<string,unknown>)=>Promise<{error?:{message?:string}|null}>}};
 };
 const PATH=/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i;
+// Codes only: never return provider messages, image contents or private paths.
+export function officialPdfFailureCode(error:unknown):string{
+  const match=String(error).match(/OFFICIAL_PDF_[A-Z_]+/);
+  const known=new Set([
+    'OFFICIAL_PDF_EVENT_BOUNDARY_MISMATCH',
+    'OFFICIAL_PDF_OPENING_SCORE_UNFROZEN',
+    'OFFICIAL_PDF_CANONICAL_READ_FAILED',
+    'OFFICIAL_PDF_CANONICAL_UPLOAD_FAILED',
+    'OFFICIAL_PDF_CANONICAL_READBACK_FAILED',
+    'OFFICIAL_PDF_CANONICAL_CONFLICT',
+    'OFFICIAL_PDF_IMMUTABLE_CONFLICT',
+    'OFFICIAL_PDF_IMMUTABLE_UPLOAD_FAILED',
+    'OFFICIAL_PDF_IMMUTABLE_READBACK_FAILED',
+    'OFFICIAL_PDF_BINDING_CONFLICT',
+    'OFFICIAL_PDF_INVALID_INCIDENT_ID',
+    'OFFICIAL_PDF_PREPARE_QUEUE_READ_FAILED'
+  ]);
+  return match && known.has(match[0])?match[0]:'OFFICIAL_PDF_RENDER_OR_STORAGE_FAILED';
+}
 function expected(row:Row):string{
   return row.community_id+'/incidents/'+row.entity_id+'/' +
     (row.event_type==='incident.created'?'opening-':'closing-')+row.id+'.pdf';
 }
 export async function prepareGroupedOfficialPdfs(
   service:Db,options:{enabled:boolean;limit?:number;incidentId?:string}={enabled:false}
-):Promise<{mode:string;ready:number;blocked:number;existing:number}>{
+):Promise<{mode:string;ready:number;blocked:number;existing:number;failureCode?:string}>{
   if(!options.enabled)return {mode:'DISABLED',ready:0,blocked:0,existing:0};
   const target=options.incidentId||'';
   if(target&&!PATH.test(target))throw new Error('OFFICIAL_PDF_INVALID_INCIDENT_ID');
@@ -36,6 +55,11 @@ export async function prepareGroupedOfficialPdfs(
     .limit(Math.min(300,Math.max(30,(options.limit||10)*10)));
   if(query.error)throw new Error('OFFICIAL_PDF_PREPARE_QUEUE_READ_FAILED');
   let ready=0,blocked=0,existing=0;
+  let failureCode:string|undefined=target?'OFFICIAL_PDF_ELIGIBLE_DISPATCH_NOT_FOUND':undefined;
+  const noteFailure=(code:string)=>{
+    blocked++;
+    if(target)failureCode=code;
+  };
   const maxReady=Math.min(30,Math.max(1,options.limit||10));
   for(const row of query.data||[]){
     if(ready>=maxReady)break;
@@ -45,22 +69,24 @@ export async function prepareGroupedOfficialPdfs(
        (target?!['pending','sent','failed'].includes(row.state):
         row.event_type==='incident.created'?row.state!=='pending':
         !['pending','sent','failed','obsolete'].includes(row.state))){
-      blocked++;continue;
+      noteFailure('OFFICIAL_PDF_ROW_INVALID');continue;
     }
     const document=row.event_snapshot?.official_document;
     // Existing remote producers don't generate this contract yet: never
     // reconstruct from mutable current incidents or manufacture missing facts.
     if(!document||document.schema!=='parking-official-document-v1'){
-      blocked++;continue;
+      noteFailure('OFFICIAL_PDF_SNAPSHOT_MISSING');continue;
     }
     const path=expected(row);
-    if(row.attachment_path&&row.attachment_path!==path){blocked++;continue;}
+    if(row.attachment_path&&row.attachment_path!==path){
+      noteFailure('OFFICIAL_PDF_EVENT_PATH_UNEXPECTED');continue;
+    }
     const store=service.storage.from('parking-private-reports');
     const seen=await store.download(path);
     // A previous invocation may have uploaded bytes but failed to bind them.
     // Validate that orphan object against the frozen snapshot and bind it.
     if(!seen.data&&!/not found|404|object not found/i.test(String(seen.error?.message||''))){
-      blocked++;continue;
+      noteFailure('OFFICIAL_PDF_EVENT_READ_FAILED');continue;
     }
     try{
       if(document.community_id!==row.community_id||
@@ -132,9 +158,13 @@ export async function prepareGroupedOfficialPdfs(
     }catch(error){
       // Never promote an incomplete PDF or release a held recovery; keep
       // incident attachment missing for the mail worker to fail closed.
-      console.warn('Official PDF preparation blocked',row.id,String(error));
-      blocked++;
+      const code=officialPdfFailureCode(error);
+      // Log only a stable code and the dispatch UUID: no PDF bytes or provider details.
+      console.warn('Official PDF preparation blocked',row.id,code);
+      noteFailure(code);
     }
   }
-  return {mode:'PREPARE_ONLY',ready,blocked,existing};
+  return target&&ready===0
+    ?{mode:'PREPARE_ONLY',ready,blocked,existing,failureCode}
+    :{mode:'PREPARE_ONLY',ready,blocked,existing};
 }

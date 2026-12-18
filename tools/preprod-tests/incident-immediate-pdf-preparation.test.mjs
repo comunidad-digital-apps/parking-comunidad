@@ -20,7 +20,7 @@ const built=await build({entryPoints:[file.pathname],bundle:true,format:'esm',
     }));
   }
  }]});
-const {prepareGroupedOfficialPdfs}=await import(
+const {prepareGroupedOfficialPdfs,officialPdfFailureCode}=await import(
  'data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64')
 );
 const c='11111111-1111-4111-8111-111111111111';
@@ -49,7 +49,7 @@ function fixture(record){
      return {
        select(){reads++;return this;},
        eq(key,val){
-         assert.ok(['origin','release_state','state','id'].includes(key));
+         assert.ok(['origin','release_state','state','id','entity_id','event_type'].includes(key));
          predicates.push(item=>item[key]===val);return this;
        },
        in(key,values){predicates.push(item=>values.includes(item[key]));return this;},
@@ -336,4 +336,43 @@ test('immediate PDF is permanently available to ADMIN/ROOT while cron stays gate
  assert.doesNotMatch(endpoint,/PARKING_DOCUMENT_PREPARATION_ENABLED/);
  const cron=source.slice(source.indexOf("if(action==='tick')"),start);
  assert.match(cron,/enabled:Deno\.env\.get\('PARKING_DOCUMENT_PREPARATION_ENABLED'\)==='true'/);
+});
+
+test('DOC-01 failure codes are stable and never expose provider messages',()=>{
+ assert.equal(officialPdfFailureCode(new Error('OFFICIAL_PDF_CANONICAL_CONFLICT')),
+   'OFFICIAL_PDF_CANONICAL_CONFLICT');
+ assert.equal(officialPdfFailureCode(new Error('storage error: private/path/person@example.com')),
+   'OFFICIAL_PDF_RENDER_OR_STORAGE_FAILED');
+});
+test('targeted DOC-01 reports failure code without writing or binding a conflicting PDF',async()=>{
+ const doc=snap('incident.closed');
+ const record={...row(doc),event_type:'incident.closed'};
+ const f=fixture(record);
+ const canonical=c+'/incidents/'+id+'/informe-oficial.pdf';
+ f.documents.set(canonical,new TextEncoder().encode('%PDF-1.4\nDIFFERENT\n%%EOF'));
+ const result=await prepareGroupedOfficialPdfs(f.service,{enabled:true,limit:1,incidentId:id});
+ assert.equal(result.ready,0);
+ assert.equal(result.blocked,1);
+ assert.equal(result.failureCode,'OFFICIAL_PDF_CANONICAL_CONFLICT');
+ assert.equal(f.get().uploaded,0);
+ assert.equal(f.get().links,0);
+});
+test('targeted DOC-01 empty queue gives explicit non-mutating diagnosis',async()=>{
+ const f=fixture([]);
+ const result=await prepareGroupedOfficialPdfs(f.service,{enabled:true,limit:1,incidentId:id});
+ assert.equal(result.ready,0);
+ assert.equal(result.blocked,0);
+ assert.equal(result.failureCode,'OFFICIAL_PDF_ELIGIBLE_DISPATCH_NOT_FOUND');
+ assert.equal(f.get().uploaded,0);
+});
+test('DOC-01 endpoint maps targeted worker code to safe response',()=>{
+ const source=fs.readFileSync(new URL('../../supabase/functions/parking-notifications/index.ts',import.meta.url),'utf8');
+ const start=source.indexOf("if(action==='prepare-official-pdf')");
+ const end=source.indexOf("if(action==='download-official-pdf')",start);
+ const endpoint=source.slice(start,end);
+ assert.match(endpoint,/result\.failureCode/);
+ assert.match(endpoint,/DOC01 prepare result/);
+ assert.match(endpoint,/officialPdfFailureCode\(e\)/);
+ assert.match(endpoint,/jsonResponse\(409/);
+ assert.doesNotMatch(endpoint,/error:'PDF preparation failed: '\+String\(e\)/);
 });

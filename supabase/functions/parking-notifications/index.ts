@@ -3,7 +3,7 @@ import ExcelJS from 'npm:exceljs@4.4.0';
 import { sendWithPrimaryFailover } from './primary-failover-mail.ts';
 import { ResendQuotaBudget } from './resend-quota.ts';
 import { processGroupedDispatch } from './grouped-dispatch-worker.ts';
-import { prepareGroupedOfficialPdfs } from './grouped-official-document-preparer.ts';
+import { prepareGroupedOfficialPdfs, officialPdfFailureCode } from './grouped-official-document-preparer.ts';
 import { inspectResendTemplates } from './template-preflight.ts';
 import {listAdminMailCandidates,previewAdminMailTest,previewSyntheticRequestEmail,
   previewSyntheticIncidentEmail,sendAdminMailTest,authorizeAdminMailTestAccess} from './admin-mail-test.ts';
@@ -1021,15 +1021,20 @@ Deno.serve(async (req:Request)=>{
       }
 
       // Prepare the PDF immediately using the existing renderer.
-      // This authenticated one-case action is independent of the cron-wide flag.
-      // The canary UUID was verified above; no other incident can use this lane.
+      // This authenticated action is independent of the cron-wide flag.
+      // Never rebuild a PDF from mutable fields or overwrite a conflicting report.
 
       try {
         const result=await prepareGroupedOfficialPdfs(
           service,{enabled:true,limit:1,incidentId:incident.id}
         );
-        if(result.ready!==1 || result.blocked!==0)
-          throw new Error('Official PDF preparation incomplete');
+        if(result.ready!==1 || result.blocked!==0){
+          const code=result.failureCode||'OFFICIAL_PDF_PREPARE_INCOMPLETE';
+          console.warn('DOC01 prepare result',dispatch.data.id,code);
+          return jsonResponse(409,{
+            ok:false,code,error:'Official PDF preparation blocked; review required'
+          },origin);
+        }
 
         const linked=await service.from('parking_notification_dispatch')
           .select('attachment_path')
@@ -1046,7 +1051,11 @@ Deno.serve(async (req:Request)=>{
         }
         return jsonResponse(200,{ok:true,prepared:true,path:expected},origin);
       } catch(e){
-        return jsonResponse(500,{ok:false,error:'PDF preparation failed: '+String(e)},origin);
+        const code=officialPdfFailureCode(e);
+        console.warn('DOC01 prepare failure',dispatch.data.id,code);
+        return jsonResponse(500,{
+          ok:false,code,error:'Official PDF preparation failed; review required'
+        },origin);
       }
     }
     if(action==='download-official-pdf') {
