@@ -106,8 +106,6 @@ jobs:
           publish_frontend main-src _site
           publish_frontend pre-src _site/preproduccion
           publish_public_manual _site
-          # Keep previously published PRE manual URLs working as well.
-          publish_public_manual _site/preproduccion
 
       - name: Reject unexpected public files and broken local references
         shell: bash
@@ -169,11 +167,11 @@ jobs:
                       target=(page.parent/rel).resolve()
                       if not target.is_relative_to(root) or not target.is_file():
                           raise SystemExit(f'Broken or unsafe local reference: {page}: {url}')
-              for manual in (
-                  'docs/user-manual/Manual_Usuario_Parking_Comunidad_ES.md',
-                  'docs/user-manual/Community_Parking_User_Manual_EN.md'
-              ):
-                  assert (root/prefix/manual).is_file()
+          for manual in (
+              'docs/user-manual/Manual_Usuario_Parking_Comunidad_ES.md',
+              'docs/user-manual/Community_Parking_User_Manual_EN.md'
+          ):
+              assert (root/manual).is_file()
           print(f'PASS: {len(files)} approved public files; PRO/PRE HTML refs valid.')
           PY
 

@@ -17,9 +17,12 @@ test('button has one shared Pages URL in source and compiled bundle',()=>{
 test('Pages copies shared docs to the root, never separately per environment',()=>{
   const y=read('.github/workflows/deploy-pages.yml');
   for(const name of ['manual.html','Manual_Usuario_Parking_Comunidad_ES.md','Community_Parking_User_Manual_EN.md']){
-    assert.ok(y.includes('pre-src/docs/user-manual/'+name));
-    assert.ok(y.includes('_site/docs/user-manual/'+name));
+    assert.ok(y.includes('pre-src/docs/user-manual/'+name),'Missing manual source: '+name);
   }
+  assert.ok(y.includes('publish_public_manual _site'),'Manual must be in shared Pages root');
+  assert.ok(!y.includes('publish_public_manual _site/preproduccion'),'Manual must not be duplicated');
+  assert.ok(y.includes('Reject unexpected public files and broken local references'));
+  assert.ok(!y.includes('rsync -a'),'Never publish the repository as a whole');
 });
 test('viewer reads same-origin Markdown with HTML disabled',()=>{
   const html=read('docs/user-manual/manual.html');
