@@ -15,7 +15,7 @@ La propuesta F09 debe guardarse **únicamente si se crea una nueva incidencia el
 
 Una alternativa segura es extender el RPC de alta para recibir `p_f09_reference` como objeto opcional y, bajo la MISMA transacción:
 
-1. Validar comunidad, usuario autenticado, rol CONTROL/ADMIN habilitado, ID de vivienda de la comunidad, tipo exacto `Matrícula no registrada`, ausencia de vehículo registrado y motivo mínimo.
+1. Validar comunidad, usuario autenticado, rol CONTROL/ADMIN habilitado, ID de vivienda de la comunidad, tipo exacto `Matrícula no registrada`, ausencia de vehículo registrado y motivo mínimo. En CONTROL, el selector F09 solo se muestra con ese tipo; al cambiar de tipo, se borra la elección previa. Verificarlo también en SQL, no solo en la UI.
 2. Ejecutar la lógica de alta existente; identificar qué filas fueron **realmente creadas**.
 3. Insertar relación informativa únicamente para esos IDs nuevos; si el alta se bloquea, no persistir la propuesta.
 4. Insertar registro de auditoría con actor, fecha, `source=CONTROL_CREATE`, vivienda, motivo.
@@ -27,6 +27,7 @@ Esto NO debe implementarse con `saveIncident` seguido de una segunda llamada ind
 
 Operaciones `ADD`, `REPLACE`, `WITHDRAW` mediante RPC especializado con permisos comprobados en SQL; argumentos: comunidad, incidencia, nueva vivienda nullable, motivo, `expected_revision` o fingerprint y `p_apply` false/true.
 
+- La incidencia debe ser de tipo **`Matrícula no registrada`**. ROOT no puede usar F09.1 para alterar asociaciones de otros tipos; una rectificación del tipo de incidencia debe utilizar el flujo de corrección ya autorizado y reevaluar por separado cualquier vínculo informativo.
 - Previsualización read-only devuelve estado previo, siguiente, operación, actor y token anti-stale.
 - Aplicación toma bloqueo de fila/registro, revisa token y permisos, comprueba vivienda/comunidad y deja auditoría before/after inmutable.
 - Retirar es desactivar el vínculo vigente, no borrar el historial.

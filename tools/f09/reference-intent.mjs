@@ -24,8 +24,9 @@ export function previewCreateDwellingReference({type, vehicleId, dwellingId, rea
   return {kind:'SUGGEST',reference:Object.freeze({communityId:value(communityId),dwellingId:value(dwellingId),reason:value(reason),source:'CONTROL_CREATE'})};
 }
 
-export function previewRootDwellingCorrection({isRoot, incidentId, communityId, existingDwellingId=null, nextDwellingId=null, reason, availableDwellings=[]}={}) {
+export function previewRootDwellingCorrection({isRoot, incidentType, incidentId, communityId, existingDwellingId=null, nextDwellingId=null, reason, availableDwellings=[]}={}) {
   if (isRoot!==true) throw new Error('Solo ROOT puede corregir relaciones existentes.');
+  if (!isUnregisteredIncident(incidentType)) throw new Error('F09.1 solo admite incidencias de matrícula no registrada.');
   if (!UUID.test(value(incidentId))||!UUID.test(value(communityId))) throw new Error('Incidencia/comunidad inválida.');
   if (value(reason).length<8) throw new Error('Motivo ROOT obligatorio (mínimo 8 caracteres).');
   if (value(nextDwellingId)) {

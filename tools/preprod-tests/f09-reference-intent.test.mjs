@@ -29,7 +29,7 @@ test('F09 validates community, dwelling and minimum provenance',()=>{
  assert.throws(()=>previewCreateDwellingReference({...create,reason:'visita'}),/mínimo 8/);
 });
 test('F09.1 ROOT can add, replace and withdraw, with before/after',()=>{
- const common={isRoot:true,incidentId:incident,communityId:community,reason:'Corrección tras comprobación',availableDwellings};
+ const common={isRoot:true,incidentType:'Matrícula no registrada',incidentId:incident,communityId:community,reason:'Corrección tras comprobación',availableDwellings};
  assert.deepEqual(previewRootDwellingCorrection({...common,nextDwellingId:dwelling}).operation,'ADD');
  const replace=previewRootDwellingCorrection({...common,existingDwellingId:dwelling,nextDwellingId:other});
  assert.equal(replace.operation,'REPLACE');
@@ -43,8 +43,10 @@ test('F09.1 ROOT can add, replace and withdraw, with before/after',()=>{
  }
 });
 test('F09.1 rejects unauthorized, invalid and no-op corrections',()=>{
- const common={isRoot:true,incidentId:incident,communityId:community,reason:'Corrección tras comprobación',availableDwellings};
+ const common={isRoot:true,incidentType:'Matrícula no registrada',incidentId:incident,communityId:community,reason:'Corrección tras comprobación',availableDwellings};
  assert.throws(()=>previewRootDwellingCorrection({...common,isRoot:false,nextDwellingId:dwelling}),/Solo ROOT/);
+ assert.throws(()=>previewRootDwellingCorrection({...common,incidentType:'QR no presentado',nextDwellingId:dwelling}),/solo admite/);
+ assert.throws(()=>previewRootDwellingCorrection({...common,incidentType:'Acceso no autorizado',nextDwellingId:dwelling}),/solo admite/);
  assert.throws(()=>previewRootDwellingCorrection({...common,nextDwellingId:foreign}),/ajena/);
  assert.throws(()=>previewRootDwellingCorrection({...common,existingDwellingId:dwelling,nextDwellingId:dwelling}),/no cambia/);
  assert.throws(()=>previewRootDwellingCorrection({...common,existingDwellingId:dwelling,reason:'corta'}),/mínimo 8/);
