@@ -1,6 +1,6 @@
 -- ROOT incident maintenance: isolated local pgTAP only.
 begin;
-select plan(25);
+select plan(28);
 
 select has_column('public','incidents','merged_into_incident_id','merge target column exists');
 select has_column('public','incidents','merged_followup_id','synthetic follow-up provenance exists');
@@ -32,9 +32,17 @@ update public.profiles set name='ROOT Test',state='Activo',is_root=true
 select set_config('request.jwt.claim.role','',true);
 select set_config('request.jwt.claims','{}',true);
 
-update public.profiles set name='ADMIN Test',state='Activo',is_root=false
- where user_id='d1000000-0000-4000-8000-000000000002';
+-- ADMIN profile: ensure profile exists with state='Activo', is_root=false
+-- The trigger may not fire in isolated pgTAP test environments, so create explicitly
+select set_config('request.jwt.claim.role','service_role',true);
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+insert into public.profiles(user_id,name,email,state,is_root) values
+ ('d1000000-0000-4000-8000-000000000002','ADMIN Test','admin-maint@example.invalid','Activo',false)
+ on conflict (user_id) do nothing;
+select set_config('request.jwt.claim.role','',true);
+select set_config('request.jwt.claims','{}',true);
 
+-- The community_members entry gives this user ADMIN role in the community
 insert into public.community_members(community_id,user_id,roles,state) values
  ('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000002',array['ADMIN'],'Activo');
 
@@ -232,6 +240,29 @@ set local role authenticated;
 select set_config('request.jwt.claims',
  '{"sub":"d1000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 
+-- SECURITY TEST: Unauthorized users cannot discover absorbed status
+-- This verifies that absorbed check comes AFTER permission check
+select set_config('request.jwt.claims',
+ '{"sub":"d1000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+
+select throws_ok(
+  $$select public.preview_parking_incident_followup(
+    'd3000000-0000-4000-8000-000000000002','[]'::jsonb)$$,
+  'No tienes permisos.',
+  'unauthorized user cannot discover absorbed incident via preview'
+);
+
+select throws_ok(
+  $$select public.close_parking_incident(
+    'd3000000-0000-4000-8000-000000000002','Datos corregidos','No debe cerrarse de nuevo')$$,
+  'No tienes permisos.',
+  'unauthorized user cannot discover absorbed incident via close'
+);
+
+-- Reset to ADMIN context for absorbed incidents tests
+select set_config('request.jwt.claims',
+ '{"sub":"d1000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+
 select throws_ok(
   $$select public.preview_parking_incident_followup(
     'd3000000-0000-4000-8000-000000000002','[]'::jsonb)$$,
@@ -241,7 +272,7 @@ select throws_ok(
 
 select throws_ok(
   $$select public.close_parking_incident(
-    'd3000000-0000-4000-8000-000000000002','Sin actuación','No debe cerrarse de nuevo')$$,
+    'd3000000-0000-4000-8000-000000000002','Datos corregidos','No debe cerrarse de nuevo')$$,
   'La incidencia fue absorbida por otro expediente.',
   'absorbed incident cannot be closed again'
 );
@@ -258,6 +289,9 @@ select throws_ok(
   'No se pueden registrar seguimientos sobre una incidencia absorbida.',
   'direct insert cannot attach a follow-up to absorbed incident'
 );
+
+select is((select count(*) from public.incident_followups where incident_id='d3000000-0000-4000-8000-000000000002'), 0,
+  'no follow-up can be attached to absorbed incident');
 
 reset role;
 
