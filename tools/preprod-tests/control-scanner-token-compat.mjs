@@ -11,7 +11,7 @@ assert.match(controlSource,/function controlScannerUrl\(\)\{return EXTERNAL_SCAN
 assert.doesNotMatch(scannerHtml,/requestedLanguage|searchParams\.get\('lang'\)/);
 const uuid='12345678-1234-4abc-8def-123456789abc';
 function scannerContext(prefix,search=''){
-  const base='https://floresderiviera.github.io'+prefix;
+  const base='https://comunidad-digital-apps.github.io'+prefix;
   const nodes=new Map();
   const element=id=>{
     if(!nodes.has(id))nodes.set(id,{style:{},hidden:false,disabled:false,textContent:'',className:'',addEventListener(){},setAttribute(){}});
@@ -28,7 +28,7 @@ function scannerContext(prefix,search=''){
   return {ctx,base};
 }
 for(const prefix of ['/parking-comunidad/','/parking-comunidad/preproduccion/']){
-  const base='https://floresderiviera.github.io'+prefix;
+  const base='https://comunidad-digital-apps.github.io'+prefix;
   for(const search of ['','?lang=es','?return='+encodeURIComponent('https://evil.example/steal')]){
     const {ctx}=scannerContext(prefix,search);
     const token=text=>vm.runInContext('parkingToken('+JSON.stringify(text)+')',ctx);

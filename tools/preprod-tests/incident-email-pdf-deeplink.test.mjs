@@ -18,7 +18,7 @@ test('PDF deep link only consumes a matching authenticated incident',()=>{
   const id='00000000-0000-4000-8000-000000000001';
   function run(query,target=id){
     const changes=[];
-    const context={location:{href:'https://floresderiviera.github.io/parking-comunidad/index.html?'+query},
+    const context={location:{href:'https://comunidad-digital-apps.github.io/parking-comunidad/index.html?'+query},
       history:{state:{},replaceState:(_s,_title,url)=>changes.push(url)},URL};
     vm.runInNewContext(source+'\nthis.consume=consumeIncidentPdfDeepLink;',context);
     return {accepted:context.consume(target),changes};
