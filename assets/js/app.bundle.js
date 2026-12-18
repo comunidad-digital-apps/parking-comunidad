@@ -6,6 +6,7 @@ const PARKING_I18N={
       title:'Descarga del PDF oficial',
       downloading:'Preparando descarga segura…',
       started:'Descarga iniciada. Puedes cerrar esta pestaña.',
+      reconstructed:'Informe reconstruido descargado. No es el PDF oficial del cierre.',
       retry:'Descargar de nuevo',
       failed:'No se pudo completar la descarga.'
     },
@@ -122,6 +123,7 @@ const PARKING_I18N={
       title:'Official PDF download',
       downloading:'Preparing secure download…',
       started:'Download started. You can close this tab.',
+      reconstructed:'Reconstructed report downloaded. This is not the official PDF recorded at closure.',
       retry:'Download again',
       failed:'The download could not be completed.'
     },
@@ -2941,10 +2943,10 @@ async function handleOfficialPdfEmailDownload(){
     pending=true;retry.hidden=true;retry.disabled=true;
     status.textContent=t('mailPdf.downloading');
     try{
-      await downloadIncidentPdfFromEmailLink(id);
+      const outcome=await downloadIncidentPdfFromEmailLink(id);
       // Avoid duplicate downloads and do not leave a CASE_URL behind.
       history.replaceState(history.state,'',cleanUrl());
-      status.textContent=t('mailPdf.started');
+      status.textContent=t(outcome==='reconstructed'?'mailPdf.reconstructed':'mailPdf.started');
       // Browsers can silently suppress an automatic download; offer a manual retry.
       retry.hidden=false;retry.disabled=false;
     }catch(error){
@@ -5905,8 +5907,31 @@ function incidentPdfFilename(row){
     row?.MatriculaHabitualOrigen||row?.MatriculaHabitualVehiculo)||'SIN_MATRICULA';
   return `Informe_${vivienda}_${plate}_${id}.pdf`;
 }
+// A reconstructed report is never written to official Storage or attached to mail.
+// It uses the same strict evidence renderer, but visibly disclaims historical authority.
+async function generateReconstructedIncidentPdf(row,housingLabel=''){
+  if(!row||row.Estado!=='Cerrada'||!row.ID_Incidencia)
+    throw new Error('Solo se puede reconstruir el informe de una incidencia cerrada.');
+  if(!(state.user?.IsRoot===true||userRoles().some(role=>['ADMIN','PROPIETARIO'].includes(role))))
+    throw new Error('No autorizado para descargar este informe.');
+  const doc=await renderIncidentPdfDocument(row,housingLabel,{requireAllPhotos:true});
+  if(typeof doc.setPage!=='function'||!doc.internal?.getNumberOfPages)
+    throw new Error('No se pudo identificar el informe como reconstruido.');
+  const pages=doc.internal.getNumberOfPages();
+  for(let page=1;page<=pages;page++){
+    doc.setPage(page);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(8);
+    doc.setTextColor(165,32,32);
+    doc.text('INFORME RECONSTRUIDO - NO ES EL PDF OFICIAL DEL CIERRE',105,287,{align:'center'});
+  }
+  doc.setProperties({subject:'Reconstruccion con datos accesibles al momento de descarga; sin snapshot de cierre'});
+  const name=incidentPdfFilename(row).replace(/\.pdf$/i,'_RECONSTRUIDO.pdf');
+  doc.save(name);
+  return 'reconstructed';
+}
 // Keep the emailed PDF name identical to the normal download button.
-async function incidentPdfEmailFilename(incidentId){
+async function incidentPdfEmailRow(incidentId){
   const uuid=String(incidentId||'').toLowerCase();
   const roles=userRoles();
   const isAdmin=state.user?.IsRoot===true||roles.includes('ADMIN');
@@ -5920,7 +5945,10 @@ async function incidentPdfEmailFilename(incidentId){
   const row=rows.find(item=>String(item?.ID_Incidencia||'').toLowerCase()===uuid);
   if(!row||row.Estado!=='Cerrada')
     throw new Error('No tienes acceso al PDF oficial de esta incidencia cerrada.');
-  return incidentPdfFilename(row);
+  return row;
+}
+async function incidentPdfEmailFilename(incidentId){
+  return incidentPdfFilename(await incidentPdfEmailRow(incidentId));
 }
 
 async function downloadIncidentPdfFile(url,row){
@@ -5944,8 +5972,14 @@ async function downloadIncidentPdfFromEmailLink(incidentId){
     throw new Error('Identificador de incidencia no válido.');
   const filename=await incidentPdfEmailFilename(id);
   const result=await call('downloadIncidentPdf',{id});
-  if(result?.missing||!result?.url)
-    throw new Error('El PDF oficial todavía no está disponible.');
+  if(result?.missing){
+    // Historical closure without sealed evidence: never invent an official artifact.
+    // Re-check the currently authorized incident row before a clearly labeled local export.
+    const row=await incidentPdfEmailRow(id);
+    await generateReconstructedIncidentPdf(row);
+    return 'reconstructed';
+  }
+  if(!result?.url)throw new Error('El PDF oficial todavía no está disponible.');
   const apiUrl=window.parkingSupabase?.supabaseUrl;
   const signed=new URL(result.url);
   if(!apiUrl||signed.protocol!=='https:'||
@@ -5969,7 +6003,7 @@ async function downloadIncidentPdfFromEmailLink(incidentId){
   }finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
 }
 
-async function generateIncidentPdf(row,housingLabel='',options={}){
+async function renderIncidentPdfDocument(row,housingLabel='',options={}){
   const lib=await loadExternal(
     'jspdf',
     [
@@ -5983,6 +6017,10 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
     strictPhotos:options.requireAllPhotos===true,shortDateTime,
     parkingScore,parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls
   });
+  return doc;
+}
+async function generateIncidentPdf(row,housingLabel='',options={}){
+  const doc=await renderIncidentPdfDocument(row,housingLabel,options);
   if(options.asBlob)return doc.output('blob');
   doc.save(incidentPdfFilename(row));
 }
@@ -6017,7 +6055,8 @@ async function openIncidentPdfForRow(row,housingLabel=''){
   if(row.Estado!=='Cerrada')
     return generateIncidentPdf(row,housingLabel,{requireAllPhotos:true});
   const result=await call('downloadIncidentPdf',{id:row.ID_Incidencia});
-  if(result?.missing||!result?.url)throw new Error('El PDF final todavía no está disponible.');
+  if(result?.missing)return generateReconstructedIncidentPdf(row,housingLabel);
+  if(!result?.url)throw new Error('El PDF final todavía no está disponible.');
   return downloadIncidentPdfFile(result.url,row);
 }
 function consumeIncidentPdfDeepLink(incidentId){
