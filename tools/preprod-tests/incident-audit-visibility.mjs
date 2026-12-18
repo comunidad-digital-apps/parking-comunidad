@@ -47,13 +47,18 @@ ok(!pdf.includes('Registrado por'), 'PDF excludes identity labels for creation a
 ok(!pdf.includes('Cerrada por'), 'PDF excludes identity labels for resolution');
 ok(pdf.includes("auditLine(`Seguimiento · intento"), 'PDF retains dated follow-up chronology without actor names');
 ok(pdf.includes('resolutionBox();'), 'PDF retains resolution and closure comment');
-// Explicit ADMIN/ROOT recovery is allowed only after the user deliberately
-// confirms a missing official PDF. A normal incident closure must not upload.
-ok(!admin.includes('await uploadIncidentCloseReports(closed') &&
-   (admin.match(/await uploadIncidentCloseReports\(/g)||[]).length===1 &&
-   admin.includes('if(prepareOfficialPdf){') &&
-   admin.includes("officialPdf.textContent='Preparar PDF oficial'"),
-   'Closing PDF upload requires explicit ADMIN confirmation and never runs on ordinary closure');
+// DOC-01: sealed closed cases always use the backend. The historical browser
+// recovery helper may remain defined, but must never be invoked by the UI.
+const officialButtonStart=admin.indexOf("const officialPdf=$('#inc-detail-official-pdf');");
+const officialButtonEnd=admin.indexOf("const close=$('#inc-detail-close-case');",officialButtonStart);
+const officialButton=admin.slice(officialButtonStart,officialButtonEnd);
+ok(officialButtonStart>=0 && officialButtonEnd>officialButtonStart &&
+   admin.includes("await call('prepareOfficialPdf',{id:r.ID_Incidencia})") &&
+   !admin.includes('await uploadIncidentCloseReports(') &&
+   !officialButton.includes('generateIncidentPdf(') &&
+   !officialButton.includes("officialPdf.textContent='Preparar PDF oficial'") &&
+   admin.includes("await call('closeIncident',"),
+   'Closed PDF uses sealed server preparation without browser upload or repeated closure');
 ok(!admin.includes('prepareIncidentOpeningReports('), 'Browser does not prepare automatic opening attachments');
 ok(admin.includes('renderOfficialIncidentPdf(row,housingLabel,'), 'Browser previews still reuse the canonical renderer');
 const preparer=read('supabase/functions/parking-notifications/grouped-official-document-preparer.ts');
