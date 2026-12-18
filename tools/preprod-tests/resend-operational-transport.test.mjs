@@ -60,7 +60,7 @@ test('all supported events render, case text is escaped and unsafe URLs omitted'
   assert.throws(()=>renderResendMail({eventType:'request.resolved'}));
 });
 test('CID creation photo, PDF deep link and weekly Excel match exact contracts',async()=>{
-  const incidentUrl='https://floresderiviera.github.io/parking-comunidad/index.html?openIncident=00000000-0000-4000-8000-000000000001';
+  const incidentUrl='https://comunidad-digital-apps.github.io/parking-comunidad/index.html?openIncident=00000000-0000-4000-8000-000000000001';
   const photo={filename:'Incidencia_QR_no_presentado.jpg',
     content:Buffer.from([255,216,255,1,2,3]).toString('base64'),
     content_id:'incident-photo',content_type:'image/jpeg'};
@@ -161,14 +161,14 @@ test('every event includes accessible HTML call-to-action and plain-text app lin
   ];
   for(const event of events){
     const rendered=renderResendMail(event);
-    assert.match(rendered.html,/<a href="https:\/\/floresderiviera\.github\.io\/parking-comunidad\/"[^>]*>Abrir Parking Comunidad<\/a>/);
+    assert.match(rendered.html,/<a href="https:\/\/comunidad-digital-apps\.github\.io\/parking-comunidad\/"[^>]*>Abrir Parking Comunidad<\/a>/);
     assert.match(rendered.html,/background:#104c3f/);
-    assert.match(rendered.text,/Abrir Parking Comunidad: https:\/\/floresderiviera\.github\.io\/parking-comunidad\//);
+    assert.match(rendered.text,/Abrir Parking Comunidad: https:\/\/comunidad-digital-apps\.github\.io\/parking-comunidad\//);
     assert.match(rendered.html,/Accede con tu sesi[oó]n/);
   }
 });
 test('case deep links are retained when safe, but hostile URLs never appear in email',()=>{
-  const valid='https://floresderiviera.github.io/parking-comunidad/?openIncident=fixture-id';
+  const valid='https://comunidad-digital-apps.github.io/parking-comunidad/?openIncident=fixture-id';
   const event={eventType:'incident.created',caseUrl:valid};
   const rendered=renderResendMail(event);
   assert.match(rendered.html,/openIncident=fixture-id/);
@@ -176,14 +176,14 @@ test('case deep links are retained when safe, but hostile URLs never appear in e
   for(const caseUrl of [
     'https://evil.example/collect?token=123',
     'javascript:alert(1)',
-    'https://floresderiviera.github.io.evil.example/parking-comunidad/',
-    'https://floresderiviera.github.io/parking-comunidad/?token=secret',
-    'https://floresderiviera.github.io/parking-comunidad/?openIncident=abc&redirect=evil',
-    'https://attacker@floresderiviera.github.io/parking-comunidad/'
+    'https://comunidad-digital-apps.github.io.evil.example/parking-comunidad/',
+    'https://comunidad-digital-apps.github.io/parking-comunidad/?token=secret',
+    'https://comunidad-digital-apps.github.io/parking-comunidad/?openIncident=abc&redirect=evil',
+    'https://attacker@comunidad-digital-apps.github.io/parking-comunidad/'
   ]){
     const result=renderResendMail({eventType:'incident.created',caseUrl});
     assert.doesNotMatch(result.html,/evil\.example|javascript:|redirect=|token=|attacker@/);
     assert.doesNotMatch(result.text,/evil\.example|javascript:|redirect=|token=|attacker@/);
-    assert.match(result.html,/href="https:\/\/floresderiviera\.github\.io\/parking-comunidad\/"/);
+    assert.match(result.html,/href="https:\/\/comunidad-digital-apps\.github\.io\/parking-comunidad\/"/);
   }
 });

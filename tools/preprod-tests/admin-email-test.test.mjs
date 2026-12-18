@@ -32,7 +32,7 @@ const profiles=[
 ];
 const originalFile={object_path:photoPath,created_at:'2026-12-09T12:00:00.500Z',sha256:null,
   bucket_id:'parking-private',community_id:cid,incident_id:eid,followup_id:null};
-const app='https://floresderiviera.github.io/parking-comunidad/index.html';
+const app='https://comunidad-digital-apps.github.io/parking-comunidad/index.html';
 const safeEnv={
   PARKING_TEST_MAIL_ENABLED:'true',OPERATIONAL_EMAILS_DISABLED:'true',
   PARKING_EMAIL_DRY_RUN:'true',PARKING_GROUPED_EMAIL_ENABLED:'false',
@@ -543,7 +543,7 @@ test('synthetic request previews reuse grouped templates without any database or
     assert.equal(p.originalTo,'owner@example.invalid');
     assert.deepEqual(p.originalCc,['admin@example.invalid']);
     assert.equal(p.testTo,null);
-    assert.match(p.template.variables.CASE_URL,/^https:\/\/floresderiviera\.github\.io\/parking-comunidad\/index\.html\?openRequest=/);
+    assert.match(p.template.variables.CASE_URL,/^https:\/\/comunidad-digital-apps\.github\.io\/parking-comunidad\/index\.html\?openRequest=/);
     if(item.scenario!=='created'){
       assert.equal(p.template.variables.RESOLVED_AT,'10/12/2026, 10:00');
       assert.equal(p.template.variables.RESULT,item.status);

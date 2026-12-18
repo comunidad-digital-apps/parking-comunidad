@@ -22,7 +22,7 @@ const people=[
   member(3,'a-admin@example.net',['ADMIN']),
   member(4,'b-admin@example.net',['ADMIN'])
 ];
-const app='https://floresderiviera.github.io/parking-comunidad/index.html';
+const app='https://comunidad-digital-apps.github.io/parking-comunidad/index.html';
 const DESIGNATED_ADMIN='a-admin@example.net';
 const grouped=(row,members,url,fields)=>makeGroupedEmail(
   row,members,url,fields,DESIGNATED_ADMIN);
@@ -140,8 +140,8 @@ test('foreign-community members cannot receive incident data',()=>{
 test('invalid URL, case identity, state and weekly period fail closed',()=>{
   for(const bad of [
     'https://evil.example/parking-comunidad/index.html',
-    'https://floresderiviera.github.io/parking-comunidad/index.html?redirect=evil',
-    'http://floresderiviera.github.io/parking-comunidad/'
+    'https://comunidad-digital-apps.github.io/parking-comunidad/index.html?redirect=evil',
+    'http://comunidad-digital-apps.github.io/parking-comunidad/'
   ])assert.throws(()=>grouped(base,people,bad,identity));
   assert.throws(()=>grouped({...base,entity_id:'bad'},people,app));
   assert.throws(()=>grouped({...base,event_type:'request.resolved',state_label:'Pendiente'},people,app));
