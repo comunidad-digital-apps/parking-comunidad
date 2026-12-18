@@ -29,7 +29,7 @@ async function initializeTorch(){
   if(torchAvailable)await setTorch(true); // Attempt automatic illumination when camera starts.
 }
 
-const returnUrl=new URLSearchParams(location.search).get('return')||'';
+
 function renderScannerLanguage(){
   document.title=t('scanner.title');
   document.getElementById('scanner-title').textContent=t('scanner.title');
@@ -52,14 +52,9 @@ function parkingToken(text){
   }catch(_err){return ''}
 }
 function validParkingUrl(text){return !!parkingToken(text)}
-// A QR scanner can be opened through a shared URL: never trust its return= value.
-function scannerReturnTarget(){
-  const base=new URL('../',location.href);
-  let target;
-  try{target=new URL(returnUrl||base.href,location.href)}catch(_err){target=base}
-  if(target.origin!==base.origin||![base.pathname,base.pathname+'index.html'].includes(target.pathname))return base;
-  return target;
-}
+// The scanner lives directly below its application in both PRE and PRO.
+// Compute the destination locally instead of accepting a return URL.
+function scannerReturnTarget(){return new URL('../',location.href)}
 function scanTarget(text){
   const token=parkingToken(text);if(!token)return '';
   const target=scannerReturnTarget();
