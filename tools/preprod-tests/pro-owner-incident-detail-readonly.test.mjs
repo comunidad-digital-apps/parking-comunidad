@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const owner=fs.readFileSync(new URL('../../assets/js/owner/owner.js',import.meta.url),'utf8');
 const adapter=fs.readFileSync(new URL('../../assets/js/supabase/owner.js',import.meta.url),'utf8');
 const start=owner.indexOf('// Read-only detail, exclusively');
-const end=owner.indexOf('function ownerIncidents()',start);
+const end=owner.indexOf('async function ownerIncidents()',start);
 assert.ok(start>0&&end>start,'detail renderer exists');
 const fragment=owner.slice(start,end);
 const context={URL,esc:s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),shortDateTime:s=>s||'',
