@@ -313,8 +313,6 @@ function login(message=''){
         <div class="mark" style="${logo?'display:none':''}">P</div>
       </div>
 
-      <h1>${esc(name)}</h1>
-
       <p class="muted login-description">
         ${esc(description)}
       </p>
