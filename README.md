@@ -5,7 +5,7 @@
 ## Documentación actual y operativa
 **[Abrir índice completo de PRO](docs/production/README.md)**. Desde allí: [Inventario funcional](docs/production/INVENTARIO_FUNCIONAL.md) · [Arquitectura y datos](docs/production/ARQUITECTURA_Y_DATOS.md) · [Operación/rollback](docs/production/OPERACION_Y_RECUPERACION.md) · [Matriz de validación](docs/production/VALIDACION_Y_BRECHAS.md) · [Backlog depurado](docs/production/BACKLOG_PRIORIZADO.md) · [F06/F07](docs/production/DISENO_F06_F07.md) · [PR abiertos](docs/production/DECISION_PR_ABIERTOS.md).
 
-**Web:** [PRO](https://floresderiviera.github.io/parking-comunidad/) · [PRE](https://floresderiviera.github.io/parking-comunidad/preproduccion/) · [Manual ES](https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang=es) · [Manual EN](https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang=en).
+**Web:** [PRO](https://comunidad-digital-apps.github.io/parking-comunidad/) · [PRE](https://comunidad-digital-apps.github.io/parking-comunidad/preproduccion/) · [Manual ES](https://comunidad-digital-apps.github.io/parking-comunidad/docs/user-manual/manual.html?lang=es) · [Manual EN](https://comunidad-digital-apps.github.io/parking-comunidad/docs/user-manual/manual.html?lang=en).
 
 ## Criterios de operación
 - `main` y `supabase-poc` publican frontends diferentes en GitHub Pages, pero **comparten la instancia Supabase**. No hacer pruebas con escrituras de datos ficticios en PRE.

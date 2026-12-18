@@ -1,13 +1,13 @@
 const ENVIRONMENTS = [
   {
     name: 'PRO',
-    base: 'https://floresderiviera.github.io/parking-comunidad/',
+    base: 'https://comunidad-digital-apps.github.io/parking-comunidad/',
     expectedTitle: 'Urbanización Flores de Riviera',
     mustNotContain: ['Preproducción'],
   },
   {
     name: 'PRE',
-    base: 'https://floresderiviera.github.io/parking-comunidad/preproduccion/',
+    base: 'https://comunidad-digital-apps.github.io/parking-comunidad/preproduccion/',
     expectedTitle: 'Urbanización Flores de Riviera',
   },
 ];

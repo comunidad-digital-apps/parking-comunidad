@@ -15,13 +15,13 @@
 ## Versión y evidencias
 | Elemento | Evidencia verificable | Alcance |
 |---|---|---|
-| Frontend PRO | rama `main` en commit `85238ad2`, merge PR [#161](https://github.com/floresderiviera/parking-comunidad/pull/161) | Fuente publicada desde GitHub Pages |
-| Deploy | [GitHub Actions #49301683293](https://github.com/floresderiviera/parking-comunidad/actions/runs/49301683293): SUCCESS | Construcción, artefactos y publicación |
-| Smoke público | [#49301905145](https://github.com/floresderiviera/parking-comunidad/actions/runs/49301905145): SUCCESS | HTTP, enlaces del frontend, scanner y rutas públicas PRE/PRO |
+| Frontend PRO | rama `main` en commit `85238ad2`, merge PR [#161](https://github.com/comunidad-digital-apps/parking-comunidad/pull/161) | Fuente publicada desde GitHub Pages |
+| Deploy | [GitHub Actions #49301683293](https://github.com/comunidad-digital-apps/parking-comunidad/actions/runs/49301683293): SUCCESS | Construcción, artefactos y publicación |
+| Smoke público | [#49301905145](https://github.com/comunidad-digital-apps/parking-comunidad/actions/runs/49301905145): SUCCESS | HTTP, enlaces del frontend, scanner y rutas públicas PRE/PRO |
 | Validación de operador | Confirmación funcional F01–F05 en la conversación de 14/12/2026 | No equivale a una auditoría E2E de seguridad |
 | PRE | `supabase-poc@f4090409075a0a0ffa158b3ec61c399d38ca7205` | Fuente separada del frontend, **mismo backend Supabase** |
 
-**URLs:** [PRO](https://floresderiviera.github.io/parking-comunidad/) · [PRE](https://floresderiviera.github.io/parking-comunidad/preproduccion/) · [manual ES](https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang=es) · [manual EN](https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang=en).
+**URLs:** [PRO](https://comunidad-digital-apps.github.io/parking-comunidad/) · [PRE](https://comunidad-digital-apps.github.io/parking-comunidad/preproduccion/) · [manual ES](https://comunidad-digital-apps.github.io/parking-comunidad/docs/user-manual/manual.html?lang=es) · [manual EN](https://comunidad-digital-apps.github.io/parking-comunidad/docs/user-manual/manual.html?lang=en).
 
 ## Qué significa «está en PRO»
 - **Código frontend publicado:** contrastado con `main`, el workflow de Pages y su ejecución SUCCESS.

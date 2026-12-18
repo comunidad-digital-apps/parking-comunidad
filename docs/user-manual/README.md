@@ -4,8 +4,8 @@
 
 Los usuarios de la comunidad disponen de **un único manual compartido**, con contenido en español e inglés. El botón de ayuda de la aplicación abre el visor publicado en GitHub Pages.
 
-- **[Abrir manual en español](https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang=es)**
-- **[Open English user guide](https://floresderiviera.github.io/parking-comunidad/docs/user-manual/manual.html?lang=en)**
+- **[Abrir manual en español](https://comunidad-digital-apps.github.io/parking-comunidad/docs/user-manual/manual.html?lang=es)**
+- **[Open English user guide](https://comunidad-digital-apps.github.io/parking-comunidad/docs/user-manual/manual.html?lang=en)**
 
 ## Contenido
 
