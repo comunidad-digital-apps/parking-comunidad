@@ -978,6 +978,8 @@ Deno.serve(async (req:Request)=>{
       const incident=assertData<RecordRow>(await service.from('incidents')
         .select('id,community_id,dwelling_id,state,closed_at').eq('id',incidentId).single(),'incident');
       const actor=await authenticatedAdmin(req,incident.community_id);
+      // ADMIN/ROOT only: immediate preparation is always enabled for a valid
+      // closed incident with a frozen event snapshot. This does not enable cron.
       if(incident.state!=='Cerrada')throw new Error('Official PDF requires a closed case');
 
       // Verify a sealed closing event snapshot exists and corresponds to this closure.
@@ -1019,9 +1021,8 @@ Deno.serve(async (req:Request)=>{
       }
 
       // Prepare the PDF immediately using the existing renderer.
-      if(Deno.env.get('PARKING_DOCUMENT_PREPARATION_ENABLED')!=='true'){
-        return jsonResponse(403,{ok:false,error:'Document preparation not enabled'},origin);
-      }
+      // This authenticated one-case action is independent of the cron-wide flag.
+      // The canary UUID was verified above; no other incident can use this lane.
 
       try {
         const result=await prepareGroupedOfficialPdfs(
