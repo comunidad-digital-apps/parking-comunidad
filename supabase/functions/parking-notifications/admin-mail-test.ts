@@ -297,7 +297,7 @@ export async function sendAdminMailTest(service:any,args:{
   // No real recipient or CC is ever used in this lane.
   if(x.mail.recipient!==args.adminEmail||x.mail.cc?.length)
     throw new Error('Test mail recipient isolation failed');
-  validateResendInput(x.mail,args.resend);
+  validateResendInput(x.mail,{...args.resend,appUrl:args.appUrl});
   const lock=String(args.communityId)+'/mail-tests/one-shot/'+x.id+'.json';
   const stamped=new TextEncoder().encode(JSON.stringify({
     purpose:'MANUAL_ROOT_TEST_ONLY',dispatchId:id,rootId:args.adminId,
@@ -308,7 +308,7 @@ export async function sendAdminMailTest(service:any,args:{
   });
   // Once reserved, never retry automatically even if provider response is ambiguous.
   if(reserved.error)throw new Error('Test already reserved or storage lock unavailable; inspect before retry');
-  const providerId=await dependencies.send(x.mail,args.resend);
+  const providerId=await dependencies.send(x.mail,{...args.resend,appUrl:args.appUrl});
   return {ok:true,delivery:'accepted_not_confirmed_delivered',testTo:args.adminEmail,
     providerId,dispatchId:id,mailSentToOwner:false,queueUntouched:true};
 }

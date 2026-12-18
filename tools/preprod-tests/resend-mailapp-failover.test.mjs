@@ -17,7 +17,7 @@ const mail={outboxId:'d4a2ed7b-4c12-4dab-a83a-2f716293f801',
   recipient:'alanmulloa@gmail.com',
   event:{eventType:'incident.created',reference:'SYNTHETIC-001',type:'Prueba',status:'Abierta'},
   attachments:[]};
-const config={resend:{apiKey:'re_fake_resend_key_abcdef123456789',from:'notificaciones@parking-comunidad.cloudns.ph'},
+const config={resend:{apiKey:'re_fake_resend_key_abcdef123456789',from:'notificaciones@parking-comunidad.cloudns.ph',appUrl:'https://comunidad-digital-apps.github.io/parking-comunidad/'},
   mailapp:{url:'https://script.google.com/macros/s/test/exec',secret:'fake-signing-key-with-at-least-thirty-two-bytes'}};
 test('Resend accepted: never invoke MailApp',async()=>{
   let backup=0;

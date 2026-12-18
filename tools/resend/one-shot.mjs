@@ -28,7 +28,7 @@ function files(directory,id){
 function draft(){
   const data=renderResendMail({eventType:'incident.created',
     reference:'MAIL-RESEND-TEST-001',type:'Prueba técnica ficticia',
-    status:'No operativa'});
+    status:'No operativa'},process.env.PARKING_APP_URL);
   const notice='PRUEBA CONTROLADA - DATOS FICTICIOS. No existe ninguna incidencia real.';
   const html=data.html.replace(
     '<tr><td style="padding:28px">',

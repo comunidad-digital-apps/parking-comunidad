@@ -8,10 +8,11 @@ const {buildSync}=createRequire(import.meta.url)('esbuild');
 const source=new URL('../../supabase/functions/parking-notifications/resend-mail.ts',import.meta.url);
 const compiled=buildSync({entryPoints:[source.pathname],bundle:true,format:'esm',platform:'neutral',
   target:'es2022',write:false}).outputFiles[0].text;
-const {renderResendMail,sendViaResend,validateResendInput}=await import(
+const {renderResendMail:renderResendMailConfigured,sendViaResend,validateResendInput}=await import(
   'data:text/javascript;base64,'+Buffer.from(compiled).toString('base64')
 );
-const config={apiKey:'re_offline_fake_key_123456789012345',from:'notificaciones@parking-comunidad.cloudns.ph'};
+const config={apiKey:'re_offline_fake_key_123456789012345',from:'notificaciones@parking-comunidad.cloudns.ph',appUrl:'https://comunidad-digital-apps.github.io/parking-comunidad/'};
+const renderResendMail=(event)=>renderResendMailConfigured(event,config.appUrl);
 const base={outboxId:'d4a2ed7b-4c12-4dab-a83a-2f716293f801',
   recipient:'alanmulloa@gmail.com',
   event:{eventType:'incident.created',reference:'FICTICIO-001',type:'QR no presentado',

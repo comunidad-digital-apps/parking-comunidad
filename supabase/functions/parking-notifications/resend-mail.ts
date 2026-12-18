@@ -1,5 +1,6 @@
 // Server-only Resend transport. No alternate provider fallback and no retries.
 // Resend idempotency is 24 hours; durable outbox locks remain mandatory.
+import {canonicalNotificationAppUrl,safeNotificationLink} from './notification-app-url.ts';
 export type NotificationEvent = {
   eventType:'incident.created'|'incident.corrected'|'incident.closed'|'request.created'|'request.resolved'|'weekly.report';
   reference?:string;type?:string;status?:string;caseUrl?:string;resolution?:'approved'|'rejected';
@@ -8,7 +9,7 @@ export type NotificationEvent = {
 export type NotificationAttachment={filename:string;content:string;content_id?:string;content_type?:string};
 export type ResendTemplate={id:string;variables:Record<string,string|number>};
 export type ResendMail={outboxId:string;recipient:string;cc?:string[];template?:ResendTemplate;event:NotificationEvent;attachments:NotificationAttachment[]};
-export type ResendConfig={apiKey:string;from:string};
+export type ResendConfig={apiKey:string;from:string;appUrl:string};
 
 const EMAIL=/^[^\s@,;<>\r\n]+@[^\s@,;<>\r\n]+\.[^\s@,;<>\r\n]+$/;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -24,26 +25,10 @@ const REQUIRED_TEMPLATE_VARIABLES:Record<NotificationEvent['eventType'],string[]
   'request.resolved':['REFERENCE','REQUEST_TYPE','PLATE','DWELLING','CREATED_AT','RESOLVED_AT','RESULT','CASE_URL'],
   'weekly.report':['WEEK_START','WEEK_END','APP_URL']
 };
-// Public Pages path derived from the GitHub project and deployment structure.
-// This URL has no tokens or personal identifiers, and requires app login.
-const HOME_URL='https://comunidad-digital-apps.github.io/parking-comunidad/';
 function escapeHtml(text:unknown):string{
   return String(text??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]||c));
 }
-function safeLink(input:string|undefined):string|null{
-  if(!input)return null;
-  try {
-    const u=new URL(input);
-    const approvedPage=(u.hostname==='comunidad-digital-apps.github.io'&&
-      (u.pathname.startsWith('/parking-comunidad/'))) ||
-      (u.hostname==='alanmulloa.github.io'&&u.pathname.startsWith('/parking-scanner/'));
-    if(u.protocol!=='https:'||u.username||u.password||!approvedPage)return null;
-    if([...u.searchParams.keys()].some(k=>!['openIncident','openRequest','viewPdf'].includes(k)))return null;
-    if(u.searchParams.has('viewPdf') && (u.searchParams.get('viewPdf')!=='1'||!u.searchParams.get('openIncident')||u.searchParams.has('openRequest')))return null;
-    return u.toString();
-  }catch{return null;}
-}
-export function renderResendMail(event:NotificationEvent){
+export function renderResendMail(event:NotificationEvent,appUrl:string){
   const name=event.eventType;
   const titles:Record<string,string>={
     'incident.created':'Nueva incidencia registrada',
@@ -76,7 +61,8 @@ export function renderResendMail(event:NotificationEvent){
   ].filter(Boolean);
   // Deep link for known cases; plain login/home link for weekly and pilot emails.
   // Unsafe supplied links must never be embedded or appear in visible text.
-  const link=safeLink(event.caseUrl)||HOME_URL;
+  const home=canonicalNotificationAppUrl(appUrl);
+  const link=safeNotificationLink(event.caseUrl,home)||home;
   const detail=[
     name==='weekly.report'?'<p>Se adjunta el informe semanal en Excel. Su contenido es confidencial.</p>':'',
     event.reference?'<p><strong>Referencia:</strong> '+escapeHtml(event.reference)+'</p>':'',
@@ -105,6 +91,7 @@ export function renderResendMail(event:NotificationEvent){
   };
 }
 export function validateResendInput(mail:ResendMail,config:ResendConfig){
+  const home=canonicalNotificationAppUrl(config.appUrl);
   if(!config.apiKey||!/^re_[A-Za-z0-9_-]{8,}$/.test(config.apiKey))
     throw new Error('Resend API key not configured');
   const from=config.from.trim().toLowerCase();
@@ -138,7 +125,7 @@ export function validateResendInput(mail:ResendMail,config:ResendConfig){
     for(const [key,value] of Object.entries(t.variables)){
       if(typeof value!=='string'||!value.trim()||value.length>2000||/[<>\r\n]/.test(value))
         throw new Error('Unsafe or missing template variable: '+key);
-      if((key==='CASE_URL'||key==='APP_URL'||key==='PDF_URL')&&safeLink(value)!==value)
+      if((key==='CASE_URL'||key==='APP_URL'||key==='PDF_URL')&&safeNotificationLink(value,home)!==value)
         throw new Error('Unapproved email template URL');
     }
     if(mail.event.eventType==='incident.closed'){
@@ -167,7 +154,7 @@ export function validateResendInput(mail:ResendMail,config:ResendConfig){
     }else if(a.filename!=='Informe_semanal.xlsx'||a.content_id||a.content_type)
       throw new Error('Invalid weekly XLSX attachment');
   }
-  return renderResendMail(mail.event);
+  return renderResendMail(mail.event,home);
 }
 export class ResendDefinitelyRejectedError extends Error {
   constructor(public readonly status: number){

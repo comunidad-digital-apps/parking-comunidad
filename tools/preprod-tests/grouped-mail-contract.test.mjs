@@ -139,7 +139,7 @@ test('foreign-community members cannot receive incident data',()=>{
 });
 test('invalid URL, case identity, state and weekly period fail closed',()=>{
   for(const bad of [
-    'https://evil.example/parking-comunidad/index.html',
+    'https://user:pass@evil.example/parking-comunidad/index.html',
     'https://comunidad-digital-apps.github.io/parking-comunidad/index.html?redirect=evil',
     'http://comunidad-digital-apps.github.io/parking-comunidad/'
   ])assert.throws(()=>grouped(base,people,bad,identity));
@@ -182,4 +182,13 @@ test('weekly report goes only to designated ADMIN despite accidental owner ID',(
   const mail=grouped(report,people,app,identity);
   assert.equal(mail.recipient,DESIGNATED_ADMIN);
   assert.deepEqual(mail.cc,[]);
+});
+
+test('configured app URL works with trailing slash omitted and no domain constant',()=>{
+  const configured='https://parking.example.org/parking-comunidad';
+  const email=grouped(base,people,configured,identity);
+  assert.match(email.template.variables.CASE_URL,
+    /^https:\/\/parking\.example\.org\/parking-comunidad\/\?openIncident=/);
+  assert.throws(()=>grouped(base,people,'https://parking.example.org/parking-comunidad/?redirect=evil',identity));
+  assert.throws(()=>grouped(base,people,'https://user:pass@parking.example.org/parking-comunidad/',identity));
 });

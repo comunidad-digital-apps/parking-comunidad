@@ -2,6 +2,7 @@
 // The worker must load profiles/memberships using service_role and must provide
 // the historical owner ID captured at the moment of each event.
 import type {NotificationEvent,ResendMail,ResendTemplate} from './resend-mail.ts';
+import {canonicalNotificationAppUrl} from './notification-app-url.ts';
 import type {IncidentEmailFields} from './incident-email-fields.ts';
 import type {RequestEmailFields} from './request-email-fields.ts';
 
@@ -64,15 +65,6 @@ function displayDate(date:string){
   const [y,m,d]=date.split('-');
   return d+'/'+m+'/'+y;
 }
-function canonicalAppUrl(value:string):string{
-  let u:URL;
-  try{u=new URL(value);}catch{throw new Error('Invalid production app URL');}
-  if(u.protocol!=='https:'||u.host!=='comunidad-digital-apps.github.io'||
-      !['/parking-comunidad/','/parking-comunidad/index.html'].includes(u.pathname)||
-      u.search||u.hash||u.username||u.password)
-    throw new Error('Notification URL must be the exact production app');
-  return u.toString();
-}
 export function resolveGroupedRecipients(
   ownerId:string|null,members:DeliveryMember[],communityId:string,
   designatedAdminEmail:string|null|undefined
@@ -102,7 +94,7 @@ export function makeGroupedEmail(
     throw new Error('Invalid notification identity');
   if(!Object.prototype.hasOwnProperty.call(aliases,row.event_type))
     throw new Error('Unsupported notification event');
-  const app=canonicalAppUrl(appUrl);
+  const app=canonicalNotificationAppUrl(appUrl);
   const eventType=row.event_type;
   const reference=row.entity_id;
   const type=eventType==='weekly.report'?'Informe semanal':must(row.type_label,'type_label');
