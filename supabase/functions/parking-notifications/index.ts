@@ -979,7 +979,7 @@ Deno.serve(async (req:Request)=>{
         .select('id,community_id,dwelling_id,state,closed_at').eq('id',incidentId).single(),'incident');
       const actor=await authenticatedAdmin(req,incident.community_id);
       // One-case canary for a shared PRE/PRO Supabase deployment.
-      // Never use the cron-wide PARKING_DOCUMENT_PREPARATION_ENABLED gate here.
+      // This action is separate from the cron-wide documentary preparation gate.
       // A missing or mismatched allowlisted UUID fails closed before storage writes.
       const canaryIncidentId=(Deno.env.get('PARKING_IMMEDIATE_PDF_CANARY_INCIDENT_ID')||'').trim();
       if(!canaryIncidentId || canaryIncidentId!==incident.id)
