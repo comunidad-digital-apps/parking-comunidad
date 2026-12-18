@@ -139,7 +139,7 @@ test('foreign-community members cannot receive incident data',()=>{
 });
 test('invalid URL, case identity, state and weekly period fail closed',()=>{
   for(const bad of [
-    'https://evil.example/parking-comunidad/index.html',
+    'https://user:pass@evil.example/parking-comunidad/index.html',
     'https://comunidad-digital-apps.github.io/parking-comunidad/index.html?redirect=evil',
     'http://comunidad-digital-apps.github.io/parking-comunidad/'
   ])assert.throws(()=>grouped(base,people,bad,identity));

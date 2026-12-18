@@ -672,7 +672,7 @@ async function processOutbox(appUrl:string,limit=20) {
         outboxId:row.id,recipient:row.recipient_email,
         event:event as Parameters<typeof sendWithPrimaryFailover>[0]['event'],attachments
       },{
-        resend:{apiKey:Deno.env.get('RESEND_API_KEY')||'',from:Deno.env.get('RESEND_FROM_EMAIL')||''},
+        resend:{apiKey:Deno.env.get('RESEND_API_KEY')||'',from:Deno.env.get('RESEND_FROM_EMAIL')||'',appUrl},
         mailapp:{url:Deno.env.get('PARKING_MAILAPP_WEBAPP_URL')||'',
           secret:Deno.env.get('PARKING_MAILAPP_BRIDGE_SECRET')||''}
       });
@@ -804,7 +804,7 @@ Deno.serve(async (req:Request)=>{
         weeklyAutoEnabled:Deno.env.get('PARKING_GROUPED_WEEKLY_AUTO_ENABLED')==='true',
         resend:{
           apiKey:Deno.env.get('RESEND_API_KEY')||'',
-          from:Deno.env.get('RESEND_FROM_EMAIL')||''
+          from:Deno.env.get('RESEND_FROM_EMAIL')||'',appUrl
         }
       };
       const outbox=await processGroupedDispatch(service,appUrl,mailSettings);
@@ -963,7 +963,7 @@ Deno.serve(async (req:Request)=>{
             PARKING_GROUPED_ADMIN_EMAIL:Deno.env.get('PARKING_GROUPED_ADMIN_EMAIL')
           },
           resend:{apiKey:Deno.env.get('RESEND_API_KEY')||'',
-            from:Deno.env.get('RESEND_FROM_EMAIL')||''}
+            from:Deno.env.get('RESEND_FROM_EMAIL')||'',appUrl}
         });
         return jsonResponse(200,result,origin);
       }

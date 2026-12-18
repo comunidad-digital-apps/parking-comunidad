@@ -11,7 +11,7 @@ async function load(path){
 }
 const {sendViaResend,validateResendInput}=await load('../../supabase/functions/parking-notifications/resend-mail.ts');
 const {sendWithPrimaryFailover,ResendDefinitelyRejectedError}=await load('../../supabase/functions/parking-notifications/primary-failover-mail.ts');
-const settings={apiKey:'re_offline_fake_key_123456789012345',from:'notificaciones@parking-comunidad.cloudns.ph'};
+const settings={apiKey:'re_offline_fake_key_123456789012345',from:'notificaciones@parking-comunidad.cloudns.ph',appUrl:'https://comunidad-digital-apps.github.io/parking-comunidad/'};
 const base={outboxId:'d4a2ed7b-4c12-4dab-a83a-2f716293f801',
   recipient:'owner@example.org',cc:['admin1@example.org','admin2@example.org','admin3@example.org'],
   event:{eventType:'incident.created',reference:'SYNTHETIC-001',type:'Prueba',status:'Abierta'},
