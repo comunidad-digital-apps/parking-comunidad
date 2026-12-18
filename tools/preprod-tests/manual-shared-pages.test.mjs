@@ -9,7 +9,7 @@ test('button has one shared Pages URL in source and compiled bundle',()=>{
   const compiled=read('assets/js/app.bundle.js');
   const fn=src.match(/function userManualUrl\(\)\{[\s\S]*?\n\}/)?.[0];
   assert.ok(fn);
-  assert.match(fn,/https:\/\/floresderiviera\.github\.io\/parking-comunidad\/docs\/user-manual\/manual\.html\?lang=/);
+  assert.match(fn,/https:\/\/comunidad-digital-apps\.github\.io\/parking-comunidad\/docs\/user-manual\/manual\.html\?lang=/);
   assert.match(fn,/currentLanguage\(\)==='en'/);
   assert.doesNotMatch(fn,/preproduccion|\.pdf/);
   assert.ok(compiled.includes(fn));
