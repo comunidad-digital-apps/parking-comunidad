@@ -14,7 +14,7 @@ for(const prefix of ['/parking-comunidad/','/parking-comunidad/preproduccion/'])
  const root='https://floresderiviera.github.io'+prefix;
  const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,mock());return nodes.get(id)};
  const window={location:{href:''},addEventListener(){}};
- const ctx=vm.createContext({location:new URL(root+'scanner/?return='+encodeURIComponent(root)),URL,URLSearchParams,window,document:{getElementById:get},t:x=>x});
+ const ctx=vm.createContext({location:new URL(root+'scanner/'),URL,URLSearchParams,window,document:{getElementById:get},t:x=>x});
  vm.runInContext(scan,ctx);
  assert.equal(vm.runInContext('plateSearchTarget()',ctx),root+'#control-plate-search');
  await get('plate-search').click();assert.equal(window.location.href,root+'#control-plate-search');

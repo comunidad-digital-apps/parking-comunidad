@@ -29,7 +29,7 @@ async function initializeTorch(){
   if(torchAvailable)await setTorch(true); // Attempt automatic illumination when camera starts.
 }
 
-const returnUrl=new URLSearchParams(location.search).get('return')||'';
+
 function renderScannerLanguage(){
   document.title=t('scanner.title');
   document.getElementById('scanner-title').textContent=t('scanner.title');
@@ -41,20 +41,32 @@ function renderScannerLanguage(){
   bindLanguageSelectors(document);
 }
 function show(msg,bad=false){status.textContent=msg;status.className='message'+(bad?' bad':'')}
+// Existing QR stickers encode an HTTPS URL with ?q=; future stickers encode
+// only the UUID token. Never navigate to an arbitrary URL read from a QR.
 function parkingToken(text){
-  try{const u=new URL(text);return u.protocol==='https:'?(u.searchParams.get('q')||''):''}catch(e){return ''}
+  const raw=String(text||'').trim();
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw))return raw;
+  try{
+    const url=new URL(raw);
+    return url.protocol==='https:'?(url.searchParams.get('q')||''):'';
+  }catch(_err){return ''}
 }
 function validParkingUrl(text){return !!parkingToken(text)}
+// The scanner lives directly below its application in both PRE and PRO.
+// Compute the destination locally instead of accepting a return URL.
+function scannerReturnTarget(){return new URL('../',location.href)}
 function scanTarget(text){
   const token=parkingToken(text);if(!token)return '';
-  if(!returnUrl)return text;
-  try{const target=new URL(returnUrl,location.href);target.searchParams.set('q',token);return target.href}catch(e){return returnUrl+(returnUrl.includes('?')?'&':'?')+'q='+encodeURIComponent(token)}
+  const target=scannerReturnTarget();
+  target.searchParams.set('q',token);
+  target.hash='';
+  return target.href;
 }
 function plateSearchTarget(){
-  const base=new URL('../',location.href);
-  let target;try{target=new URL(returnUrl||base.href,location.href)}catch(_err){target=base}
-  if(target.origin!==base.origin||![base.pathname,base.pathname+'index.html'].includes(target.pathname))target=base;
-  target.searchParams.delete('q');target.hash='control-plate-search';return target.href;
+  const target=scannerReturnTarget();
+  target.searchParams.delete('q');
+  target.hash='control-plate-search';
+  return target.href;
 }
 async function stop(){if(scanner){if(torchOn)await setTorch(false);try{await scanner.stop()}catch(e){}try{scanner.clear()}catch(e){}scanner=null}torchAvailable=false;torchOn=false;updateTorchButton()}
 async function start(){
@@ -79,7 +91,7 @@ async function start(){
 torchButton.addEventListener('click',()=>setTorch(!torchOn));
 fallback.addEventListener('click',start);
 plateSearchButton.addEventListener('click',async()=>{if(done)return;done=true;await stop();window.location.href=plateSearchTarget()});
-back.addEventListener('click',async()=>{done=true;await stop();if(returnUrl){window.location.href=returnUrl}else if(history.length>1){history.back()}else{window.location.href=new URL('../',location.href).href}});
+back.addEventListener('click',async()=>{done=true;await stop();window.location.href=scannerReturnTarget().href});
 window.addEventListener('pagehide',()=>{stop()});
 async function publicState(){
   try{

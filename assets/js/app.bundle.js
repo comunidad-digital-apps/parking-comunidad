@@ -4941,7 +4941,7 @@ async function configurationView(initialTab='identity'){
     if(initialTab==='mail-test')await renderMailTest();else if(initialTab==='system')await renderSystem();else if(initialTab==='compliance')await renderCompliance();else if(initialTab==='data')await renderData();else await renderIdentity();
   }catch(e){err(e)}
 }
-function controlScannerUrl(){const returnUrl=WEB_APP_URL||location.href.split('?')[0];return EXTERNAL_SCANNER_URL+'?return='+encodeURIComponent(returnUrl)+'&lang='+encodeURIComponent(currentLanguage())}
+function controlScannerUrl(){return EXTERNAL_SCANNER_URL}
 async function control(token=''){
   if(token){
     $('#main').innerHTML=`<section class="hero"><h1>Control de acceso</h1><p>Comprobando el código escaneado.</p></section><div id="control-body"><section class="card loading-state"><div class="spinner"></div><h2>Comprobando QR…</h2><p class="muted">Validando vehículo y autorización de acceso.</p></section></div>`;
