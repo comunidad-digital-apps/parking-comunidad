@@ -898,7 +898,7 @@ async function incidents(openId='',options={}){
       }
       const rootMaintenance=$('#inc-root-maintenance');
       if(rootMaintenance)rootMaintenance.onclick=()=>openRootMaintenance(r);
-      $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await generateIncidentPdf(r,recordHousingLabel(r,h));toast('PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
+      $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await openIncidentPdfForRow(r,recordHousingLabel(r,h));toast(r.Estado==='Cerrada'?'PDF oficial descargado.':'PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
       // DOC-01: an official closed report is server-only and immutable.
       // A missing report may be prepared from the sealed closure snapshot, never
       // reconstructed and uploaded from mutable browser state.
