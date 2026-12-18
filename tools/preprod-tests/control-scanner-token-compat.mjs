@@ -5,6 +5,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const script=fs.readFileSync('scanner/scanner.js','utf8');
+const scannerHtml=fs.readFileSync('scanner/index.html','utf8');
+const controlSource=fs.readFileSync('assets/js/control/control.js','utf8');
+assert.match(controlSource,/function controlScannerUrl\(\)\{return EXTERNAL_SCANNER_URL\}/);
+assert.doesNotMatch(scannerHtml,/requestedLanguage|searchParams\.get\('lang'\)/);
 const uuid='12345678-1234-4abc-8def-123456789abc';
 function scannerContext(prefix,search=''){
   const base='https://floresderiviera.github.io'+prefix;
