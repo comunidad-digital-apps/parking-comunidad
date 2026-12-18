@@ -19,9 +19,9 @@ jobs:
       matrix:
         include:
           - label: PRE
-            url: https://floresderiviera.github.io/parking-comunidad/preproduccion/
+            url: https://comunidad-digital-apps.github.io/parking-comunidad/preproduccion/
           - label: PRO
-            url: https://floresderiviera.github.io/parking-comunidad/
+            url: https://comunidad-digital-apps.github.io/parking-comunidad/
     env:
       E2E_BASE_URL: ${{ matrix.url }}
       E2E_ROOT_EMAIL: ${{ secrets.E2E_ROOT_EMAIL }}

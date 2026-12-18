@@ -12,7 +12,7 @@ const bundle=fs.readFileSync(new URL('../../assets/js/app.bundle.js',import.meta
 const id='00000000-0000-4000-8000-000000000204';
 const api='https://tefnzjvylcvffnorgzls.supabase.co';
 const signed=api+'/storage/v1/object/sign/parking-private-reports/community/incidents/'+id+'/informe-oficial.pdf?token=test-token';
-const appUrl='https://floresderiviera.github.io/parking-comunidad/index.html';
+const appUrl='https://comunidad-digital-apps.github.io/parking-comunidad/index.html';
 const pdf=new Blob([new TextEncoder().encode('%PDF-1.7\nexample\n%%EOF')],{type:'application/pdf'});
 const html=new Blob(['<html>not a PDF</html>'],{type:'text/html'});
 

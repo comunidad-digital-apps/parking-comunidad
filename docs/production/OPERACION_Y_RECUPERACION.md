@@ -5,8 +5,8 @@
 ## Enlaces y ramas
 | Entorno | Fuente | URL |
 |---|---|---|
-| PRO | `main` | https://floresderiviera.github.io/parking-comunidad/ |
-| PRE | `supabase-poc` | https://floresderiviera.github.io/parking-comunidad/preproduccion/ |
+| PRO | `main` | https://comunidad-digital-apps.github.io/parking-comunidad/ |
+| PRE | `supabase-poc` | https://comunidad-digital-apps.github.io/parking-comunidad/preproduccion/ |
 | Backend común | Supabase remoto único | Configuración fuera de este dossier; no publicar credenciales |
 
 ## Cadena de publicación
@@ -18,7 +18,7 @@
 6. Comprobar la regresión autenticada si sus secretos están configurados y el job no fue omitido; de lo contrario registrarlo como pendiente.
 7. Validar visualmente móvil/desktop, permisos básicos y descarga PDF con datos existentes sin nuevas escrituras de prueba.
 
-**Última ejecución verificada:** Deploy [#49301683293](https://github.com/floresderiviera/parking-comunidad/actions/runs/49301683293) SUCCESS y Smoke [#49301905145](https://github.com/floresderiviera/parking-comunidad/actions/runs/49301905145) SUCCESS, commit `85238ad2`. La regresión PRE autenticada de ese smoke quedó **SKIPPED**, no certificada.
+**Última ejecución verificada:** Deploy [#49301683293](https://github.com/comunidad-digital-apps/parking-comunidad/actions/runs/49301683293) SUCCESS y Smoke [#49301905145](https://github.com/comunidad-digital-apps/parking-comunidad/actions/runs/49301905145) SUCCESS, commit `85238ad2`. La regresión PRE autenticada de ese smoke quedó **SKIPPED**, no certificada.
 
 ## Rollback de interfaz
 - Identificar el PR que introdujo el fallo y preparar **revert del commit de merge** sobre `main` mediante PR, sin reescribir `main`, sin `git reset --hard`, y sin copiar indiscriminadamente `supabase-poc`.

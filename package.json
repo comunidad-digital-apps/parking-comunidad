@@ -22,16 +22,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/floresderiviera/parking-comunidad.git"
+    "url": "git+https://github.com/comunidad-digital-apps/parking-comunidad.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/floresderiviera/parking-comunidad/issues"
+    "url": "https://github.com/comunidad-digital-apps/parking-comunidad/issues"
   },
-  "homepage": "https://github.com/floresderiviera/parking-comunidad#readme",
+  "homepage": "https://github.com/comunidad-digital-apps/parking-comunidad#readme",
   "devDependencies": {
     "@playwright/test": "^1.64.1",
     "esbuild": "^0.28.2",

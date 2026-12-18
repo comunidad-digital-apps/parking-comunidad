@@ -11,7 +11,7 @@ const locale=fs.readFileSync('assets/js/i18n.js','utf8');
 const bundle=fs.readFileSync('assets/js/app.bundle.js','utf8');
 function mock(){return {style:{},hidden:false,innerHTML:'',textContent:'',addEventListener(event,fn){this[event]=fn},setAttribute(){}}}
 for(const prefix of ['/parking-comunidad/','/parking-comunidad/preproduccion/']){
- const root='https://floresderiviera.github.io'+prefix;
+ const root='https://comunidad-digital-apps.github.io'+prefix;
  const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,mock());return nodes.get(id)};
  const window={location:{href:''},addEventListener(){}};
  const ctx=vm.createContext({location:new URL(root+'scanner/'),URL,URLSearchParams,window,document:{getElementById:get},t:x=>x});
@@ -21,7 +21,7 @@ for(const prefix of ['/parking-comunidad/','/parking-comunidad/preproduccion/'])
 }
 const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,mock());return nodes.get(id)};
 const writes=[],calls=[];
-const ctx=vm.createContext({location:new URL('https://floresderiviera.github.io/parking-comunidad/preproduccion/#control-plate-search'),history:{replaceState(...x){writes.push(x)}},document:{querySelectorAll:()=>[]},WEB_APP_URL:'https://floresderiviera.github.io/parking-comunidad/preproduccion/',EXTERNAL_SCANNER_URL:'https://floresderiviera.github.io/parking-comunidad/preproduccion/scanner/',currentLanguage:()=> 'es',t:x=>x,esc:x=>String(x??''),state:{},$:get,incidents:()=>{},call:(...x)=>{calls.push(x)}});
+const ctx=vm.createContext({location:new URL('https://comunidad-digital-apps.github.io/parking-comunidad/preproduccion/#control-plate-search'),history:{replaceState(...x){writes.push(x)}},document:{querySelectorAll:()=>[]},WEB_APP_URL:'https://comunidad-digital-apps.github.io/parking-comunidad/preproduccion/',EXTERNAL_SCANNER_URL:'https://comunidad-digital-apps.github.io/parking-comunidad/preproduccion/scanner/',currentLanguage:()=> 'es',t:x=>x,esc:x=>String(x??''),state:{},$:get,incidents:()=>{},call:(...x)=>{calls.push(x)}});
 vm.runInContext(control,ctx);
 await vm.runInContext('control()',ctx);assert.match(get('#control-body').innerHTML,/id="search-form"/);assert.equal(writes.length,1);assert.equal(calls.length,0);
 vm.runInContext('resultCard({status:"AUTORIZADO",vehicle:{},housing:{},owner:{},openIncidents:[]})',ctx);
