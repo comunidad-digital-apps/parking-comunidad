@@ -1,4 +1,4 @@
-// Offline regression: closed PDF recovery parity with PRO, without sends or DB writes.
+// Offline regression: sealed closure uses server PDF; legacy recovery helper remains explicit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -42,14 +42,22 @@ test('ADMIN and ROOT recover a missing PDF with the same strict renderer',async(
   await assert.rejects(context.recover({Estado:'Cerrada',ID_Incidencia:'example'},'Casa'),/ADMIN\/ROOT/);
   await assert.rejects(context.recover({Estado:'Abierta',ID_Incidencia:'example'},'Casa'),/cerrada/);
 });
-test('recovery requires two user clicks, never auto prepares when PDF is missing',()=>{
+test('sealed DOC-01 recovery uses backend and never uploads browser PDF',()=>{
   assert.ok(actionStart>0&&actionEnd>actionStart);
   const action=source.slice(actionStart,actionEnd);
-  assert.match(action,/let prepareOfficialPdf=false/);
-  assert.match(action,/if\(prepareOfficialPdf\)/);
-  assert.match(action,/await uploadIncidentCloseReports\(r,/);
-  assert.match(action,/officialPdf.textContent='Preparar PDF oficial'/);
-  assert.doesNotMatch(action,/pdfServerPreparing/);
+  assert.match(action,/await call\('prepareOfficialPdf',\{id:r.ID_Incidencia\}\)/);
+  assert.match(action,/await call\('downloadIncidentPdf'/);
+  assert.doesNotMatch(action,/await uploadIncidentCloseReports\(/);
+  assert.doesNotMatch(action,/officialPdf.textContent='Preparar PDF oficial'/);
+  assert.doesNotMatch(action,/generateIncidentPdf\(/);
+});
+test('sealed closing events block browser uploads before parsing PDF bytes',()=>{
+  const edge=fs.readFileSync(new URL('../../supabase/functions/parking-notifications/index.ts',import.meta.url),'utf8');
+  const code=edge.slice(edge.indexOf("if(action==='upload-pdf')"),edge.indexOf("if(action==='download-current-weekly-report')"));
+  assert.match(code,/OFFICIAL_PDF_SEALED_EVENT_BROWSER_UPLOAD_BLOCKED/);
+  assert.match(code,/parking-official-document-v1/);
+  assert.ok(code.indexOf('OFFICIAL_PDF_SEALED_EVENT_BROWSER_UPLOAD_BLOCKED')<code.indexOf('const encoded='));
+  assert.match(code,/upsert:false/);
 });
 test('official uploads still fail closed and remain immutable in Edge',()=>{
   const edge=fs.readFileSync(new URL('../../supabase/functions/parking-notifications/index.ts',import.meta.url),'utf8');

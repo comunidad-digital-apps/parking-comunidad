@@ -1095,6 +1095,18 @@ Deno.serve(async (req:Request)=>{
       );
       await authenticatedAdmin(req,incident.community_id);
       if(incident.state!=='Cerrada')throw new Error('Only closed incidents accept final reports');
+      // DOC-01: sealed closing events must never be replaced with a browser PDF.
+      // Preserve the legacy recovery path solely for cases without a sealed closure.
+      const seal=await service.from('parking_notification_dispatch')
+        .select('id,event_snapshot').eq('community_id',incident.community_id)
+        .eq('entity_id',incident.id).eq('event_type','incident.closed')
+        .eq('origin','live').in('release_state',['approved','held']);
+      if(seal.error)throw new Error('OFFICIAL_PDF_SEAL_CHECK_FAILED');
+      if((seal.data||[]).some(row=>row.event_snapshot?.official_document?.schema==='parking-official-document-v1'))
+        return jsonResponse(409,{
+          ok:false,code:'OFFICIAL_PDF_SEALED_EVENT_BROWSER_UPLOAD_BLOCKED',
+          error:'Official PDF must be prepared from the sealed closure; document review required'
+        },origin);
       const encoded=String(body.pdf_base64||'');
       if(encoded.length<100||encoded.length>14000000||!/^[A-Za-z0-9+/=]+$/.test(encoded)){
         throw new Error('Invalid PDF encoding or size');
