@@ -455,6 +455,21 @@ export function createRouter({
           return {...response.data,url:signed.href};
         }
 
+        case 'prepareOfficialPdf': {
+          const boot=await appBootstrap();
+          if(!boot.user.IsRoot&&!boot.roles.includes('ADMIN'))
+            throw new Error('ADMIN requerido.');
+          const response=await sb.functions.invoke('parking-notifications',{
+            body:{action:'prepare-official-pdf',incident_id:payload.id}
+          });
+          if(response.error)
+            throw new Error(await edgeFunctionError(response.error,'No se pudo preparar el PDF oficial.'));
+          if(response.data?.error)throw new Error(response.data.error);
+          if(response.data?.ok!==true)
+            throw new Error('El PDF oficial todavía no está disponible.');
+          return response.data;
+        }
+
         case 'uploadIncidentPdf': {
           const boot=await appBootstrap();
           if(!boot.user.IsRoot&&!boot.roles.includes('ADMIN'))throw new Error('ADMIN requerido.');

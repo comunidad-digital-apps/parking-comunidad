@@ -934,7 +934,15 @@ async function incidents(openId='',options={}){
         actionSel.onchange=()=>{refreshAction();updateCompliancePreview(actionSel.value)};refreshAction();
         $('#cancel-close-inc').onclick=()=>{$('#incident-close-editor').innerHTML='';updateCompliancePreview('')};
         $('#incident-close-form').onsubmit=async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target)),action=data.AccionCierre;if(!action){toast('Selecciona la acción realizada.',true);return}const mutating=['Revocar QR','Renovar QR','Suspender vehículo','Dar de baja'].includes(action),mismatch=r.Tipo==='QR no corresponde con matrícula',effects={'Revocar QR':mismatch?`Se revocará únicamente el QR presentado de ${qrOwnerPlate}.`:'El vehículo seguirá activo y su QR quedará revocado.','Renovar QR':'Se invalidará el QR anterior y se generará uno nuevo.','Suspender vehículo':mismatch?`Se suspenderá únicamente el vehículo observado ${observedPlate}.`:(isMoto?'La moto quedará suspendida.':'El vehículo quedará suspendido, liberará su slot y quedará sin QR asignado.'),'Dar de baja':isMoto?'La moto quedará de baja.':'El vehículo quedará de baja, liberará el slot y quedará sin QR asignado.'},target=action==='Revocar QR'&&mismatch?qrOwnerPlate:observedPlate;if(mutating&&!confirm(`${actionLabel(action)}.\n\n${effects[action]||''}\n\nObjetivo: ${target}.\n\n¿Confirmar y cerrar la incidencia?`))return;const b=e.submitter;busy(b);try{await call('closeIncident',Object.assign({id:r.ID_Incidencia},data));
-      toast(t('common.pdfServerClosed'));
+      // El cierre está confirmado. Un error documental no revierte la incidencia.
+      try {
+        const pdf=await call('prepareOfficialPdf',{id:r.ID_Incidencia});
+        toast(t(pdf?.ok===true?'common.pdfPrepared':'common.pdfPending'));
+      } catch(pdfError) {
+        console.warn('Preparación del PDF pendiente:',pdfError);
+        toast(t('common.pdfPending'),true);
+      }
+
             invalidateClientParkingData();incidents()}catch(x){toast(x.message,true);busy(b,false)}};
       };
       host.scrollIntoView({behavior:'smooth',block:'start'});

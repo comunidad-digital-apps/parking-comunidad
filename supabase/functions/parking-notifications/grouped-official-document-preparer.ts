@@ -25,7 +25,7 @@ export async function prepareGroupedOfficialPdfs(
     .eq('origin','live').in('release_state',['approved','held']);
   builder=target?builder.eq('entity_id',target).eq('event_type','incident.closed')
     .in('state',['pending','sent','failed'])
-    :builder.eq('state','pending').in('event_type',['incident.created','incident.closed']);
+    :builder.in('state',['pending','sent','failed','obsolete']).in('event_type',['incident.created','incident.closed']);
   const query=await builder
     // Exclude pre-cutover summaries and already linked rows BEFORE limiting
     // the batch, otherwise old pending rows can starve new sealed events.
@@ -42,7 +42,9 @@ export async function prepareGroupedOfficialPdfs(
     if(!PATH.test(row.id)||!PATH.test(row.community_id)||!PATH.test(row.entity_id)||
        !['incident.created','incident.closed'].includes(row.event_type)||
        row.origin!=='live'||!['approved','held'].includes(row.release_state)||
-       (target?!['pending','sent','failed'].includes(row.state):row.state!=='pending')){
+       (target?!['pending','sent','failed'].includes(row.state):
+        row.event_type==='incident.created'?row.state!=='pending':
+        !['pending','sent','failed','obsolete'].includes(row.state))){
       blocked++;continue;
     }
     const document=row.event_snapshot?.official_document;
