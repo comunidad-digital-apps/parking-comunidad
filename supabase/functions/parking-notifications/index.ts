@@ -978,6 +978,12 @@ Deno.serve(async (req:Request)=>{
       const incident=assertData<RecordRow>(await service.from('incidents')
         .select('id,community_id,dwelling_id,state,closed_at').eq('id',incidentId).single(),'incident');
       const actor=await authenticatedAdmin(req,incident.community_id);
+      // One-case canary for a shared PRE/PRO Supabase deployment.
+      // Never use the cron-wide PARKING_DOCUMENT_PREPARATION_ENABLED gate here.
+      // A missing or mismatched allowlisted UUID fails closed before storage writes.
+      const canaryIncidentId=(Deno.env.get('PARKING_IMMEDIATE_PDF_CANARY_INCIDENT_ID')||'').trim();
+      if(!canaryIncidentId || canaryIncidentId!==incident.id)
+        return jsonResponse(403,{ok:false,error:'Immediate PDF preparation not enabled for this incident'},origin);
       if(incident.state!=='Cerrada')throw new Error('Official PDF requires a closed case');
 
       // Verify a sealed closing event snapshot exists and corresponds to this closure.
@@ -1019,9 +1025,8 @@ Deno.serve(async (req:Request)=>{
       }
 
       // Prepare the PDF immediately using the existing renderer.
-      if(Deno.env.get('PARKING_DOCUMENT_PREPARATION_ENABLED')!=='true'){
-        return jsonResponse(403,{ok:false,error:'Document preparation not enabled'},origin);
-      }
+      // This authenticated one-case action is independent of the cron-wide flag.
+      // The canary UUID was verified above; no other incident can use this lane.
 
       try {
         const result=await prepareGroupedOfficialPdfs(

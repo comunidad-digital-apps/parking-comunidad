@@ -321,3 +321,20 @@ test('no emails sent during immediate PDF preparation',async()=>{
  assert.equal(f.get().links,1);
  assert.equal(result.blocked,0);
 });
+
+test('canary gate is independent of cron and requires exact authorized incident UUID',()=>{
+ const source=fs.readFileSync(new URL('../../supabase/functions/parking-notifications/index.ts',import.meta.url),'utf8');
+ const start=source.indexOf("if(action==='prepare-official-pdf')");
+ const end=source.indexOf("if(action==='download-official-pdf')",start);
+ assert.ok(start>=0&&end>start,'prepare endpoint must precede PDF download endpoint');
+ const endpoint=source.slice(start,end);
+ assert.match(endpoint,/authenticatedAdmin\(req,incident\.community_id\)/);
+ assert.match(endpoint,/PARKING_IMMEDIATE_PDF_CANARY_INCIDENT_ID/);
+ assert.match(endpoint,/canaryIncidentId!==incident\.id/);
+ assert.match(endpoint,/jsonResponse\(403/);
+ assert.doesNotMatch(endpoint,/PARKING_DOCUMENT_PREPARATION_ENABLED/);
+ assert.match(endpoint,/prepareGroupedOfficialPdfs\(/);
+ const cron=source.slice(source.indexOf("if(action==='tick')"),start);
+ assert.match(cron,/enabled:Deno\.env\.get\('PARKING_DOCUMENT_PREPARATION_ENABLED'\)==='true'/);
+ assert.doesNotMatch(cron,/PARKING_IMMEDIATE_PDF_CANARY_INCIDENT_ID/);
+});
