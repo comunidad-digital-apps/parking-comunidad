@@ -201,9 +201,49 @@ BEGIN
  RAISE NOTICE 'PASS: F09 CONTROL create / reused protection / community boundary / ROOT preview-apply / stale / audit / withdrawal';
 END;
 $f09_test$;
--- The following checks use an actual PostgreSQL authenticated role (not only a JWT
--- impersonated as postgres). A related dwelling never grants owner RLS visibility.
--- The primary incident's historical F09 ledger remains even after WITHDRAW.
+-- Restore a live informational link to the owner's own dwelling, to verify RLS
+-- while the link is ACTIVE (all operations are rolled back by the test runner).
+SELECT set_config('request.jwt.claims',jsonb_build_object(
+ 'sub','fc010001-0000-4000-8000-000000000002',
+ 'role','authenticated','iat',floor(extract(epoch from now()))::bigint
+)::text,true);
+DO $f09_active_owner_guard$
+DECLARE
+ v_incident uuid;
+ v_preview jsonb;
+ v_result jsonb;
+BEGIN
+ SELECT id INTO STRICT v_incident FROM public.incidents
+ WHERE observed_plate='F09TEST001'
+ AND community_id='fc010000-0000-4000-8000-000000000001';
+ v_preview := public.parking_root_incident_dwelling_reference(
+  'fc010000-0000-4000-8000-000000000001',v_incident,
+  'fc010002-0000-4000-8000-000000000001',
+  'Comprobar aislamiento RLS activo',false,NULL);
+ IF v_preview->>'operation'<>'ADD' OR v_preview->>'expectedRevision'<>'3' THEN
+  RAISE EXCEPTION 'F09 ROOT re-add preview failed: %',v_preview;
+ END IF;
+ v_result := public.parking_root_incident_dwelling_reference(
+  'fc010000-0000-4000-8000-000000000001',v_incident,
+  'fc010002-0000-4000-8000-000000000001',
+  'Comprobar aislamiento RLS activo',true,3);
+ IF v_result->>'applied'<>'true' OR v_result->>'revision'<>'4' THEN
+  RAISE EXCEPTION 'F09 ROOT re-add apply failed: %',v_result;
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.incident_dwelling_references
+  WHERE incident_id=v_incident
+   AND dwelling_id='fc010002-0000-4000-8000-000000000001'
+   AND status='suggested' AND revision=4) THEN
+  RAISE EXCEPTION 'F09 expected active informational link before owner RLS check';
+ END IF;
+ IF (SELECT dwelling_id FROM public.incidents WHERE id=v_incident) IS NOT NULL THEN
+  RAISE EXCEPTION 'F09 re-add changed historical incident ownership';
+ END IF;
+END;
+$f09_active_owner_guard$;
+
+-- The following checks use an actual PostgreSQL authenticated role and owner JWT.
+-- The owner of the ACTIVELY F09-related dwelling must see zero incident rows.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',jsonb_build_object(
   'sub','fc010001-0000-4000-8000-000000000003',
