@@ -148,7 +148,7 @@ jobs:
           result=$?
           cat f09-isolated-check.log
           if [ "$result" -ne 0 ]; then
-            summary=$(grep -m1 -E 'ERROR:|Error:|DETAIL:|CONTEXT:|F09|failed' f09-isolated-check.log | head -c 120)
+            summary=$(grep -m1 -E '^psql:.*ERROR:|^ERROR:|^Error:|^error:' f09-isolated-check.log | head -c 120)
             if [ -z "$summary" ]; then summary=$(tail -n 2 f09-isolated-check.log | head -c 120); fi
           else summary="F09 isolated SQL passed"; fi
           export RESULT="$result" SUMMARY="$summary"
