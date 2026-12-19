@@ -121,6 +121,8 @@ jobs:
         run: supabase --version
       - name: Start isolated Supabase
         run: supabase start
+      - name: Test F09 backend prototype in isolated PostgreSQL with rollback
+        run: node tools/f09/test-isolated-backend.mjs
       - name: Validate migrations and RLS with first error status
         shell: bash
         env:
