@@ -7,7 +7,8 @@ INSERT INTO auth.users (
 ) VALUES
  ('fc010001-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f09-control@example.invalid','',now(),'{"provider":"email","providers":["email"]}','{}',now(),now(),'','','',''),
  ('fc010001-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f09-root@example.invalid','',now(),'{"provider":"email","providers":["email"]}','{}',now(),now(),'','','',''),
- ('fc010001-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f09-owner@example.invalid','',now(),'{"provider":"email","providers":["email"]}','{}',now(),now(),'','','','');
+ ('fc010001-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f09-owner@example.invalid','',now(),'{"provider":"email","providers":["email"]}','{}',now(),now(),'','','',''),
+ ('fc010001-0000-4000-8000-000000000004','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f09-admin@example.invalid','',now(),'{"provider":"email","providers":["email"]}','{}',now(),now(),'','','','');
 
 UPDATE public.profiles SET name='F09 Control',state='Activo',is_root=false
  WHERE user_id='fc010001-0000-4000-8000-000000000001';
@@ -19,13 +20,16 @@ UPDATE public.profiles SET name='F09 Root',state='Activo',is_root=true
 SELECT set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 UPDATE public.profiles SET name='F09 Owner',state='Activo',is_root=false
  WHERE user_id='fc010001-0000-4000-8000-000000000003';
+UPDATE public.profiles SET name='F09 Admin',state='Activo',is_root=false
+ WHERE user_id='fc010001-0000-4000-8000-000000000004';
 
 INSERT INTO public.communities(id,slug,name) VALUES
  ('fc010000-0000-4000-8000-000000000001','f09-local-a','F09 Local A'),
  ('fc010000-0000-4000-8000-000000000002','f09-local-b','F09 Local B');
 INSERT INTO public.community_members(community_id,user_id,roles) VALUES
  ('fc010000-0000-4000-8000-000000000001','fc010001-0000-4000-8000-000000000001',ARRAY['CONTROL']),
- ('fc010000-0000-4000-8000-000000000001','fc010001-0000-4000-8000-000000000003',ARRAY['PROPIETARIO']);
+ ('fc010000-0000-4000-8000-000000000001','fc010001-0000-4000-8000-000000000003',ARRAY['PROPIETARIO']),
+ ('fc010000-0000-4000-8000-000000000001','fc010001-0000-4000-8000-000000000004',ARRAY['ADMIN']);
 
 INSERT INTO public.dwellings(id,community_id,legacy_id,display_name,responsible_user_id) VALUES
  ('fc010002-0000-4000-8000-000000000001','fc010000-0000-4000-8000-000000000001','F09DW-A','F09 A','fc010001-0000-4000-8000-000000000003'),
@@ -109,6 +113,32 @@ BEGIN
  END;
  IF NOT v_rejected THEN RAISE EXCEPTION 'CONTROL executed ROOT reference operation'; END IF;
 
+ -- ADMIN is staff but cannot preview or apply the ROOT-only relation correction.
+ PERFORM set_config('request.jwt.claims',jsonb_build_object(
+   'sub','fc010001-0000-4000-8000-000000000004','role','authenticated',
+   'iat',floor(extract(epoch from now()))::bigint
+ )::text,true);
+ IF NOT private.has_community_role(v_a,ARRAY['ADMIN']::text[]) THEN
+   RAISE EXCEPTION 'ADMIN fixture role missing';
+ END IF;
+ v_rejected:=false;
+ BEGIN
+   PERFORM public.parking_root_incident_dwelling_reference(
+     v_a,v_incident,v_dw_b,'ADMIN preview forbidden',false,NULL);
+ EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+ END;
+ IF NOT v_rejected THEN RAISE EXCEPTION 'ADMIN ROOT preview wrongly authorized'; END IF;
+ v_rejected:=false;
+ BEGIN
+   PERFORM public.parking_root_incident_dwelling_reference(
+     v_a,v_incident,v_dw_b,'ADMIN apply forbidden',true,1);
+ EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+ END;
+ IF NOT v_rejected THEN RAISE EXCEPTION 'ADMIN ROOT apply wrongly authorized'; END IF;
+ IF (SELECT count(*) FROM public.incident_dwelling_reference_events WHERE incident_id=v_incident)<>1 THEN
+   RAISE EXCEPTION 'ADMIN denial unexpectedly mutated F09 event history';
+ END IF;
+
  -- PROPIETARIO cannot invoke either protected action.
  PERFORM set_config('request.jwt.claims',jsonb_build_object(
    'sub','fc010001-0000-4000-8000-000000000003','role','authenticated',
@@ -171,3 +201,27 @@ BEGIN
  RAISE NOTICE 'PASS: F09 CONTROL create / reused protection / community boundary / ROOT preview-apply / stale / audit / withdrawal';
 END;
 $f09_test$;
+-- The following checks use an actual PostgreSQL authenticated role (not only a JWT
+-- impersonated as postgres). A related dwelling never grants owner RLS visibility.
+-- The primary incident's historical F09 ledger remains even after WITHDRAW.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',jsonb_build_object(
+  'sub','fc010001-0000-4000-8000-000000000003',
+  'role','authenticated','iat',floor(extract(epoch from now()))::bigint
+)::text,true);
+DO $f09_owner_rls$
+DECLARE
+ v_visible int;
+BEGIN
+ SELECT count(*) INTO v_visible FROM public.incidents
+ WHERE community_id='fc010000-0000-4000-8000-000000000001'
+   AND observed_plate='F09TEST001';
+ IF v_visible<>0 THEN RAISE EXCEPTION 'F09 owner RLS leaked unrelated incident'; END IF;
+ IF has_table_privilege('authenticated','public.incident_dwelling_references','SELECT')
+   OR has_table_privilege('authenticated','public.incident_dwelling_reference_events','SELECT') THEN
+   RAISE EXCEPTION 'F09 association/history direct SELECT exposed to authenticated';
+ END IF;
+ RAISE NOTICE 'PASS: owner cannot read F09 incident by informative dwelling reference and cannot SELECT F09 tables';
+END;
+$f09_owner_rls$;
+RESET ROLE;
