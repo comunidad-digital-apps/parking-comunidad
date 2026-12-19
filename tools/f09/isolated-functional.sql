@@ -11,8 +11,12 @@ INSERT INTO auth.users (
 
 UPDATE public.profiles SET name='F09 Control',state='Activo',is_root=false
  WHERE user_id='fc010001-0000-4000-8000-000000000001';
--- Provision synthetic ROOT through the same privileged backend-role guard used by the app.\n-- Only for this local transaction, before switching to authenticated test identities.\nSELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);\nUPDATE public.profiles SET name='F09 Root',state='Activo',is_root=true
- WHERE user_id='fc010001-0000-4000-8000-000000000002';\nSELECT set_config('request.jwt.claims', '{"role":"authenticated"}', true);
+-- Provision synthetic ROOT through the same privileged backend-role guard used by the app.
+-- Only for this local transaction, before switching to authenticated test identities.
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
+UPDATE public.profiles SET name='F09 Root',state='Activo',is_root=true
+ WHERE user_id='fc010001-0000-4000-8000-000000000002';
+SELECT set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 UPDATE public.profiles SET name='F09 Owner',state='Activo',is_root=false
  WHERE user_id='fc010001-0000-4000-8000-000000000003';
 
