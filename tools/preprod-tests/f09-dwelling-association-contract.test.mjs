@@ -26,6 +26,7 @@ test('ROOT maintenance refuses silent dwelling_id patch (no frontend-only privil
 });
 test('creation remains unchanged while F09 backend contract is pending',()=>{
  assert.match(admin,/Object\.assign\(data,\{ID_Vivienda:v\.ID_Vivienda\|\|'',ID_Vehiculo:v\.ID_Vehiculo\|\|''\}\)/);
- assert.match(adapter,/sb\.rpc\('save_parking_incident_candidates'/);
+ assert.match(adapter, /f09 \? 'save_parking_incident_candidates_f09' : 'save_parking_incident_candidates'/);
+ assert.match(adapter, /const F09_BACKEND_ENABLED = false/);
  assert.doesNotMatch(admin,/name="F09RelatedDwelling"/);
 });

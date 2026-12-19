@@ -12,6 +12,6 @@ test('ROOT F09.1 remains disabled and is only scoped to unregistered plates',()=
  assert.match(bundle,/F09_ROOT_UI_ENABLED&&r.Tipo==='Matrícula no registrada'/);
 });
 test('F09.1 labels have English translations',()=>{
- assert.match(i18n,/'Vivienda relacionada \(F09\.1\)'/);
- assert.match(i18n,/'Asociación informativa: no asigna responsabilidad ni modifica puntos\.'/);
+ assert.match(i18n, /["']Vivienda relacionada \(F09\.1\)["']\s*:\s*["']Related dwelling \(F09\.1\)["']/);
+ assert.match(i18n, /["']Asociación informativa: no asigna responsabilidad ni modifica puntos\.["']\s*:\s*["']Informational association/);
 });
