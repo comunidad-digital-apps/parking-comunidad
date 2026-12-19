@@ -341,6 +341,15 @@ Object.assign(PARKING_I18N.en,{
 
 
 const PARKING_UI_EN_EXACT={
+  // F09.1 ROOT gated markup.
+  "Vivienda relacionada (F09.1)": "Related dwelling (F09.1)",
+  "Asociación informativa: no asigna responsabilidad ni modifica puntos.": "Informational association: does not assign responsibility or change points.",
+  "Vivienda relacionada": "Related dwelling",
+  "Retirar relación": "Withdraw association",
+  "Motivo de corrección de vivienda": "Reason for dwelling correction",
+  "Previsualizar asociación": "Preview association",
+  "Aplicar asociación ROOT": "Apply ROOT association",
+  "La asociación estará disponible tras aprobar el backend F09.1.": "The association will become available after the F09.1 backend is approved.",
   // F09 informational housing reference (never incident attribution).
   'Vivienda relacionada (opcional, no atribuye responsabilidad)': 'Related dwelling (optional, does not assign responsibility)',
   'No identificada': 'Not identified',
