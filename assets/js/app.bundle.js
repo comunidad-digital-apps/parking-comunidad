@@ -341,6 +341,15 @@ Object.assign(PARKING_I18N.en,{
 
 
 const PARKING_UI_EN_EXACT={
+  // F09.1 ROOT gated markup.
+  "Vivienda relacionada (F09.1)": "Related dwelling (F09.1)",
+  "Asociación informativa: no asigna responsabilidad ni modifica puntos.": "Informational association: does not assign responsibility or change points.",
+  "Vivienda relacionada": "Related dwelling",
+  "Retirar relación": "Withdraw association",
+  "Motivo de corrección de vivienda": "Reason for dwelling correction",
+  "Previsualizar asociación": "Preview association",
+  "Aplicar asociación ROOT": "Apply ROOT association",
+  "La asociación estará disponible tras aprobar el backend F09.1.": "The association will become available after the F09.1 backend is approved.",
   // F09 informational housing reference (never incident attribution).
   'Vivienda relacionada (opcional, no atribuye responsabilidad)': 'Related dwelling (optional, does not assign responsibility)',
   'No identificada': 'Not identified',
@@ -6263,6 +6272,8 @@ async function incidents(openId='',options={}){
       return rows.filter(r=>(!focusHousingId||r.ID_Vivienda===focusHousingId)&&(!focusOwnerId||currentIncidentOwner(r)===focusOwnerId)&&(!type||r.Tipo===type)&&(!status||r.Estado===status)&&(!origin||(r.OrigenControl||'Manual')===origin)&&(!priority||r.Prioridad===priority)&&(!repeatOnly||Number(r.Intentos||1)>1)&&periodMatches(r.FechaHora,period,from,to)&&(ownerMode?[incidentPlate(r),incidentHouse(r),r.Tipo,r.Situacion,r.Descripcion,r.Causa,r.Estado,r.AccionCierre,r.ComentarioCierre,...(r.Seguimientos||[]).flatMap(f=>[f.Situacion,f.Observacion,f.MatriculaObservada])]:[...Object.values(r),recordHousingLabel(r,housingMap[r.ID_Vivienda])]).join(' ').toLowerCase().includes(q)).sort((a,b)=>{const c=String(val(a,sortKey)).localeCompare(String(val(b,sortKey)),'es',{numeric:true,sensitivity:'base'});return sortDir==='asc'?c:-c});
     };
 
+    // F09.1 remains invisible until isolated SQL tests and backend approval.
+    const F09_ROOT_UI_ENABLED=false;
     const openRootMaintenance=(r)=>{
       if(ownerMode||state.user?.IsRoot!==true)return;
       const host=$('#incident-editor');
@@ -6332,7 +6343,17 @@ async function incidents(openId='',options={}){
         '<div class="field wide"><label>'+esc(c.reason)+'</label><textarea name="Reason" required placeholder="'+esc(c.reasonHint)+'"></textarea></div>'+
         '<div class="wide actions"><button type="button" class="secondary" id="root-maint-preview">'+esc(c.preview)+'</button>'+
         '<button type="button" id="root-maint-apply" disabled>'+esc(c.apply)+'</button></div>'+
-        '</form><div id="root-maint-result" aria-live="polite"></div></section>';
+        '</form>'+
+        (F09_ROOT_UI_ENABLED&&r.Tipo==='Matrícula no registrada'
+          ? '<section class="card" id="f09-root-reference" aria-label="'+esc(uiText('Vivienda relacionada (F09.1)'))+'">'+
+            '<h4>'+esc(uiText('Vivienda relacionada (F09.1)'))+'</h4>'+
+            '<p class="muted">'+esc(uiText('Asociación informativa: no asigna responsabilidad ni modifica puntos.'))+'</p>'+
+            '<div class="field"><label>'+esc(uiText('Vivienda relacionada'))+'</label><select id="f09-root-dwelling"><option value="">'+esc(uiText('Retirar relación'))+'</option></select></div>'+
+            '<div class="field"><label>'+esc(uiText('Motivo de corrección de vivienda'))+'</label><textarea id="f09-root-reason"></textarea></div>'+
+            '<div class="actions"><button type="button" class="secondary" id="f09-root-preview" disabled>'+esc(uiText('Previsualizar asociación'))+'</button>'+
+            '<button type="button" id="f09-root-apply" disabled>'+esc(uiText('Aplicar asociación ROOT'))+'</button></div>'+
+            '<p class="muted">'+esc(uiText('La asociación estará disponible tras aprobar el backend F09.1.'))+'</p></section>' : '')+
+        '<div id="root-maint-result" aria-live="polite"></div></section>';
       const form=$('#root-maint-form'),previewButton=$('#root-maint-preview'),applyButton=$('#root-maint-apply'),resultBox=$('#root-maint-result');
       let reviewed=null;
       const rootType=$('#root-maint-type');
