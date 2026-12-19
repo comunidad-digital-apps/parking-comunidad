@@ -70,6 +70,17 @@ function fixture({url=signed,received=pdf,missing=false,status=200,query='?openI
     }
   });
   vm.runInContext(isolated+'\nthis.download=downloadIncidentPdfFromEmailLink;',context);
+  context.renderIncidentPdfDocument=async(_row,_housing,options)=>{
+    events.push('render:strict='+String(options.requireAllPhotos===true));
+    return {
+      internal:{getNumberOfPages:()=>2},
+      setPage(page){events.push('page:'+page);},
+      setFont(){},setFontSize(){},setTextColor(){},
+      text(value){events.push('stamp:'+value);},
+      setProperties(properties){events.push('metadata:'+properties.subject);},
+      save(name){events.push('download:'+name);}
+    };
+  };
   vm.runInContext(isolatedAuth+
     '\nthis.handle=handleOfficialPdfEmailDownload;this.linkId=officialPdfEmailLinkIncidentId;',context);
   return {context,events,app,statusElement,retry,home,link,location};
@@ -104,9 +115,9 @@ test('CASE_URL and invalid PDF links do not initiate download',async()=>{
     assert.deepEqual(f.events,[]);
   }
 });
-test('missing PDF, malformed PDF and foreign signed URL fail closed with retry',async()=>{
+test('malformed PDF and foreign signed URL fail closed with retry',async()=>{
   for(const options of [
-    {missing:true},{received:html},
+    {received:html},
     {url:'https://malicious.example/storage/v1/object/sign/parking-private-reports/test.pdf'},
     {url:api+'/storage/v1/object/public/parking-private-reports/test.pdf'},
     {url:api+'/storage/v1/object/sign/other-bucket/test.pdf'}
@@ -118,6 +129,32 @@ test('missing PDF, malformed PDF and foreign signed URL fail closed with retry',
     assert.ok(f.statusElement.textContent.startsWith('mailPdf.failed'));
     assert.equal(f.events.some(x=>x.startsWith('download:')),false);
     assert.equal(f.events.some(x=>x.startsWith('navigate:')),false);
+  }
+});
+test('missing official PDF triggers independently authorized, clearly marked reconstruction for OWNER',async()=>{
+  const f=fixture({missing:true,roles:['PROPIETARIO']});
+  assert.equal(await f.context.handle(),true);
+  assert.ok(f.events.includes('call:ownerBundle'));
+  assert.ok(f.events.includes('render:strict=true'));
+  assert.ok(f.events.includes('page:1')&&f.events.includes('page:2'));
+  assert.equal(f.events.filter(x=>x.startsWith('stamp:')).length,2);
+  assert.ok(f.events.some(x=>x.includes('NO ES EL PDF OFICIAL DEL CIERRE')));
+  assert.ok(f.events.includes('download:Informe_Bloque_7_1A_8638GVT_'+id.toUpperCase()+'_RECONSTRUIDO.pdf'));
+  assert.equal(f.statusElement.textContent,'mailPdf.reconstructed');
+  assert.ok(f.events.some(x=>x.startsWith('clean:')));
+  assert.equal(f.events.some(x=>x.startsWith('fetch:')),false);
+  assert.equal(f.events.some(x=>x.includes('uploadIncidentPdf')),false);
+});
+test('reconstruction stays blocked without an authorized closed case',async()=>{
+  for(const options of [
+    {missing:true,roles:['CONTROL']},
+    {missing:true,caseState:'Abierta'}
+  ]){
+    const f=fixture(options);
+    assert.equal(await f.context.handle(),true);
+    assert.ok(f.statusElement.textContent.startsWith('mailPdf.failed'));
+    assert.equal(f.events.some(x=>x.startsWith('download:')),false);
+    assert.equal(f.events.some(x=>x.startsWith('render:')),false);
   }
 });
 test('authenticated session and post-login call the direct handler before shell navigation',()=>{
