@@ -6345,14 +6345,14 @@ async function incidents(openId='',options={}){
         '<button type="button" id="root-maint-apply" disabled>'+esc(c.apply)+'</button></div>'+
         '</form>'+
         (F09_ROOT_UI_ENABLED&&r.Tipo==='Matrícula no registrada'
-          ? '<section class="card" id="f09-root-reference" aria-label="'+esc(uiText('Vivienda relacionada (F09.1)'))+'">'+
-            '<h4>'+esc(uiText('Vivienda relacionada (F09.1)'))+'</h4>'+
-            '<p class="muted">'+esc(uiText('Asociación informativa: no asigna responsabilidad ni modifica puntos.'))+'</p>'+
-            '<div class="field"><label>'+esc(uiText('Vivienda relacionada'))+'</label><select id="f09-root-dwelling"><option value="">'+esc(uiText('Retirar relación'))+'</option></select></div>'+
-            '<div class="field"><label>'+esc(uiText('Motivo de corrección de vivienda'))+'</label><textarea id="f09-root-reason"></textarea></div>'+
-            '<div class="actions"><button type="button" class="secondary" id="f09-root-preview" disabled>'+esc(uiText('Previsualizar asociación'))+'</button>'+
-            '<button type="button" id="f09-root-apply" disabled>'+esc(uiText('Aplicar asociación ROOT'))+'</button></div>'+
-            '<p class="muted">'+esc(uiText('La asociación estará disponible tras aprobar el backend F09.1.'))+'</p></section>' : '')+
+          ? '<section class="card" id="f09-root-reference" aria-label="Vivienda relacionada (F09.1)">'+
+            '<h4>Vivienda relacionada (F09.1)</h4>'+
+            '<p class="muted">Asociación informativa: no asigna responsabilidad ni modifica puntos.</p>'+
+            '<div class="field"><label>Vivienda relacionada</label><select id="f09-root-dwelling"><option value="">Retirar relación</option></select></div>'+
+            '<div class="field"><label>Motivo de corrección de vivienda</label><textarea id="f09-root-reason"></textarea></div>'+
+            '<div class="actions"><button type="button" class="secondary" id="f09-root-preview" disabled>Previsualizar asociación</button>'+
+            '<button type="button" id="f09-root-apply" disabled>Aplicar asociación ROOT</button></div>'+
+            '<p class="muted">La asociación estará disponible tras aprobar el backend F09.1.</p></section>' : '')+
         '<div id="root-maint-result" aria-live="polite"></div></section>';
       const form=$('#root-maint-form'),previewButton=$('#root-maint-preview'),applyButton=$('#root-maint-apply'),resultBox=$('#root-maint-result');
       let reviewed=null;
