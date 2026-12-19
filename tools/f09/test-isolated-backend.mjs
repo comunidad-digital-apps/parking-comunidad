@@ -7,7 +7,7 @@ const src = fs.readFileSync(prototypePath, 'utf8');
 if (!/^BEGIN;\s*$/m.test(src) || !/^ROLLBACK;\s*$/m.test(src) || /^COMMIT;\s*$/mi.test(src)) {
   throw new Error('F09 prototype must have BEGIN and ROLLBACK, never COMMIT');
 }
-const checks = String.raw\`
+const checks = String.raw`
 -- Ensure installing the prototype has not redefined existing incident RPCs.
 DO $guard$
 BEGIN
@@ -58,15 +58,15 @@ BEGIN
  RAISE NOTICE 'F09 isolated schema/grants/RPC preservation checks passed';
 END;
 $guard$;
-\`;
-const prefix=String.raw\`BEGIN;
+`;
+const prefix=String.raw`BEGIN;
 CREATE TEMP TABLE _f09_prior_functions ON COMMIT DROP AS
 SELECT n.nspname::text AS schema_name,p.proname::text AS function_name,
        pg_get_functiondef(p.oid) AS definition
 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
 WHERE (n.nspname='public' AND p.proname IN ('save_parking_incident_candidates','parking_root_incident_maintenance'))
    OR (n.nspname='private' AND p.proname='insert_parking_incident_candidate');
-\`;
+`;
 const body=src.replace(/^BEGIN;\s*$/m, '').replace(/^ROLLBACK;\s*$/m,'');
 const sql=prefix+body+'\n'+checks+'\nROLLBACK;\n';
 const result=spawnSync('psql',[
