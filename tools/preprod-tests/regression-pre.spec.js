@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const PRE =
-  'https://floresderiviera.github.io/parking-comunidad/preproduccion/';
+  'https://comunidad-digital-apps.github.io/parking-comunidad/preproduccion/';
 
 const ACCOUNTS = {
   ROOT: {
