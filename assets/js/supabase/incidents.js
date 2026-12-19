@@ -871,6 +871,8 @@
     };
   }
 
+  // F09 backend adapter is disabled independently of the CONTROL UI flag.
+  const F09_BACKEND_ENABLED = false;
   async function saveIncident(payload) {
     const boot = await appBootstrap();
 
@@ -893,12 +895,16 @@
 
     const ctx = await incidentContext();
     const candidates = buildIncidentCandidates(normalizedPayload, ctx);
-    const result = unwrap(
-      await sb.rpc('save_parking_incident_candidates', {
-        p_community_id: boot.communityId,
-        p_candidates: candidates
-      })
-    );
+    const f09 = payload.F09Reference || null;
+    if (f09 && !F09_BACKEND_ENABLED) throw new Error('F09 todavía no está habilitado.');
+    if (f09 && (payload.Tipo !== 'Matrícula no registrada' || candidates.length !== 1 || candidates[0].vehicle_id || candidates[0].dwelling_id)) {
+      throw new Error('F09 solo admite una matrícula no registrada y sin atribución.');
+    }
+    const result = unwrap(await sb.rpc(
+      f09 ? 'save_parking_incident_candidates_f09' : 'save_parking_incident_candidates',
+      f09 ? { p_community_id:boot.communityId,p_candidates:candidates,p_reference:f09 }
+          : { p_community_id:boot.communityId,p_candidates:candidates }
+    ));
 
     const createdRows = result.created || [];
 
