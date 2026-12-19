@@ -68,7 +68,8 @@ WHERE (n.nspname='public' AND p.proname IN ('save_parking_incident_candidates','
    OR (n.nspname='private' AND p.proname='insert_parking_incident_candidate');
 `;
 const body=src.replace(/^BEGIN;\s*$/m, '').replace(/^ROLLBACK;\s*$/m,'');
-const sql=prefix+body+'\n'+checks+'\nROLLBACK;\n';
+const behavior=fs.readFileSync(new URL('./isolated-functional.sql',import.meta.url),'utf8');
+const sql=prefix+body+'\n'+checks+'\n'+behavior+'\nROLLBACK;\n';
 const result=spawnSync('psql',[
   '-X','-v','ON_ERROR_STOP=1','-h','127.0.0.1','-p','54322','-U','postgres','-d','postgres'
 ],{input:sql,encoding:'utf8',env:{...process.env,PGPASSWORD:'postgres'},timeout:120_000,maxBuffer:4_000_000});
