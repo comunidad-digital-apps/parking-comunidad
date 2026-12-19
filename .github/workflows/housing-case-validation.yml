@@ -139,7 +139,22 @@ jobs:
       - name: Start isolated Supabase
         run: supabase start
       - name: Test F09 backend prototype in isolated PostgreSQL with rollback
-        run: node tools/f09/test-isolated-backend.mjs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          node tools/f09/test-isolated-backend.mjs > f09-isolated-check.log 2>&1
+          result=$?
+          cat f09-isolated-check.log
+          if [ "$result" -ne 0 ]; then
+            summary=$(grep -m1 -E 'ERROR:|Error:|DETAIL:|CONTEXT:|F09|failed' f09-isolated-check.log | head -c 120)
+            if [ -z "$summary" ]; then summary=$(tail -n 2 f09-isolated-check.log | head -c 120); fi
+          else summary="F09 isolated SQL passed"; fi
+          export RESULT="$result" SUMMARY="$summary"
+          node -e 'const fs=require("fs");fs.writeFileSync("f09-isolated-status.json",JSON.stringify({state:process.env.RESULT==="0"?"success":"failure",description:(process.env.SUMMARY||"unknown").slice(0,140),context:"parking-f09-isolated-sql"}))'
+          curl --silent --show-error --fail -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @f09-isolated-status.json || true
+          exit "$result"
       - name: Validate migrations and RLS with first error status
         shell: bash
         env:
