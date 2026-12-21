@@ -6,12 +6,16 @@ const read=path=>fs.readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 const edge=read('supabase/functions/parking-notifications/index.ts');
 const reissue=read('supabase/functions/parking-notifications/historical-pdf-reissue.ts');
 const front=read('assets/js/admin/incidents.js');
+const renderer=read('assets/js/admin/incident-pdf-renderer.js');
+const correctionMigration=read('supabase/migrations/20261221123000_historical_pdf_visual_correction_v2.sql');
 const router=read('assets/js/supabase/router.js');
 const migration=read('supabase/migrations/20261221100000_historical_pdf_reissue.sql');
 
 test('later historical issuance does not masquerade as original sealed PDF',()=>{
-  assert.match(front,/INFORME HISTORICO - EMISION POSTERIOR - NO ES SELLO ORIGINAL/);
-  assert.match(front,/Fecha real de emision:/);
+  assert.match(renderer,/INFORME HISTORICO - EMISION POSTERIOR - NO ES SELLO ORIGINAL/);
+  assert.match(renderer,/Fecha real de emision:/);
+  assert.match(renderer,/bottom=historicalReissue\?25:17/);
+  assert.doesNotMatch(front,/doc\.text\('INFORME HISTORICO/);
   assert.match(front,/requireAllPhotos:true,historicalReissue:true/);
   assert.match(reissue,/informe-historico-emision-posterior\.pdf/);
   assert.match(migration,/document_kind = 'HISTORICAL_REISSUE'/);
@@ -66,4 +70,28 @@ test('owner download resolves original first, otherwise distinct historical obje
   assert.match(edge,/authenticatedOfficialPdfReader\(req,incident\)/);
   assert.match(front,/documentKind==='HISTORICAL_REISSUE'/);
   assert.match(front,/downloadIncidentPdfFile\(result\.url,row,result\.document_kind/);
+});
+
+
+test('V2 is immutable, gated, manually reviewed and never overwrites V1',()=>{
+  assert.match(renderer,/INFORME HISTORICO RECTIFICADO V2 - NO ES SELLO ORIGINAL/);
+  assert.match(reissue,/informe-historico-emision-posterior-v2\.pdf/);
+  assert.match(reissue,/HISTORICAL_PDF_CORRECTION_SOURCE_DRIFT/);
+  assert.match(reissue,/HISTORICAL_PDF_CORRECTION_ALREADY_ISSUED/);
+  assert.match(reissue,/HISTORICAL_PDF_CORRECTION_ORIGINAL_REQUIRED/);
+  assert.match(reissue,/original_pdf_sha256:source\.old\.pdf_sha256/);
+  assert.match(reissue,/upsert:false/);
+  assert.match(edge,/PARKING_HISTORICAL_PDF_CORRECTION_ENABLED/);
+  assert.match(edge,/historical-pdf-correction-preflight/);
+  assert.match(edge,/historical-pdf-correction-issue/);
+  assert.match(edge,/download-original-historical-pdf/);
+  assert.match(edge,/HISTORICAL_REISSUE_CORRECTED_V2/);
+  assert.match(front,/historicalCorrection:correction/);
+  assert.match(front,/confirmation:'RECTIFICAR INFORME HISTORICO V2'/);
+  assert.match(front,/uploadHistoricalPdfCorrection/);
+  assert.match(router,/case 'inspectHistoricalPdfCorrection'/);
+  assert.match(router,/case 'uploadHistoricalPdfCorrection'/);
+  assert.match(router,/case 'downloadHistoricalPdfOriginal'/);
+  assert.match(correctionMigration,/before update or delete/);
+  assert.match(correctionMigration,/from public, anon, authenticated/);
 });

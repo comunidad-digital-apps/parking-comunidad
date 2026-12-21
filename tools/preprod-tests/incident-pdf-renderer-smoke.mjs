@@ -9,11 +9,11 @@ vm.runInContext(source+'\nthis.render=renderOfficialIncidentPdf;',ctx);
 assert.equal(typeof ctx.render,'function');
 
 class FakePdf {
-  constructor(){this.texts=[];this.images=[];this.pages=1;this.page=1;}
+  constructor(){this.texts=[];this.positions=[];this.images=[];this.pages=1;this.page=1;}
   splitTextToSize(s){return [String(s)];}
   getImageProperties(){return {width:100,height:75,fileType:'JPEG'};}
   addImage(...a){this.images.push(a);return this;}
-  text(s){this.texts.push(Array.isArray(s)?s.join(' '):String(s));return this;}
+  text(s,x,y){const value=Array.isArray(s)?s.join(' '):String(s);this.texts.push(value);this.positions.push({value,x,y,page:this.page});return this;}
   addPage(){this.pages++;this.page=this.pages;return this;}
   getNumberOfPages(){return this.pages;}
   setPage(p){this.page=p;return this;}
@@ -69,3 +69,23 @@ await assert.rejects(
 );
 
 console.log('Official incident PDF renderer smoke: OK (open, closed, photos, followups, pagination)');
+
+
+// DOC-01 V2: a footer band reserves space on EVERY page and cannot
+// collide with the 0..29mm green first-page header or 10mm later headers.
+const historical=await ctx.render({
+  ...base,Estado:'Cerrada',FechaCierre:'2026-12-09',
+  AccionCierre:'Sin actuación',ComentarioCierre:'Cierre administrativo'
+},'Bloque 1, puerta A',{
+  ...deps,historicalReissue:true,historicalCorrection:true
+});
+for(let page=1;page<=historical.getNumberOfPages();page++){
+  const stamps=historical.positions.filter(x=>x.page===page&&
+    (/INFORME HISTORICO RECTIFICADO V2/.test(x.value)||
+     /Fecha real de emision:/.test(x.value)));
+  assert.equal(stamps.length,2,'both historical lines on every page');
+  assert.deepEqual(stamps.map(x=>x.y),[277,281]);
+  assert.ok(stamps.every(x=>x.x===105),'centered in A4 bottom band');
+}
+assert.ok(!closed.positions.some(x=>x.value.includes('RECTIFICADO')),
+  'original sealed PDFs must not include historical marks');
