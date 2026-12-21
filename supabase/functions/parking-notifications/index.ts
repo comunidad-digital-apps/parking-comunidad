@@ -4,7 +4,9 @@ import { sendWithPrimaryFailover } from './primary-failover-mail.ts';
 import { ResendQuotaBudget } from './resend-quota.ts';
 import { processGroupedDispatch } from './grouped-dispatch-worker.ts';
 import { prepareGroupedOfficialPdfs, officialPdfFailureCode } from './grouped-official-document-preparer.ts';
-import { inspectHistoricalPdfReissue, saveHistoricalPdfReissue, historicalPath } from './historical-pdf-reissue.ts';
+import { inspectHistoricalPdfReissue, saveHistoricalPdfReissue, historicalPath,
+  inspectHistoricalPdfCorrection, saveHistoricalPdfCorrection, historicalCorrectionPath
+} from './historical-pdf-reissue.ts';
 import { inspectResendTemplates } from './template-preflight.ts';
 import {listAdminMailCandidates,previewAdminMailTest,previewSyntheticRequestEmail,
   previewSyntheticIncidentEmail,sendAdminMailTest,authorizeAdminMailTestAccess} from './admin-mail-test.ts';
@@ -970,6 +972,61 @@ Deno.serve(async (req:Request)=>{
       }
       throw new Error('Invalid ADMIN mail test action');
     }
+    if(action==='historical-pdf-correction-preflight'||action==='historical-pdf-correction-issue'){
+      const incidentId=String(body.incident_id||'').trim().toLowerCase();
+      if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(incidentId))
+        throw new Error('Invalid incident id');
+      const incident=assertData<RecordRow>(await service.from('incidents')
+        .select('id,community_id,state').eq('id',incidentId).single(),'incident');
+      const actor=await authenticatedAdmin(req,incident.community_id);
+      // A SEPARATE kill switch. Historical issuance stays unchanged.
+      if(Deno.env.get('PARKING_HISTORICAL_PDF_CORRECTION_ENABLED')!=='true')
+        return jsonResponse(200,{ok:true,eligible:false,reason:'DISABLED'},origin);
+      const permitted=(Deno.env.get('PARKING_HISTORICAL_PDF_ALLOWED_IDS')||'')
+        .toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
+      if(!permitted.includes(incidentId))
+        return jsonResponse(200,{ok:true,eligible:false,reason:'NOT_ALLOWLISTED'},origin);
+      if(action==='historical-pdf-correction-preflight'){
+        try{
+          const checked=await inspectHistoricalPdfCorrection(service,incidentId);
+          return jsonResponse(200,{ok:true,...checked},origin);
+        }catch(error){
+          const reason=String(error).match(/HISTORICAL_PDF_[A-Z_]+/)?.[0]||
+            'HISTORICAL_PDF_CORRECTION_PREFLIGHT_FAILED';
+          return jsonResponse(200,{ok:true,eligible:false,reason},origin);
+        }
+      }
+      const issued=await saveHistoricalPdfCorrection(service,{
+        incidentId,actorId:actor,sourceHash:String(body.source_sha256||''),
+        originalPdfHash:String(body.original_pdf_sha256||''),
+        pdfBase64:String(body.pdf_base64||''),
+        confirmation:String(body.confirmation||'')
+      });
+      return jsonResponse(200,issued,origin);
+    }
+    if(action==='download-original-historical-pdf'){
+      const incidentId=String(body.incident_id||'').trim().toLowerCase();
+      if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(incidentId))
+        throw new Error('Invalid incident id');
+      const incident=assertData<RecordRow>(await service.from('incidents')
+        .select('id,community_id').eq('id',incidentId).single(),'incident');
+      await authenticatedAdmin(req,incident.community_id);
+      const original=assertData<RecordRow>(
+        await service.from('parking_historical_pdf_issuances')
+          .select('object_path,pdf_sha256,issued_at')
+          .eq('community_id',incident.community_id).eq('incident_id',incident.id)
+          .single(),'original issuance');
+      const expected=historicalPath(incident.community_id,incident.id);
+      if(original.object_path!==expected||!await privateObjectExists(expected))
+        throw new Error('Original immutable historical PDF not found');
+      const signed=await service.storage.from(bucket).createSignedUrl(expected,60);
+      if(signed.error||!signed.data?.signedUrl)
+        throw signed.error||new Error('Original historical PDF unavailable');
+      return jsonResponse(200,{
+        ok:true,url:signed.data.signedUrl,document_kind:'HISTORICAL_REISSUE_ARCHIVED_V1',
+        pdf_sha256:original.pdf_sha256,issued_at:original.issued_at
+      },origin);
+    }
     if(action==='historical-pdf-preflight'||action==='historical-pdf-issue') {
       const incidentId=String(body.incident_id||'').trim().toLowerCase();
       if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(incidentId))
@@ -1108,6 +1165,31 @@ Deno.serve(async (req:Request)=>{
       if(!await privateObjectExists(expected)){
         // Later historical issue is a NEW document; never mislabel it as a
         // frozen official closing snapshot or change email attachments.
+        // Prefer immutable V2 rectification if it exists. Original V1 is
+        // retained and accessible to ADMIN via download-original-historical-pdf.
+        const corrected=await service.from('parking_historical_pdf_corrections')
+          .select('object_path,issued_at,document_kind,original_pdf_sha256')
+          .eq('community_id',incident.community_id).eq('incident_id',incident.id)
+          .maybeSingle();
+        if(!corrected.error&&corrected.data){
+          const path=historicalCorrectionPath(incident.community_id,incident.id);
+          if(corrected.data.document_kind!=='HISTORICAL_REISSUE_CORRECTED_V2'||
+             corrected.data.object_path!==path)
+            throw new Error('Historical corrected PDF metadata mismatch');
+          if(!await privateObjectExists(path))
+            return jsonResponse(409,{
+              ok:false,error:'Corrected historical document missing; review required'
+            },origin);
+          const signed=await service.storage.from(bucket).createSignedUrl(path,60);
+          if(signed.error||!signed.data?.signedUrl)
+            throw signed.error||new Error('Corrected historical PDF unavailable');
+          return jsonResponse(200,{
+            ok:true,url:signed.data.signedUrl,
+            document_kind:'HISTORICAL_REISSUE_CORRECTED_V2',
+            issued_at:corrected.data.issued_at,
+            original_pdf_sha256:corrected.data.original_pdf_sha256
+          },origin);
+        }
         const historical=await service.from('parking_historical_pdf_issuances')
           .select('object_path,issued_at,document_kind')
           .eq('community_id',incident.community_id).eq('incident_id',incident.id)
