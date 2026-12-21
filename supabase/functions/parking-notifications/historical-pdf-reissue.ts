@@ -65,7 +65,10 @@ async function readSource(service:Service,id:string,allowIssued=false){
   const folder=incident.community_id+'/incidents/'+id+'/';
   if(await present(service.storage.from('parking-private-reports'),folder+'informe-oficial.pdf'))
     throw new Error('HISTORICAL_PDF_ORIGINAL_EXISTS');
-  if(await present(service.storage.from('parking-private-reports'),historicalPath(incident.community_id,id)))
+  // When preparing V2, the already-issued V1 file is EXPECTED, not orphaned.
+  // Treat a file without immutable issuance metadata as a true orphan.
+  if(!previous.data &&
+     await present(service.storage.from('parking-private-reports'),historicalPath(incident.community_id,id)))
     throw new Error('HISTORICAL_PDF_ORPHAN_REVIEW_REQUIRED');
 
   const followups=required<Item[]>(await service.from('incident_followups').select('*')
