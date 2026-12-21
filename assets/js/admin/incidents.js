@@ -344,26 +344,18 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
   const doc=await renderOfficialIncidentPdf(row,housingLabel,{
     JsPDF:lib.jsPDF,appDisplayName,incidentPdfImage,
     strictPhotos:options.requireAllPhotos===true,shortDateTime,
-    parkingScore,parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls
+    parkingScore,parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls,
+    historicalReissue:options.historicalReissue===true,
+    historicalCorrection:options.historicalCorrection===true
   });
   if(options.historicalReissue===true){
-    // Visible on every page: never represent a later issuance as a
-    // PDF frozen or emitted at the original closure time.
-    const issued=parkingMadridDateTime(new Date());
-    for(let page=1;page<=doc.getNumberOfPages();page++){
-      doc.setPage(page);
-      doc.setFont('helvetica','bold');
-      doc.setFontSize(7.5);
-      doc.setTextColor(142,70,26);
-      doc.text('INFORME HISTORICO - EMISION POSTERIOR - NO ES SELLO ORIGINAL',
-        105,8,{align:'center'});
-      doc.setFont('helvetica','normal');
-      doc.setFontSize(7);
-      doc.text('Fecha real de emision: '+issued,105,12,{align:'center'});
-    }
+    // The shared renderer reserves a dedicated footer band on every page.
+    // Never stamp over the report title or continuation header.
     doc.setProperties({
-      title:'Informe historico emitido con posterioridad',
-      subject:'Reemision actual; no es el documento sellado en fecha original'
+      title:options.historicalCorrection===true
+        ? 'Informe historico rectificado V2'
+        : 'Informe historico emitido con posterioridad',
+      subject:'Emision posterior; no es el documento sellado en fecha original'
     });
   }
   if(options.asBlob)return doc.output('blob');

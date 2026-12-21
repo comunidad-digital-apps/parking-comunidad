@@ -4,7 +4,12 @@ async function renderOfficialIncidentPdf(row,housingLabel='',deps={}){
     parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls}=deps;
   if(typeof JsPDF!=='function')throw new Error('jsPDF constructor required');
   const doc=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
-  const pageW=210,pageH=297,left=16,right=16,contentW=178,bottom=17;
+  // A later historical issue needs its own printable footer band. Existing
+  // sealed/original reports retain their exact prior pagination and layout.
+  const historicalReissue=deps.historicalReissue===true;
+  const historicalCorrection=deps.historicalCorrection===true;
+  const pageW=210,pageH=297,left=16,right=16,contentW=178;
+  const bottom=historicalReissue?25:17;
   const green=[31,103,84],dark=[25,38,48],muted=[100,116,139],line=[226,232,240],soft=[246,248,250],softGreen=[240,248,244];
   const incidentUuid=String(row.ID_Incidencia||'').trim().toUpperCase();
   const shortId=/^[0-9A-F]{8}-[0-9A-F-]{27,}$/.test(incidentUuid)?`${incidentUuid.slice(0,8)}-${incidentUuid.slice(-8)}`:(incidentUuid||'SIN-ID');
@@ -294,7 +299,20 @@ async function renderOfficialIncidentPdf(row,housingLabel='',deps={}){
   const total=doc.getNumberOfPages();
   const generated=parkingMadridDateTime(deps.generatedAt||new Date());
   for(let p=1;p<=total;p++){
-    doc.setPage(p);doc.setDrawColor(...line);doc.line(left,pageH-12,pageW-right,pageH-12);
+    doc.setPage(p);
+    if(historicalReissue){
+      // These two lines occupy the reserved 272..285mm band and cannot
+      // overlap the green cover header, the continuation header or body.
+      const historicLabel=historicalCorrection
+        ? 'INFORME HISTORICO RECTIFICADO V2 - NO ES SELLO ORIGINAL'
+        : 'INFORME HISTORICO - EMISION POSTERIOR - NO ES SELLO ORIGINAL';
+      doc.setFont('helvetica','bold');doc.setFontSize(7.2);
+      doc.setTextColor(142,70,26);
+      doc.text(historicLabel,pageW/2,pageH-20,{align:'center'});
+      doc.setFont('helvetica','normal');doc.setFontSize(6.7);
+      doc.text('Fecha real de emision: '+generated,pageW/2,pageH-16,{align:'center'});
+    }
+    doc.setDrawColor(...line);doc.line(left,pageH-12,pageW-right,pageH-12);
     doc.setFont('helvetica','normal');doc.setFontSize(6.7);doc.setTextColor(...muted);
     doc.text(`${officialName} · INC-${shortId} · ${generated}`,left,pageH-7);
     doc.text(`Página ${p} de ${total}`,pageW-right,pageH-7,{align:'right'});
