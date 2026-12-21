@@ -181,13 +181,43 @@
       if (vehicle && state === 'Activo' && !moto && (situation === 'QR revocado' || vehicle.QR_Estado === 'Revocado')) add('Renovar QR');
       add('Datos corregidos'); add('Otra');
     } else if (type === 'QR no presentado') {
-      add('Otra');
+      // Regularización: QR presentado posteriormente con evidencia válida del mismo vehículo
+      // La validación la hace el backend close_parking_incident
+      // Si vehicle_id existe, mostrar Regularización (validación completa en backend)
+      if (row.vehicle_id) {
+        add('Regularización');
+      }
+      add("Otra");
     } else if (type === 'Matrícula no registrada') {
-      add('Datos corregidos'); add('Otra');
-    } else {
-      add('Datos corregidos'); add('Otra');
-    }
-    return actions;
+      // Regularización: matrícula registrada posteriormente y vehículo autorizado
+      // La validación la hace el backend close_parking_incident
+      // Si vehicle_id existe, mostrar Regularización (validación completa en backend)
+      // Si vehicle_id es NULL, intentar coincidencia por matrícula normalizada en comunidad
+      let canRegularize = false;
+
+      if (row.vehicle_id) {
+        // Validación con vehicle_id directo
+        canRegularize = true;
+      } else if (row.infraction_plate || row.observed_plate) {
+        // Intentar coincidencia por matrícula normalizada cuando vehicle_id es NULL
+        const observed = normalizePlate(row.infraction_plate || row.observed_plate);
+        if (observed) {
+          const vehicleMatch = refs.vehicles.find(
+            (v) =>
+              normalizePlate(v.MatriculaHabitual) === observed ||
+              normalizePlate(v.MatriculaTemporal) === observed
+          );
+          if (vehicleMatch && vehicleMatch.Estado === 'Activo') {
+            canRegularize = true;
+          }
+        }
+      }
+
+      if (canRegularize) {
+        add('Regularización');
+      }
+      add("Datos corregidos");
+      add("Otra");
   }
 
   function mapIncident(row, refs, followups, photoUrl = '', photos = [], includeActors = true, lastQrAt = '', lastPlateLookupAt = '') {
