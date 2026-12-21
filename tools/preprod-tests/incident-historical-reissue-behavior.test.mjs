@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 const file=new URL('../../supabase/functions/parking-notifications/historical-pdf-reissue.ts',import.meta.url);
 const bundle=await build({entryPoints:[file.pathname],bundle:true,format:'esm',
@@ -111,6 +112,8 @@ test('fingerprint persists original dates and creates one distinct historical fi
     pdfBase64:makePdf(),confirmation:'EMITIR HISTORICO'
   });
   assert.equal(a.document_kind,'HISTORICAL_REISSUE');
+  assert.equal(a.pdf_sha256,createHash('sha256').update(Buffer.from(makePdf(),'base64')).digest('hex'),
+    'the SHA-256 must describe the exact issued PDF bytes');
   assert.equal(f.get().writes,1);
   assert.equal(f.get().saved.original_closed_at,f.incident.closed_at);
   assert.equal(f.get().dispatchChanges,0);

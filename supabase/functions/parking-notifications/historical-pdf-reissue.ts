@@ -13,7 +13,12 @@ function required<T>(result:{data:T|null;error?:any},code:string):T{
   return result.data;
 }
 async function digest(bytes:Uint8Array):Promise<string>{
-  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))
+  // WebCrypto requires an ArrayBuffer-backed BufferSource. Copy the exact
+  // input bytes to a fresh ArrayBuffer (never rely on ArrayBufferLike types).
+  const input=new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(input).set(bytes);
+  const hash=await crypto.subtle.digest('SHA-256',input);
+  return Array.from(new Uint8Array(hash))
     .map(byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 async function present(store:any,path:string):Promise<boolean>{
