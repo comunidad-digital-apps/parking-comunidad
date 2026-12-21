@@ -424,7 +424,8 @@ async function reviewHistoricalIncidentPdf(row,housingLabel,inspection){
   const confirm=$('#hist-pdf-confirm');
   const cancel=$('#hist-pdf-cancel');
   preview.href=previewUrl;
-  preview.download='VistaPrevia_Historico_'+incidentPdfFilename(row);
+  // Preview opens in a new tab; it does not silently download or save.
+  preview.removeAttribute('download');
   preview.onclick=()=>{confirm.disabled=false;};
   cancel.onclick=()=>{host.innerHTML='';URL.revokeObjectURL(previewUrl);};
   confirm.onclick=async()=>{
