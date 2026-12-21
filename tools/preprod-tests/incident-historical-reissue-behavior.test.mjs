@@ -151,8 +151,14 @@ test('rejects source changes, missing evidence and fabricated seal',async()=>{
 });
 test('refuses pre-cutover mismatch or no explicit review',async()=>{
   const a=fixture();
-  a.incident.created_at='2026-12-18T12:00:00Z';
+  // Opened before the cutoff, but closed afterwards: NOT historical.
+  a.incident.closed_at='2026-12-18T12:00:00Z';
+  a.event.event_at=a.incident.closed_at;
   await assert.rejects(inspectHistoricalPdfReissue(a.service,id),/NOT_PRE_CUTOVER/);
+  // Even when created before cutoff, a missing closure timestamp blocks it.
+  const noClose=fixture();
+  noClose.incident.closed_at=null;
+  await assert.rejects(inspectHistoricalPdfReissue(noClose.service,id),/NOT_PRE_CUTOVER/);
   const b=fixture();
   const p=await inspectHistoricalPdfReissue(b.service,id);
   await assert.rejects(saveHistoricalPdfReissue(b.service,{

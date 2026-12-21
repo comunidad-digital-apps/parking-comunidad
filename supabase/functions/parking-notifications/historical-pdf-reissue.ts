@@ -45,7 +45,11 @@ async function readSource(service:Service,id:string,allowIssued=false){
     await service.rpc('parking_historical_pdf_cutover'),
     'HISTORICAL_PDF_CUTOVER_UNAVAILABLE'
   );
-  if(!(Date.parse(incident.created_at)<Date.parse(cutover)))
+  // Eligibility for a historical closing report depends on when the case
+  // CLOSED, not when it was first registered. Cases opened before the
+  // cutover but closed after it require official-sealing investigation.
+  if(!incident.closed_at||
+     !(Date.parse(incident.closed_at)<Date.parse(cutover)))
     throw new Error('HISTORICAL_PDF_NOT_PRE_CUTOVER');
   const event=required<Item>(
     await service.from('parking_notification_dispatch')
