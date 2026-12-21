@@ -400,24 +400,24 @@ async function uploadIncidentCloseReports(row,housingLabel){
 // No write occurs until an ADMIN/ROOT opens the preview and confirms.
 async function reviewHistoricalIncidentPdf(row,housingLabel,inspection){
   if(!(state.user?.IsRoot===true||hasUiRole('ADMIN')))
-    throw new Error(t('historicalPdf.onlyAdmin'));
+    throw new Error('Solo ADMIN/ROOT puede emitir informes históricos.');
   if(!inspection?.eligible||!inspection?.source_sha256)
-    throw new Error(t('historicalPdf.notEligible'));
+    throw new Error('No se pudo verificar la emisión histórica.');
   const pdf=await generateIncidentPdf(row,housingLabel,{
     asBlob:true,requireAllPhotos:true,historicalReissue:true
   });
   if(!pdf||!pdf.size||pdf.size>10*1024*1024)
     throw new Error('El PDF histórico no es válido.');
   const host=$('#incident-close-editor');
-  if(!host)throw new Error(t('historicalPdf.missingPanel'));
+  if(!host)throw new Error('No existe el panel de revisión.');
   const previewUrl=URL.createObjectURL(pdf);
-  host.innerHTML='<section class="message" aria-label="'+esc(t('historicalPdf.reviewAria'))+'">'+
-    '<strong>'+esc(t('historicalPdf.heading'))+'</strong>'+
-    '<p>'+esc(t('historicalPdf.explanation'))+'</p>'+
+  host.innerHTML='<section class="message" aria-label="Revisión documental histórica">'+
+    '<strong>Emisión histórica posterior</strong>'+
+    '<p>Se conservarán el cierre, los puntos y las pruebas originales. Este PDF refleja la información conservada actualmente y NO es una copia del documento sellado al cierre. Revísalo íntegramente antes de vincularlo.</p>'+
     '<div class="actions"><a id="hist-pdf-preview" class="btn secondary" '+
-    'target="_blank" rel="noopener">'+esc(t('historicalPdf.preview'))+'</a>'+
-    '<button type="button" id="hist-pdf-confirm" disabled>'+esc(t('historicalPdf.confirm'))+'</button>'+
-    '<button type="button" class="secondary" id="hist-pdf-cancel">'+esc(t('historicalPdf.cancel'))+'</button></div>'+
+    'target="_blank" rel="noopener">1. Revisar PDF</a>'+
+    '<button type="button" id="hist-pdf-confirm" disabled>2. Confirmar y vincular</button>'+
+    '<button type="button" class="secondary" id="hist-pdf-cancel">Cancelar</button></div>'+
     '</section>';
   const preview=$('#hist-pdf-preview');
   const confirm=$('#hist-pdf-confirm');
@@ -446,7 +446,7 @@ async function reviewHistoricalIncidentPdf(row,housingLabel,inspection){
       if(!saved?.url||saved.document_kind!=='HISTORICAL_REISSUE')
         throw new Error('El informe histórico no está disponible para descarga.');
       await downloadIncidentPdfFile(saved.url,row,'HISTORICAL_REISSUE');
-      toast(t('historicalPdf.done'));
+      toast('Informe histórico emitido y vinculado al expediente.');
       host.innerHTML='';
       setTimeout(()=>URL.revokeObjectURL(previewUrl),30000);
     }catch(error){
@@ -1001,7 +1001,7 @@ async function incidents(openId='',options={}){
           let result=await call('downloadIncidentPdf',{id:r.ID_Incidencia});
           if(result?.missing){
             if(!(state.user?.IsRoot===true||hasUiRole('ADMIN')))
-              throw new Error(t('historicalPdf.unavailable'));
+              throw new Error('No existe un documento disponible para este expediente. Contacta con administración.');
             try{
               await call('prepareOfficialPdf',{id:r.ID_Incidencia});
             }catch(error){
@@ -1012,7 +1012,7 @@ async function incidents(openId='',options={}){
                 await reviewHistoricalIncidentPdf(r,recordHousingLabel(r,h),inspection);
                 return;
               }
-              throw new Error(t('historicalPdf.pending'));
+              throw new Error('Expediente anterior al sellado: informe histórico pendiente de revisión y habilitación por ADMIN/ROOT.');
             }
             result=await call('downloadIncidentPdf',{id:r.ID_Incidencia});
           }

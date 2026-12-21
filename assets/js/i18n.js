@@ -2,20 +2,6 @@ const PARKING_LANGUAGE_KEY='parking_language';
 
 const PARKING_I18N={
   es:{
-    historicalPdf:{
-      reviewAria:"Revisión documental histórica",
-      heading:"Emisión histórica posterior",
-      explanation:"Se conservarán el cierre, los puntos y las pruebas originales. Este PDF refleja la información conservada actualmente y NO es una copia del documento sellado al cierre. Revísalo íntegramente antes de vincularlo.",
-      preview:"1. Revisar PDF",
-      confirm:"2. Confirmar y vincular",
-      cancel:"Cancelar",
-      done:"Informe histórico emitido y vinculado al expediente.",
-      onlyAdmin:"Solo ADMIN/ROOT puede emitir informes históricos.",
-      notEligible:"No se pudo verificar la emisión histórica.",
-      missingPanel:"No existe el panel de revisión.",
-      pending:"Expediente anterior al sellado: informe histórico pendiente de revisión y habilitación por ADMIN/ROOT.",
-      unavailable:"No existe un documento disponible para este expediente. Contacta con administración.",
-    },
     mailPdf:{
       title:'Descarga del PDF oficial',
       downloading:'Preparando descarga segura…',
@@ -136,20 +122,6 @@ const PARKING_I18N={
   },
 
   en:{
-    historicalPdf:{
-      reviewAria:"Historical document review",
-      heading:"Historical report issued later",
-      explanation:"The original closure, points and evidence will be preserved. This PDF reflects the information currently retained and is NOT a copy of a document sealed at the time of closure. Review it in full before attaching it.",
-      preview:"1. Review PDF",
-      confirm:"2. Confirm and attach",
-      cancel:"Cancel",
-      done:"Historical report issued and linked to the incident.",
-      onlyAdmin:"Only ADMIN/ROOT can issue historical reports.",
-      notEligible:"The historical report could not be verified.",
-      missingPanel:"The review panel is unavailable.",
-      pending:"This incident predates official sealing. A historical report requires ADMIN/ROOT review and activation.",
-      unavailable:"No document is available for this incident. Contact administration.",
-    },
     mailPdf:{
       title:'Official PDF download',
       downloading:'Preparing secure download…',
@@ -369,6 +341,14 @@ Object.assign(PARKING_I18N.en,{
 
 
 const PARKING_UI_EN_EXACT={
+  // DOC-01: historically issued PDFs never masquerade as sealed originals.
+  "Emisión histórica posterior": "Historical report issued later",
+  "Se conservarán el cierre, los puntos y las pruebas originales. Este PDF refleja la información conservada actualmente y NO es una copia del documento sellado al cierre. Revísalo íntegramente antes de vincularlo.": "The original closure, points and evidence will be preserved. This PDF reflects the information currently retained and is NOT a copy of a document sealed at the time of closure. Review it in full before attaching it.",
+  "1. Revisar PDF": "1. Review PDF",
+  "2. Confirmar y vincular": "2. Confirm and link",
+  "Informe histórico emitido y vinculado al expediente.": "Historical report issued and linked to this incident.",
+  "Expediente anterior al sellado: informe histórico pendiente de revisión y habilitación por ADMIN/ROOT.": "This incident predates official sealing. A historical report requires ADMIN/ROOT review and activation.",
+  "No existe un documento disponible para este expediente. Contacta con administración.": "No document is available for this incident. Contact administration.",
   // F09.1 ROOT gated markup.
   "Vivienda relacionada (F09.1)": "Related dwelling (F09.1)",
   "Asociación informativa: no asigna responsabilidad ni modifica puntos.": "Informational association: does not assign responsibility or change points.",
@@ -1214,6 +1194,7 @@ const PARKING_UI_EN_EXACT={
 };
 
 const PARKING_UI_EN_ATTRIBUTES={
+  'Revisión documental histórica': 'Historical document review',
   'Último control QR o búsqueda de matrícula asociado durante la incidencia; no equivale a último seguimiento':'Last QR scan or plate lookup associated with the incident; not the same as the last follow-up',
   'La consulta de último escaneo ha fallado; no significa que no haya controles':'The last-scan query failed; this does not mean there were no controls',
   'Buscar vivienda...':'Search property...',
