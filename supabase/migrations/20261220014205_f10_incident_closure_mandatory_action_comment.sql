@@ -16,11 +16,15 @@ declare
   v_incident public.incidents%rowtype;
   v_vehicle public.vehicles%rowtype;
   v_qr_vehicle public.vehicles%rowtype;
-  v_allowed text[] := array['Sin actuación','Aviso al propietario','Regularización']::text[];
+  v_allowed text[] := array['Sin actuación','Aviso al propietario']::text[];
   v_state text;
   v_moto boolean := false;
   v_qr_evidence_count integer;
   v_plate_after_incident boolean;
+  v_vehicle_state text;
+  v_normalized_plate text;
+  v_vehicle_match public.vehicles%rowtype;
+  v_infraction_plate text;
 begin
   select * into v_incident from public.incidents where id=p_incident_id for update;
   if not found then raise exception 'Incidencia no encontrada.'; end if;
@@ -73,13 +77,14 @@ begin
     v_allowed:=array_append(v_allowed,'Datos corregidos');
     v_allowed:=array_append(v_allowed,'Otra');
   elsif v_incident.type='QR no presentado' then
-    -- Regularización: QR presentado posteriormente con evidencia válida
+    -- Regularización: QR presentado posteriormente con evidencia válida Y AUTORIZADO
+    -- Unificación: exige result = 'AUTORIZADO' (no IS NULL)
     select count(*) into v_qr_evidence_count
     from public.qr_controls qc
     where qc.vehicle_id = v_incident.vehicle_id
       and qc.community_id = v_incident.community_id
       and qc.occurred_at > v_incident.occurred_at
-      and (qc.result = 'AUTORIZADO' or qc.result is null);
+      and qc.result = 'AUTORIZADO';
     if v_qr_evidence_count > 0 then
       v_allowed:=array_append(v_allowed,'Regularización');
     end if;
@@ -96,15 +101,39 @@ begin
 
       if v_plate_after_incident then
         -- Plate was looked up after incident - check if vehicle is now authorized
-        select state, coalesce(qr_state,'') into v_state, v_vehicle.qr_state
+        select state, coalesce(qr_state,'') into v_vehicle_state, v_vehicle.qr_state
         from public.vehicles where id = v_incident.vehicle_id;
-        if v_state = 'Activo' and coalesce(v_vehicle.qr_state,'') <> 'Revocado' then
+
+        if v_vehicle_state = 'Activo' and coalesce(v_vehicle.qr_state,'') <> 'Revocado' then
           v_allowed:=array_append(v_allowed,'Regularización');
+        end if;
+      end if;
+    else
+      -- vehicle_id es NULL: intentar coincidencia por matrícula normalizada
+      -- Esto permite regularizar cuando la matrícula fue registrada después
+      -- y el vehículo está activo, aunque la incidencia no tenía vehicle_id asignado
+      if v_incident.infraction_plate is not null then
+        v_normalized_plate := public.normalize_plate(v_incident.infraction_plate);
+        if v_normalized_plate is not null then
+          select * into v_vehicle_match
+          from public.vehicles v
+          where v.community_id = v_incident.community_id
+            and (normalize_plate(v.MatriculaHabitual) = v_normalized_plate
+                 or normalize_plate(v.MatriculaTemporal) = v_normalized_plate)
+          limit 1;
+
+          if v_vehicle_match.id is not null then
+            select state into v_vehicle_state
+            from public.vehicles where id = v_vehicle_match.id;
+
+            if v_vehicle_state = 'Activo' then
+              v_allowed:=array_append(v_allowed,'Regularización');
+            end if;
+          end if;
         end if;
       end if;
     end if;
     -- Dar de baja y Renovar QR NO permitidos desde cierre
-    v_allowed:=array_append(v_allowed,'Datos corregidos');
     v_allowed:=array_append(v_allowed,'Otra');
   else
     v_allowed:=array_append(v_allowed,'Datos corregidos');
