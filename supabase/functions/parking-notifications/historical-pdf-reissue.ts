@@ -4,6 +4,12 @@ type Service=any;
 type Item=Record<string,any>;
 const UUID=/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i;
 export const HISTORICAL_NAME='informe-historico-emision-posterior.pdf';
+export const HISTORICAL_CORRECTED_NAME='informe-historico-emision-posterior-v2.pdf';
+export function historicalCorrectionPath(communityId:string,incidentId:string):string{
+  if(!UUID.test(communityId)||!UUID.test(incidentId))
+    throw new Error('HISTORICAL_PDF_INVALID_ID');
+  return communityId+'/incidents/'+incidentId+'/'+HISTORICAL_CORRECTED_NAME;
+}
 export function historicalPath(communityId:string,incidentId:string):string{
   if(!UUID.test(communityId)||!UUID.test(incidentId))throw new Error('HISTORICAL_PDF_INVALID_ID');
   return communityId+'/incidents/'+incidentId+'/'+HISTORICAL_NAME;
@@ -27,7 +33,7 @@ async function present(store:any,path:string):Promise<boolean>{
   if(listing.error)throw new Error('HISTORICAL_PDF_STORAGE_READ_FAILED');
   return (listing.data||[]).some((entry:Item)=>entry.name===path.slice(index+1));
 }
-async function readSource(service:Service,id:string){
+async function readSource(service:Service,id:string,allowIssued=false){
   if(!UUID.test(id))throw new Error('HISTORICAL_PDF_INVALID_ID');
   const incident=required<Item>(
     await service.from('incidents').select('*').eq('id',id).single(),
@@ -39,7 +45,11 @@ async function readSource(service:Service,id:string){
     await service.rpc('parking_historical_pdf_cutover'),
     'HISTORICAL_PDF_CUTOVER_UNAVAILABLE'
   );
-  if(!(Date.parse(incident.created_at)<Date.parse(cutover)))
+  // Eligibility for a historical closing report depends on when the case
+  // CLOSED, not when it was first registered. Cases opened before the
+  // cutover but closed after it require official-sealing investigation.
+  if(!incident.closed_at||
+     !(Date.parse(incident.closed_at)<Date.parse(cutover)))
     throw new Error('HISTORICAL_PDF_NOT_PRE_CUTOVER');
   const event=required<Item>(
     await service.from('parking_notification_dispatch')
@@ -53,13 +63,16 @@ async function readSource(service:Service,id:string){
   if(event.event_at&&Date.parse(event.event_at)!==Date.parse(incident.closed_at))
     throw new Error('HISTORICAL_PDF_CLOSURE_MISMATCH');
   const previous=await service.from('parking_historical_pdf_issuances')
-    .select('incident_id,object_path').eq('incident_id',id).maybeSingle();
+    .select('incident_id,object_path,pdf_sha256,source_sha256,issued_at').eq('incident_id',id).maybeSingle();
   if(previous.error)throw new Error('HISTORICAL_PDF_METADATA_UNAVAILABLE');
-  if(previous.data)throw new Error('HISTORICAL_PDF_ALREADY_ISSUED');
+  if(previous.data&&!allowIssued)throw new Error('HISTORICAL_PDF_ALREADY_ISSUED');
   const folder=incident.community_id+'/incidents/'+id+'/';
   if(await present(service.storage.from('parking-private-reports'),folder+'informe-oficial.pdf'))
     throw new Error('HISTORICAL_PDF_ORIGINAL_EXISTS');
-  if(await present(service.storage.from('parking-private-reports'),historicalPath(incident.community_id,id)))
+  // When preparing V2, the already-issued V1 file is EXPECTED, not orphaned.
+  // Treat a file without immutable issuance metadata as a true orphan.
+  if(!previous.data &&
+     await present(service.storage.from('parking-private-reports'),historicalPath(incident.community_id,id)))
     throw new Error('HISTORICAL_PDF_ORPHAN_REVIEW_REQUIRED');
 
   const followups=required<Item[]>(await service.from('incident_followups').select('*')
@@ -106,7 +119,8 @@ async function readSource(service:Service,id:string){
     source_sha256:await digest(sourceBytes),
     evidence_count:files.length,
     followup_count:followups.length,
-    original_closed_at:incident.closed_at
+    original_closed_at:incident.closed_at,
+    existing_issuance:previous.data||null
   };
 }
 export async function inspectHistoricalPdfReissue(service:Service,id:string){
@@ -152,4 +166,85 @@ export async function saveHistoricalPdfReissue(service:Service,options:{
     throw new Error('HISTORICAL_PDF_METADATA_WRITE_FAILED_CHECK_ORPHAN');
   return {ok:true,document_kind:'HISTORICAL_REISSUE',issued_at:saved.data.issued_at,
     pdf_sha256:pdfHash};
+}
+
+
+// DOC-01 V2 is a presentation correction, never a backdated replacement.
+// The original immutable record and PDF MUST remain available.
+async function correctionSource(service:Service,id:string){
+  const source=await readSource(service,id,true);
+  const old=source.existing_issuance as Item|null;
+  if(!old)throw new Error('HISTORICAL_PDF_CORRECTION_ORIGINAL_REQUIRED');
+  const expected=historicalPath(source.incident.community_id,id);
+  if(old.object_path!==expected||!/^[0-9a-f]{64}$/.test(old.pdf_sha256||''))
+    throw new Error('HISTORICAL_PDF_CORRECTION_ORIGINAL_INVALID');
+  if(old.source_sha256!==source.source_sha256)
+    throw new Error('HISTORICAL_PDF_CORRECTION_SOURCE_DRIFT');
+  if(!await present(service.storage.from('parking-private-reports'),expected))
+    throw new Error('HISTORICAL_PDF_CORRECTION_ORIGINAL_MISSING');
+  const existing=await service.from('parking_historical_pdf_corrections')
+    .select('incident_id,object_path').eq('incident_id',id).maybeSingle();
+  if(existing.error)throw new Error('HISTORICAL_PDF_CORRECTION_METADATA_UNAVAILABLE');
+  if(existing.data)throw new Error('HISTORICAL_PDF_CORRECTION_ALREADY_ISSUED');
+  const path=historicalCorrectionPath(source.incident.community_id,id);
+  if(await present(service.storage.from('parking-private-reports'),path))
+    throw new Error('HISTORICAL_PDF_CORRECTION_ORPHAN_REVIEW_REQUIRED');
+  return {...source,old,correctionPath:path};
+}
+export async function inspectHistoricalPdfCorrection(service:Service,id:string){
+  const found=await correctionSource(service,id);
+  return {
+    eligible:true,
+    source_sha256:found.source_sha256,
+    original_pdf_sha256:found.old.pdf_sha256,
+    original_issued_at:found.old.issued_at,
+    original_closed_at:found.original_closed_at,
+    evidence_count:found.evidence_count,
+    followup_count:found.followup_count,
+    correction_reason:'PRESENTATION_HEADER_OVERLAP'
+  };
+}
+export async function saveHistoricalPdfCorrection(service:Service,options:{
+  incidentId:string;actorId:string;sourceHash:string;originalPdfHash:string;
+  pdfBase64:string;confirmation:string
+}){
+  if(options.confirmation!=='RECTIFICAR INFORME HISTORICO V2'||!UUID.test(options.actorId))
+    throw new Error('HISTORICAL_PDF_CORRECTION_CONFIRMATION_REQUIRED');
+  const source=await correctionSource(service,options.incidentId);
+  if(options.sourceHash!==source.source_sha256||
+     options.originalPdfHash!==source.old.pdf_sha256)
+    throw new Error('HISTORICAL_PDF_CORRECTION_SOURCE_CHANGED');
+  const encoded=String(options.pdfBase64||'');
+  if(encoded.length<100||encoded.length>14000000||!/^[A-Za-z0-9+/=]+$/.test(encoded))
+    throw new Error('HISTORICAL_PDF_CORRECTION_ENCODING_INVALID');
+  const binary=atob(encoded);
+  if(binary.length>10*1024*1024||!binary.startsWith('%PDF-')||
+     !binary.slice(-4096).includes('%%EOF'))
+    throw new Error('HISTORICAL_PDF_CORRECTION_CONTENT_INVALID');
+  const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+  const pdfHash=await digest(bytes);
+  if(pdfHash===source.old.pdf_sha256)
+    throw new Error('HISTORICAL_PDF_CORRECTION_NOT_DIFFERENT');
+  const upload=await service.storage.from('parking-private-reports').upload(
+    source.correctionPath,bytes,{upsert:false,contentType:'application/pdf'}
+  );
+  if(upload.error)throw new Error('HISTORICAL_PDF_CORRECTION_UPLOAD_FAILED');
+  const saved=await service.from('parking_historical_pdf_corrections').insert({
+    incident_id:options.incidentId,
+    community_id:source.incident.community_id,
+    original_object_path:source.old.object_path,
+    original_pdf_sha256:source.old.pdf_sha256,
+    object_path:source.correctionPath,
+    pdf_sha256:pdfHash,
+    source_sha256:source.source_sha256,
+    issued_by:options.actorId,
+    correction_reason:'PRESENTATION_HEADER_OVERLAP'
+  }).select('incident_id,issued_at,object_path').single();
+  if(saved.error||!saved.data)
+    throw new Error('HISTORICAL_PDF_CORRECTION_METADATA_WRITE_FAILED_CHECK_ORPHAN');
+  return {
+    ok:true,document_kind:'HISTORICAL_REISSUE_CORRECTED_V2',
+    issued_at:saved.data.issued_at,pdf_sha256:pdfHash,
+    original_pdf_sha256:source.old.pdf_sha256
+  };
 }

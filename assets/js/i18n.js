@@ -341,6 +341,15 @@ Object.assign(PARKING_I18N.en,{
 
 
 const PARKING_UI_EN_EXACT={
+  // DOC-01 V2 immutable historical correction (ADMIN-only controls).
+  "Rectificación de presentación V2": "Presentation correction V2",
+  "Se conservará la primera emisión y su huella SHA-256 sin sobrescribirlas. La versión V2 solo corrige la superposición del aviso documental; los datos del expediente, las fotografías, el cierre y los puntos no se modifican. Revisa todo el PDF antes de confirmar.": "The first issuance and its SHA-256 hash will be preserved without overwriting them. V2 only corrects the overlapping document notice. Case data, photos, closure and points are unchanged. Review the full PDF before confirming.",
+  "2. Confirmar rectificación V2": "2. Confirm correction V2",
+  "PDF V2 rectificado y vinculado; la primera emisión permanece archivada.": "Corrected V2 PDF attached; the first issuance remains archived.",
+  "La primera emisión permanece archivada. Existe una corrección de presentación V2 disponible para revisión.": "The first issuance remains archived. A V2 presentation correction is available for review.",
+  "Revisar rectificación V2": "Review correction V2",
+  "La versión V2 está archivada. La primera emisión se conserva para auditoría.": "V2 is archived. The first issuance is retained for audit.",
+  "Descargar primera emisión V1": "Download first issuance V1",
   // DOC-01: historically issued PDFs never masquerade as sealed originals.
   "Emisión histórica posterior": "Historical report issued later",
   "Se conservarán el cierre, los puntos y las pruebas originales. Este PDF refleja la información conservada actualmente y NO es una copia del documento sellado al cierre. Revísalo íntegramente antes de vincularlo.": "The original closure, points and evidence will be preserved. This PDF reflects the information currently retained and is NOT a copy of a document sealed at the time of closure. Review it in full before attaching it.",

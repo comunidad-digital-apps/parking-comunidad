@@ -341,6 +341,15 @@ Object.assign(PARKING_I18N.en,{
 
 
 const PARKING_UI_EN_EXACT={
+  // DOC-01 V2 immutable historical correction (ADMIN-only controls).
+  "Rectificación de presentación V2": "Presentation correction V2",
+  "Se conservará la primera emisión y su huella SHA-256 sin sobrescribirlas. La versión V2 solo corrige la superposición del aviso documental; los datos del expediente, las fotografías, el cierre y los puntos no se modifican. Revisa todo el PDF antes de confirmar.": "The first issuance and its SHA-256 hash will be preserved without overwriting them. V2 only corrects the overlapping document notice. Case data, photos, closure and points are unchanged. Review the full PDF before confirming.",
+  "2. Confirmar rectificación V2": "2. Confirm correction V2",
+  "PDF V2 rectificado y vinculado; la primera emisión permanece archivada.": "Corrected V2 PDF attached; the first issuance remains archived.",
+  "La primera emisión permanece archivada. Existe una corrección de presentación V2 disponible para revisión.": "The first issuance remains archived. A V2 presentation correction is available for review.",
+  "Revisar rectificación V2": "Review correction V2",
+  "La versión V2 está archivada. La primera emisión se conserva para auditoría.": "V2 is archived. The first issuance is retained for audit.",
+  "Descargar primera emisión V1": "Download first issuance V1",
   // DOC-01: historically issued PDFs never masquerade as sealed originals.
   "Emisión histórica posterior": "Historical report issued later",
   "Se conservarán el cierre, los puntos y las pruebas originales. Este PDF refleja la información conservada actualmente y NO es una copia del documento sellado al cierre. Revísalo íntegramente antes de vincularlo.": "The original closure, points and evidence will be preserved. This PDF reflects the information currently retained and is NOT a copy of a document sealed at the time of closure. Review it in full before attaching it.",
@@ -5370,7 +5379,12 @@ async function renderOfficialIncidentPdf(row,housingLabel='',deps={}){
     parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls}=deps;
   if(typeof JsPDF!=='function')throw new Error('jsPDF constructor required');
   const doc=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
-  const pageW=210,pageH=297,left=16,right=16,contentW=178,bottom=17;
+  // A later historical issue needs its own printable footer band. Existing
+  // sealed/original reports retain their exact prior pagination and layout.
+  const historicalReissue=deps.historicalReissue===true;
+  const historicalCorrection=deps.historicalCorrection===true;
+  const pageW=210,pageH=297,left=16,right=16,contentW=178;
+  const bottom=historicalReissue?25:17;
   const green=[31,103,84],dark=[25,38,48],muted=[100,116,139],line=[226,232,240],soft=[246,248,250],softGreen=[240,248,244];
   const incidentUuid=String(row.ID_Incidencia||'').trim().toUpperCase();
   const shortId=/^[0-9A-F]{8}-[0-9A-F-]{27,}$/.test(incidentUuid)?`${incidentUuid.slice(0,8)}-${incidentUuid.slice(-8)}`:(incidentUuid||'SIN-ID');
@@ -5660,7 +5674,20 @@ async function renderOfficialIncidentPdf(row,housingLabel='',deps={}){
   const total=doc.getNumberOfPages();
   const generated=parkingMadridDateTime(deps.generatedAt||new Date());
   for(let p=1;p<=total;p++){
-    doc.setPage(p);doc.setDrawColor(...line);doc.line(left,pageH-12,pageW-right,pageH-12);
+    doc.setPage(p);
+    if(historicalReissue){
+      // These two lines occupy the reserved 272..285mm band and cannot
+      // overlap the green cover header, the continuation header or body.
+      const historicLabel=historicalCorrection
+        ? 'INFORME HISTORICO RECTIFICADO V2 - NO ES SELLO ORIGINAL'
+        : 'INFORME HISTORICO - EMISION POSTERIOR - NO ES SELLO ORIGINAL';
+      doc.setFont('helvetica','bold');doc.setFontSize(7.2);
+      doc.setTextColor(142,70,26);
+      doc.text(historicLabel,pageW/2,pageH-20,{align:'center'});
+      doc.setFont('helvetica','normal');doc.setFontSize(6.7);
+      doc.text('Fecha real de emision: '+generated,pageW/2,pageH-16,{align:'center'});
+    }
+    doc.setDrawColor(...line);doc.line(left,pageH-12,pageW-right,pageH-12);
     doc.setFont('helvetica','normal');doc.setFontSize(6.7);doc.setTextColor(...muted);
     doc.text(`${officialName} · INC-${shortId} · ${generated}`,left,pageH-7);
     doc.text(`Página ${p} de ${total}`,pageW-right,pageH-7,{align:'right'});
@@ -5969,6 +5996,10 @@ async function downloadIncidentPdfFile(url,row,documentKind='SEALED_ORIGINAL'){
     anchor.href=objectUrl;
     anchor.download=incidentPdfFilename(row);
     if(documentKind==='HISTORICAL_REISSUE')anchor.download='Historico_'+anchor.download;
+    if(documentKind==='HISTORICAL_REISSUE_CORRECTED_V2')
+      anchor.download='Historico_Corregido_V2_'+anchor.download;
+    if(documentKind==='HISTORICAL_REISSUE_ARCHIVED_V1')
+      anchor.download='Historico_Original_V1_'+anchor.download;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -6017,26 +6048,18 @@ async function generateIncidentPdf(row,housingLabel='',options={}){
   const doc=await renderOfficialIncidentPdf(row,housingLabel,{
     JsPDF:lib.jsPDF,appDisplayName,incidentPdfImage,
     strictPhotos:options.requireAllPhotos===true,shortDateTime,
-    parkingScore,parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls
+    parkingScore,parkingComplianceActiveRules,parkingMadridDateTime,incidentPhotoUrls,
+    historicalReissue:options.historicalReissue===true,
+    historicalCorrection:options.historicalCorrection===true
   });
   if(options.historicalReissue===true){
-    // Visible on every page: never represent a later issuance as a
-    // PDF frozen or emitted at the original closure time.
-    const issued=parkingMadridDateTime(new Date());
-    for(let page=1;page<=doc.getNumberOfPages();page++){
-      doc.setPage(page);
-      doc.setFont('helvetica','bold');
-      doc.setFontSize(7.5);
-      doc.setTextColor(142,70,26);
-      doc.text('INFORME HISTORICO - EMISION POSTERIOR - NO ES SELLO ORIGINAL',
-        105,8,{align:'center'});
-      doc.setFont('helvetica','normal');
-      doc.setFontSize(7);
-      doc.text('Fecha real de emision: '+issued,105,12,{align:'center'});
-    }
+    // The shared renderer reserves a dedicated footer band on every page.
+    // Never stamp over the report title or continuation header.
     doc.setProperties({
-      title:'Informe historico emitido con posterioridad',
-      subject:'Reemision actual; no es el documento sellado en fecha original'
+      title:options.historicalCorrection===true
+        ? 'Informe historico rectificado V2'
+        : 'Informe historico emitido con posterioridad',
+      subject:'Emision posterior; no es el documento sellado en fecha original'
     });
   }
   if(options.asBlob)return doc.output('blob');
@@ -6071,32 +6094,40 @@ async function uploadIncidentCloseReports(row,housingLabel){
 
 // Manual two-stage review of a *new* historical document.
 // No write occurs until an ADMIN/ROOT opens the preview and confirms.
-async function reviewHistoricalIncidentPdf(row,housingLabel,inspection){
+async function reviewHistoricalIncidentPdf(row,housingLabel,inspection,options={}){
+  const correction=options.correction===true;
   if(!(state.user?.IsRoot===true||hasUiRole('ADMIN')))
     throw new Error('Solo ADMIN/ROOT puede emitir informes históricos.');
   if(!inspection?.eligible||!inspection?.source_sha256)
     throw new Error('No se pudo verificar la emisión histórica.');
+  if(correction&&!/^[a-f0-9]{64}$/.test(String(inspection.original_pdf_sha256||'')))
+    throw new Error('No se encontró la huella de la primera emisión.');
   const pdf=await generateIncidentPdf(row,housingLabel,{
-    asBlob:true,requireAllPhotos:true,historicalReissue:true
+    asBlob:true,requireAllPhotos:true,historicalReissue:true,
+    historicalCorrection:correction
   });
   if(!pdf||!pdf.size||pdf.size>10*1024*1024)
     throw new Error('El PDF histórico no es válido.');
   const host=$('#incident-close-editor');
   if(!host)throw new Error('No existe el panel de revisión.');
   const previewUrl=URL.createObjectURL(pdf);
+  const title=correction?'Rectificación de presentación V2':'Emisión histórica posterior';
+  const notice=correction
+    ? 'Se conservará la primera emisión y su huella SHA-256 sin sobrescribirlas. La versión V2 solo corrige la superposición del aviso documental; los datos del expediente, las fotografías, el cierre y los puntos no se modifican. Revisa todo el PDF antes de confirmar.'
+    : 'Se conservarán el cierre, los puntos y las pruebas originales. Este PDF refleja la información conservada actualmente y NO es una copia del documento sellado al cierre. Revísalo íntegramente antes de vincularlo.';
+  const label=correction?'2. Confirmar rectificación V2':'2. Confirmar y vincular';
   host.innerHTML='<section class="message" aria-label="Revisión documental histórica">'+
-    '<strong>Emisión histórica posterior</strong>'+
-    '<p>Se conservarán el cierre, los puntos y las pruebas originales. Este PDF refleja la información conservada actualmente y NO es una copia del documento sellado al cierre. Revísalo íntegramente antes de vincularlo.</p>'+
+    '<strong>'+esc(title)+'</strong>'+
+    '<p>'+esc(notice)+'</p>'+
     '<div class="actions"><a id="hist-pdf-preview" class="btn secondary" '+
     'target="_blank" rel="noopener">1. Revisar PDF</a>'+
-    '<button type="button" id="hist-pdf-confirm" disabled>2. Confirmar y vincular</button>'+
+    '<button type="button" id="hist-pdf-confirm" disabled>'+esc(label)+'</button>'+
     '<button type="button" class="secondary" id="hist-pdf-cancel">Cancelar</button></div>'+
     '</section>';
   const preview=$('#hist-pdf-preview');
   const confirm=$('#hist-pdf-confirm');
   const cancel=$('#hist-pdf-cancel');
   preview.href=previewUrl;
-  // Preview opens in a new tab; it does not silently download or save.
   preview.removeAttribute('download');
   preview.onclick=()=>{confirm.disabled=false;};
   cancel.onclick=()=>{host.innerHTML='';URL.revokeObjectURL(previewUrl);};
@@ -6109,17 +6140,27 @@ async function reviewHistoricalIncidentPdf(row,housingLabel,inspection){
         reader.onerror=()=>reject(reader.error||new Error('No se pudo leer el PDF.'));
         reader.readAsDataURL(pdf);
       });
-      const response=await call('uploadHistoricalPdf',{
-        id:row.ID_Incidencia,sourceHash:inspection.source_sha256,
-        pdfBase64:base64,confirmation:'EMITIR HISTORICO'
-      });
-      if(response?.document_kind!=='HISTORICAL_REISSUE')
+      const expected=correction
+        ? 'HISTORICAL_REISSUE_CORRECTED_V2':'HISTORICAL_REISSUE';
+      const response=correction
+        ? await call('uploadHistoricalPdfCorrection',{
+            id:row.ID_Incidencia,sourceHash:inspection.source_sha256,
+            originalPdfHash:inspection.original_pdf_sha256,
+            pdfBase64:base64,confirmation:'RECTIFICAR INFORME HISTORICO V2'
+          })
+        : await call('uploadHistoricalPdf',{
+            id:row.ID_Incidencia,sourceHash:inspection.source_sha256,
+            pdfBase64:base64,confirmation:'EMITIR HISTORICO'
+          });
+      if(response?.document_kind!==expected)
         throw new Error('No se confirmó la vinculación documental.');
       const saved=await call('downloadIncidentPdf',{id:row.ID_Incidencia});
-      if(!saved?.url||saved.document_kind!=='HISTORICAL_REISSUE')
+      if(!saved?.url||saved.document_kind!==expected)
         throw new Error('El informe histórico no está disponible para descarga.');
-      await downloadIncidentPdfFile(saved.url,row,'HISTORICAL_REISSUE');
-      toast('Informe histórico emitido y vinculado al expediente.');
+      await downloadIncidentPdfFile(saved.url,row,expected);
+      toast(correction
+        ? 'PDF V2 rectificado y vinculado; la primera emisión permanece archivada.'
+        : 'Informe histórico emitido y vinculado al expediente.');
       host.innerHTML='';
       setTimeout(()=>URL.revokeObjectURL(previewUrl),30000);
     }catch(error){
@@ -6692,6 +6733,42 @@ async function incidents(openId='',options={}){
           if(result?.missing||!result?.url)
             throw new Error('El documento sigue pendiente. Requiere revisión de administración.');
           await downloadIncidentPdfFile(result.url,r,result.document_kind||'SEALED_ORIGINAL');
+          if(state.user?.IsRoot===true||hasUiRole('ADMIN')){
+            if(result.document_kind==='HISTORICAL_REISSUE'){
+              // An existing issued historical PDF is not replaced. Offer an
+              // explicitly reviewed V2 only when backend correction is enabled.
+              try{
+                const inspection=await call('inspectHistoricalPdfCorrection',{id:r.ID_Incidencia});
+                if(inspection?.eligible){
+                  const host=$('#incident-close-editor');
+                  if(host){
+                    host.innerHTML='<section class="message">'+
+                      '<p>La primera emisión permanece archivada. Existe una corrección de presentación V2 disponible para revisión.</p>'+
+                      '<button type="button" id="hist-pdf-correction-start">Revisar rectificación V2</button>'+
+                      '</section>';
+                    $('#hist-pdf-correction-start').onclick=()=>reviewHistoricalIncidentPdf(
+                      r,recordHousingLabel(r,h),inspection,{correction:true}
+                    ).catch(error=>toast(error?.message||'No se pudo revisar el PDF V2.',true));
+                  }
+                }
+              }catch(_error){ /* Never block the existing document download. */ }
+            }
+            if(result.document_kind==='HISTORICAL_REISSUE_CORRECTED_V2'){
+              const host=$('#incident-close-editor');
+              if(host){
+                host.innerHTML='<section class="message">'+
+                  '<p>La versión V2 está archivada. La primera emisión se conserva para auditoría.</p>'+
+                  '<button type="button" id="hist-pdf-original-download">Descargar primera emisión V1</button>'+
+                  '</section>';
+                $('#hist-pdf-original-download').onclick=async()=>{
+                  try{
+                    const original=await call('downloadHistoricalPdfOriginal',{id:r.ID_Incidencia});
+                    await downloadIncidentPdfFile(original.url,r,original.document_kind);
+                  }catch(error){toast(error?.message||'No se pudo descargar V1.',true);}
+                };
+              }
+            }
+          }
         }catch(e){toast(e.message||'No se pudo preparar o abrir el PDF oficial.',true)}
         finally{busy(officialPdf,false)}
       };
