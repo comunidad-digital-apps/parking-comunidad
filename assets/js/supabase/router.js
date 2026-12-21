@@ -470,6 +470,38 @@ export function createRouter({
           return response.data;
         }
 
+        case 'inspectHistoricalPdf': {
+          const boot=await appBootstrap();
+          if(!boot.user.IsRoot&&!boot.roles.includes('ADMIN'))
+            throw new Error('ADMIN requerido.');
+          const response=await sb.functions.invoke('parking-notifications',{
+            body:{action:'historical-pdf-preflight',incident_id:payload.id}
+          });
+          if(response.error)throw new Error(await edgeFunctionError(response.error,
+            'No se pudo revisar el expediente histórico.'));
+          if(response.data?.error)throw new Error(response.data.error);
+          return response.data;
+        }
+
+        case 'uploadHistoricalPdf': {
+          const boot=await appBootstrap();
+          if(!boot.user.IsRoot&&!boot.roles.includes('ADMIN'))
+            throw new Error('ADMIN requerido.');
+          const response=await sb.functions.invoke('parking-notifications',{
+            body:{
+              action:'historical-pdf-issue',incident_id:payload.id,
+              source_sha256:payload.sourceHash,pdf_base64:payload.pdfBase64,
+              confirmation:payload.confirmation
+            }
+          });
+          if(response.error)throw new Error(await edgeFunctionError(response.error,
+            'No se pudo emitir el informe histórico.'));
+          if(response.data?.error)throw new Error(response.data.error);
+          if(response.data?.ok!==true||response.data?.document_kind!=='HISTORICAL_REISSUE')
+            throw new Error('No se confirmó la emisión histórica.');
+          return response.data;
+        }
+
         case 'uploadIncidentPdf': {
           const boot=await appBootstrap();
           if(!boot.user.IsRoot&&!boot.roles.includes('ADMIN'))throw new Error('ADMIN requerido.');

@@ -4,6 +4,7 @@ import { sendWithPrimaryFailover } from './primary-failover-mail.ts';
 import { ResendQuotaBudget } from './resend-quota.ts';
 import { processGroupedDispatch } from './grouped-dispatch-worker.ts';
 import { prepareGroupedOfficialPdfs, officialPdfFailureCode } from './grouped-official-document-preparer.ts';
+import { inspectHistoricalPdfReissue, saveHistoricalPdfReissue, historicalPath } from './historical-pdf-reissue.ts';
 import { inspectResendTemplates } from './template-preflight.ts';
 import {listAdminMailCandidates,previewAdminMailTest,previewSyntheticRequestEmail,
   previewSyntheticIncidentEmail,sendAdminMailTest,authorizeAdminMailTestAccess} from './admin-mail-test.ts';
@@ -969,6 +970,38 @@ Deno.serve(async (req:Request)=>{
       }
       throw new Error('Invalid ADMIN mail test action');
     }
+    if(action==='historical-pdf-preflight'||action==='historical-pdf-issue') {
+      const incidentId=String(body.incident_id||'').trim().toLowerCase();
+      if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(incidentId))
+        throw new Error('Invalid incident id');
+      const incident=assertData<RecordRow>(await service.from('incidents')
+        .select('id,community_id,state').eq('id',incidentId).single(),'incident');
+      const actor=await authenticatedAdmin(req,incident.community_id);
+      // Feature-off by default and single-incident pilot allowlist.
+      if(Deno.env.get('PARKING_HISTORICAL_PDF_REISSUE_ENABLED')!=='true')
+        return jsonResponse(200,{ok:true,eligible:false,reason:'DISABLED'},origin);
+      const permitted=(Deno.env.get('PARKING_HISTORICAL_PDF_ALLOWED_IDS')||'')
+        .toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
+      if(!permitted.includes(incidentId))
+        return jsonResponse(200,{ok:true,eligible:false,reason:'NOT_ALLOWLISTED'},origin);
+      if(action==='historical-pdf-preflight') {
+        try {
+          const inspection=await inspectHistoricalPdfReissue(service,incidentId);
+          return jsonResponse(200,{ok:true,...inspection},origin);
+        } catch(error) {
+          const reason=String(error).match(/HISTORICAL_PDF_[A-Z_]+/)?.[0]||
+            'HISTORICAL_PDF_PREFLIGHT_FAILED';
+          return jsonResponse(200,{ok:true,eligible:false,reason},origin);
+        }
+      }
+      const issued=await saveHistoricalPdfReissue(service,{
+        incidentId,actorId:actor,sourceHash:String(body.source_sha256||''),
+        pdfBase64:String(body.pdf_base64||''),
+        confirmation:String(body.confirmation||'')
+      });
+      // No mail dispatch update, recipient release or incident rewrite.
+      return jsonResponse(200,issued,origin);
+    }
     if(action==='prepare-official-pdf') {
       // Prepare the official closed-incident PDF immediately after close confirmation.
       // Requires ADMIN/ROOT, verifies closed state, sealed snapshot, and prepares PDF.
@@ -1071,6 +1104,30 @@ Deno.serve(async (req:Request)=>{
         // A click can only render from a sealed closing snapshot, never the
         // mutable current case. Historical reports are never overwritten.
         await prepareGroupedOfficialPdfs(service,{enabled:true,limit:1,incidentId:incident.id});
+      }
+      if(!await privateObjectExists(expected)){
+        // Later historical issue is a NEW document; never mislabel it as a
+        // frozen official closing snapshot or change email attachments.
+        const historical=await service.from('parking_historical_pdf_issuances')
+          .select('object_path,issued_at,document_kind')
+          .eq('community_id',incident.community_id).eq('incident_id',incident.id)
+          .maybeSingle();
+        // Compatible with the period before the additive migration is approved.
+        if(!historical.error&&historical.data){
+          const historicalPathExpected=historicalPath(incident.community_id,incident.id);
+          if(historical.data.document_kind!=='HISTORICAL_REISSUE'||
+             historical.data.object_path!==historicalPathExpected)
+            throw new Error('Historical PDF metadata mismatch');
+          if(!await privateObjectExists(historicalPathExpected))
+            return jsonResponse(409,{ok:false,error:'Historical PDF record has no stored file'},origin);
+          const signed=await service.storage.from(bucket).createSignedUrl(historicalPathExpected,60);
+          if(signed.error||!signed.data?.signedUrl)
+            throw signed.error||new Error('Historical report unavailable');
+          return jsonResponse(200,{
+            ok:true,url:signed.data.signedUrl,document_kind:'HISTORICAL_REISSUE',
+            issued_at:historical.data.issued_at
+          },origin);
+        }
       }
       if(!await privateObjectExists(expected)){
         return jsonResponse(200,{

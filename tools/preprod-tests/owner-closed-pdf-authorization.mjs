@@ -26,7 +26,9 @@ assert.match(owner,/return incidents\('',\{owner:true\}\)/);
 assert.match(frontend,/id="owner-incident-pdf"/);
 assert.match(frontend,/if\(!row\)return/);
 assert.match(frontend,/await openIncidentPdfForRow\(r,/);
-assert.match(frontend,/downloadIncidentPdfFile\(result\.url,row\)/);
+assert.match(frontend,/downloadIncidentPdfFile\(result\.url,row,result\.document_kind\|\|'SEALED_ORIGINAL'\)/);
+assert.match(frontend,/documentKind==='HISTORICAL_REISSUE'/);
+// Historical reports retain owner authorization but have a distinct filename.
 assert.match(i18n,/"Descargar PDF final": "Download final PDF"/);
 let profile={state:'Activo',is_root:false},membership={state:'Activo',roles:['PROPIETARIO']},own=true;
 const calls=[];
