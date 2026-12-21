@@ -161,13 +161,13 @@ begin
     if v_vehicle.state<>'Activo' then raise exception 'Solo se puede suspender un vehículo activo.'; end if;
     update public.vehicles set state='Suspendido' where id=v_vehicle.id;
     update public.requests set
-      state='Rechazada',resolved_at=now(),resolved_by=(select auth.uid()),
+      state='Rechazada',resolved_at=now(),resolved_by=private.parking_incident_actor(v_incident.community_id),
       resolution_notes='El vehículo fue suspendido al resolver una incidencia.'
      where vehicle_id=v_vehicle.id and type='RENOVACION_QR' and state='Abierta';
   end if;
 
   update public.incidents set
-    state='Cerrada',closed_at=now(),closed_by=(select auth.uid()),
+    state='Cerrada',closed_at=now(),closed_by=private.parking_incident_actor(v_incident.community_id),
     close_action=p_action,close_comment=p_comment
    where id=p_incident_id returning * into v_incident;
   return to_jsonb(v_incident);
