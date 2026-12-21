@@ -470,6 +470,56 @@ export function createRouter({
           return response.data;
         }
 
+        case 'inspectHistoricalPdfCorrection': {
+          const boot=await appBootstrap();
+          if(!boot.user.IsRoot&&!boot.roles.includes('ADMIN'))
+            throw new Error('ADMIN requerido.');
+          const response=await sb.functions.invoke('parking-notifications',{
+            body:{action:'historical-pdf-correction-preflight',incident_id:payload.id}
+          });
+          if(response.error)throw new Error(await edgeFunctionError(response.error,
+            'No se pudo verificar la rectificación del PDF histórico.'));
+          if(response.data?.error)throw new Error(response.data.error);
+          return response.data;
+        }
+
+        case 'uploadHistoricalPdfCorrection': {
+          const boot=await appBootstrap();
+          if(!boot.user.IsRoot&&!boot.roles.includes('ADMIN'))
+            throw new Error('ADMIN requerido.');
+          const response=await sb.functions.invoke('parking-notifications',{
+            body:{
+              action:'historical-pdf-correction-issue',incident_id:payload.id,
+              source_sha256:payload.sourceHash,
+              original_pdf_sha256:payload.originalPdfHash,
+              pdf_base64:payload.pdfBase64,confirmation:payload.confirmation
+            }
+          });
+          if(response.error)throw new Error(await edgeFunctionError(response.error,
+            'No se pudo emitir el PDF histórico corregido.'));
+          if(response.data?.error)throw new Error(response.data.error);
+          if(response.data?.ok!==true||
+             response.data?.document_kind!=='HISTORICAL_REISSUE_CORRECTED_V2')
+            throw new Error('No se confirmó la rectificación documental.');
+          return response.data;
+        }
+
+        case 'downloadHistoricalPdfOriginal': {
+          const boot=await appBootstrap();
+          if(!boot.user.IsRoot&&!boot.roles.includes('ADMIN'))
+            throw new Error('ADMIN requerido.');
+          const response=await sb.functions.invoke('parking-notifications',{
+            body:{action:'download-original-historical-pdf',incident_id:payload.id}
+          });
+          if(response.error)throw new Error(await edgeFunctionError(response.error,
+            'No se pudo recuperar el PDF histórico original.'));
+          if(response.data?.error)throw new Error(response.data.error);
+          if(!response.data?.url||
+             response.data?.document_kind!=='HISTORICAL_REISSUE_ARCHIVED_V1')
+            throw new Error('No se confirmó la descarga de la primera emisión.');
+          return response.data;
+        }
+
         case 'inspectHistoricalPdf': {
           const boot=await appBootstrap();
           if(!boot.user.IsRoot&&!boot.roles.includes('ADMIN'))
