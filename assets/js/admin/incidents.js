@@ -294,7 +294,8 @@ async function downloadIncidentPdfFile(url,row,documentKind='SEALED_ORIGINAL'){
   try{
     const anchor=document.createElement('a');
     anchor.href=objectUrl;
-    anchor.download=(documentKind==='HISTORICAL_REISSUE'?'Historico_':'')+incidentPdfFilename(row);
+    anchor.download=incidentPdfFilename(row);
+    if(documentKind==='HISTORICAL_REISSUE')anchor.download='Historico_'+anchor.download;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
