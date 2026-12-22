@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(20);
 
 insert into auth.users (
  id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -38,6 +38,8 @@ insert into public.incidents(id,community_id,type,observed_plate,infraction_plat
  ('f1100000-0000-4000-8000-000000000007','f1100000-0000-4000-8000-000000000002','Acceso no autorizado','F110BBB','F110BBB'),
  ('f1100000-0000-4000-8000-000000000011','f1100000-0000-4000-8000-000000000002','Matrícula no registrada','F110CCC','F110CCC'),
  ('f1100000-0000-4000-8000-000000000012','f1100000-0000-4000-8000-000000000002','Matrícula no registrada','F110DDD','F110DDD');
+insert into public.incidents(id,community_id,type,observed_plate,infraction_plate,state,closed_at,close_action) values
+ ('f1100000-0000-4000-8000-000000000013','f1100000-0000-4000-8000-000000000002','Otro','F110EEE','F110EEE','Cerrada',now(),'Sin actuación');
 update public.incidents set merged_into_incident_id='f1100000-0000-4000-8000-000000000006'
  where id='f1100000-0000-4000-8000-000000000011';
 
@@ -67,14 +69,24 @@ select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
  'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
  'f1100000-0000-4000-8000-000000000005','Motivo válido')$$,
  'Vivienda no encontrada en la comunidad.','cross-community dwelling rejected');
-select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
+select ok((public.parking_assign_unregistered_incident_dwelling(
  'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000007',
- 'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
- 'Solo se puede asignar una matrícula no registrada sin vivienda.','other type rejected');
+ 'f1100000-0000-4000-8000-000000000004','Motivo válido')->>'applied')::boolean,
+ 'ADMIN may assign an unassigned Acceso no autorizado incident');
+select is((select dwelling_id from public.incidents where id='f1100000-0000-4000-8000-000000000007'),
+ 'f1100000-0000-4000-8000-000000000004'::uuid,'other incident type assigned');
+select ok((public.parking_assign_unregistered_incident_dwelling(
+ 'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000013',
+ 'f1100000-0000-4000-8000-000000000004','Motivo válido')->>'applied')::boolean,
+ 'ADMIN may attribute a closed incident of another type');
+select is((select state from public.incidents where id='f1100000-0000-4000-8000-000000000013'),
+ 'Cerrada'::text,'historical incident retains closed state');
+select is((select compliance_deduction from public.incidents where id='f1100000-0000-4000-8000-000000000013'),
+ 0::smallint,'closed incident retains frozen compliance deduction');
 select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
  'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000011',
  'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
- 'Solo se puede asignar una matrícula no registrada sin vivienda.','absorbed incident rejected');
+ 'Solo se puede asignar una incidencia sin vivienda que no esté absorbida.','absorbed incident rejected');
 select ok((public.parking_assign_unregistered_incident_dwelling(
  'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
  'f1100000-0000-4000-8000-000000000004','Motivo válido')->>'applied')::boolean,
@@ -91,7 +103,7 @@ select is((select count(*) from public.vehicles where community_id='f1100000-000
 select is((select total_incidents from public.parking_incident_dwelling_stats
  where community_id='f1100000-0000-4000-8000-000000000002'
  and dwelling_id='f1100000-0000-4000-8000-000000000004'),
- 2::bigint,'each assigned incident counted once for dwelling');
+ 4::bigint,'each assigned incident counted once for dwelling');
 select is((select responsible_at_event_user_id from public.incidents where id='f1100000-0000-4000-8000-000000000006'),
  null::uuid,'historical responsibility remains unknown');
 select is((select count(*) from public.audit_log where entity_id='f1100000-0000-4000-8000-000000000006' and action='INCIDENT_DWELLING_ASSIGNMENT'),
@@ -99,6 +111,6 @@ select is((select count(*) from public.audit_log where entity_id='f1100000-0000-
 select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
  'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
  'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
- 'Solo se puede asignar una matrícula no registrada sin vivienda.','second assignment rejected');
+ 'Solo se puede asignar una incidencia sin vivienda que no esté absorbida.','second assignment rejected');
 select * from finish();
 rollback;
