@@ -1,6 +1,6 @@
 -- ROOT incident maintenance: isolated local pgTAP only.
 begin;
-select plan(25);
+select plan(31);
 
 select has_column('public','incidents','merged_into_incident_id','merge target column exists');
 select has_column('public','incidents','merged_followup_id','synthetic follow-up provenance exists');
@@ -260,6 +260,78 @@ select throws_ok(
 );
 
 reset role;
+
+
+-- F11.2 TEMPORAL: preview and apply must both refuse mixed-state merges,
+-- whether the older (primary) case is open or closed. Same-state operation
+-- continues covered by the tests above (Abierta+Abierta).
+insert into public.incidents(
+ id,community_id,occurred_at,created_by,observed_plate,infraction_plate,type,
+ description,state,closed_at,close_action
+) values
+ ('d3000000-0000-4000-8000-000000000005','d2000000-0000-4000-8000-000000000001',
+  now()-interval '10 days','d1000000-0000-4000-8000-000000000002',
+  'MIXED1','MIXED1','Matrícula no registrada',
+  'Older closed case to protect','Cerrada',now()-interval '9 days','Sin actuación'),
+ ('d3000000-0000-4000-8000-000000000006','d2000000-0000-4000-8000-000000000001',
+  now()-interval '1 day','d1000000-0000-4000-8000-000000000002',
+  'MIXED1','MIXED1','Matrícula no registrada',
+  'Newer open case that must remain visible','Abierta',null,null),
+ ('d3000000-0000-4000-8000-000000000007','d2000000-0000-4000-8000-000000000001',
+  now()-interval '10 days','d1000000-0000-4000-8000-000000000002',
+  'MIXED2','MIXED2','Matrícula no registrada',
+  'Older open case','Abierta',null,null),
+ ('d3000000-0000-4000-8000-000000000008','d2000000-0000-4000-8000-000000000001',
+  now()-interval '1 day','d1000000-0000-4000-8000-000000000002',
+  'MIXED2','MIXED2','Matrícula no registrada',
+  'Newer closed case','Cerrada',now(),'Sin actuación');
+
+set local role authenticated;
+select set_config('request.jwt.claims',
+ '{"sub":"d1000000-0000-4000-8000-000000000001","role":"authenticated","iat":2000000000}',true);
+
+select throws_ok(
+ $f11$select public.parking_root_incident_maintenance(
+  'd2000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000005',
+  'd3000000-0000-4000-8000-000000000006',
+  '{}'::jsonb,'Prevenir absorción de una incidencia todavía abierta',false,null)$f11$,
+ 'Unificación temporalmente bloqueada: no se pueden mezclar incidencias abiertas y cerradas. Conserva ambas hasta F11.2.',
+ 'Closed primary + open secondary preview is blocked');
+select throws_ok(
+ $f11$select public.parking_root_incident_maintenance(
+  'd2000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000005',
+  'd3000000-0000-4000-8000-000000000006',
+  '{}'::jsonb,'Prevenir absorción de una incidencia todavía abierta',true,null)$f11$,
+ 'Unificación temporalmente bloqueada: no se pueden mezclar incidencias abiertas y cerradas. Conserva ambas hasta F11.2.',
+ 'Closed primary + open secondary apply is blocked');
+select throws_ok(
+ $f11$select public.parking_root_incident_maintenance(
+  'd2000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000007',
+  'd3000000-0000-4000-8000-000000000008',
+  '{}'::jsonb,'Prevenir absorción de un cierre histórico independiente',false,null)$f11$,
+ 'Unificación temporalmente bloqueada: no se pueden mezclar incidencias abiertas y cerradas. Conserva ambas hasta F11.2.',
+ 'Open primary + closed secondary preview is blocked');
+select throws_ok(
+ $f11$select public.parking_root_incident_maintenance(
+  'd2000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000007',
+  'd3000000-0000-4000-8000-000000000008',
+  '{}'::jsonb,'Prevenir absorción de un cierre histórico independiente',true,null)$f11$,
+ 'Unificación temporalmente bloqueada: no se pueden mezclar incidencias abiertas y cerradas. Conserva ambas hasta F11.2.',
+ 'Open primary + closed secondary apply is blocked');
+reset role;
+
+select is((select state from public.incidents
+ where id='d3000000-0000-4000-8000-000000000006'),
+ 'Abierta','rejected merge leaves new incident open');
+select is((select count(*)::int from public.incidents
+ where id in ('d3000000-0000-4000-8000-000000000006',
+              'd3000000-0000-4000-8000-000000000008')
+   and merged_into_incident_id is not null),0,
+ 'rejected merges leave both secondary cases unabsorbed');
 
 select * from finish();
 rollback;
