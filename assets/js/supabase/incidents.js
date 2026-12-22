@@ -32,6 +32,7 @@
       'Matrícula no registrada',
       'Acceso no autorizado',
       'QR no presentado',
+      'QR no disponible',
       'QR no corresponde con matrícula',
       'Uso indebido',
       'Vehículo inmovilizado / posible abandono',
@@ -108,8 +109,8 @@
         vehicle.qr_state === 'Activo'
       ) {
         return {
-          type: 'QR no presentado',
-          situation: 'QR activo no presentado',
+          type: 'QR no disponible',
+          situation: 'QR no presentado',
           cause: 'Identificación realizada por matrícula'
         };
       }
@@ -234,6 +235,7 @@
       ID_Evento: row.event_id || '',
       ID_Vivienda: row.dwelling_id || '',
       ViviendaAtribuidaPosteriormente: !!row.dwelling_attributed_late,
+      ViviendaAtribuidaManualmente: !!row.dwelling_attributed_manually,
       FechaAtribucionVivienda: row.dwelling_attributed_at || '',
       VehiculoAtribucionVivienda: row.dwelling_attributed_vehicle_id || '',
       ID_Vehiculo: row.vehicle_id || '',
@@ -715,8 +717,8 @@
   function validateIncidentCandidate(row, vehicle) {
     const type = row.type;
     if (type === 'Matrícula no registrada' && vehicle) throw new Error('La matrícula indicada está registrada. Revisa el tipo de incidencia.');
-    if (['QR no presentado', 'QR no corresponde con matrícula'].includes(type) && !vehicle) throw new Error('Este tipo de incidencia requiere vincular un vehículo registrado.');
-    if (['QR no presentado', 'QR no corresponde con matrícula'].includes(type) && vehicle?.type === 'Moto') throw new Error('Este tipo no aplica a motos, que se controlan por matrícula.');
+    if (['QR no presentado', 'QR no disponible', 'QR no corresponde con matrícula'].includes(type) && !vehicle) throw new Error('Este tipo de incidencia requiere vincular un vehículo registrado.');
+    if (['QR no presentado', 'QR no disponible', 'QR no corresponde con matrícula'].includes(type) && vehicle?.type === 'Moto') throw new Error('Este tipo no aplica a motos, que se controlan por matrícula.');
     if (type === 'QR no corresponde con matrícula') {
       if (!row.observed_plate || !row.authorized_plate) throw new Error('Indica la matrícula observada y la matrícula asociada al QR.');
       if (row.observed_plate === row.authorized_plate) throw new Error('La matrícula observada coincide con la asociada al QR.');
@@ -724,6 +726,7 @@
     if (type === 'Vehículo inmovilizado / posible abandono' && !row.situation) throw new Error('Selecciona la situación observada.');
     if (type === 'Estacionamiento o ubicación indebida' && !row.situation) throw new Error('Selecciona la situación de estacionamiento o ubicación.');
     if (type === 'Uso indebido' && !row.situation) throw new Error('Selecciona la situación de uso indebido.');
+    if (type === 'QR no disponible' && !row.situation) throw new Error('Selecciona la situación del QR (presentado o ilegible).');
   }
 
   function accessCandidate(payload, identity, ctx, eventId) {
@@ -1052,6 +1055,19 @@
     return result;
   }
 
+  async function assignUnregisteredIncidentDwelling(payload = {}) {
+    const boot = await appBootstrap();
+    if (boot?.user?.CanConfigure !== true) throw new Error('ADMIN o ROOT requerido.');
+    const result = unwrap(await sb.rpc('parking_assign_unregistered_incident_dwelling', {
+      p_community_id: boot.communityId,
+      p_incident_id: payload.incidentId,
+      p_dwelling_id: payload.dwellingId,
+      p_reason: String(payload.reason || '').trim()
+    }));
+    invalidate();
+    return result;
+  }
+
     return {
       INCIDENT_TYPES,
       madridDay,
@@ -1079,7 +1095,8 @@
       previewIncidentFollowup,
       saveIncidentFollowup,
       previewRootIncidentMaintenance,
-      applyRootIncidentMaintenance
+      applyRootIncidentMaintenance,
+      assignUnregisteredIncidentDwelling
     };
   };
 })();
