@@ -64,8 +64,10 @@ declare
   v_before jsonb;
   v_after jsonb;
 begin
-  if not private.is_root() then
-    raise exception 'ROOT required';
+  -- Maintenance belongs to ROOT or an active community ADMIN; CONTROL excluded.
+  -- Never broaden private.is_root(), used elsewhere for ROOT-only operations.
+  if not private.has_community_role(p_community_id, array['ADMIN']::text[]) then
+    raise exception 'Se requiere ROOT o ADMIN activo de la comunidad.';
   end if;
   if p_community_id is null or p_primary_incident_id is null then
     raise exception 'Comunidad e incidencia principal son obligatorias.';
