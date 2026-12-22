@@ -23,7 +23,48 @@ jobs:
       - run: npm ci
       - name: Validate selective F09/F11 promotion contracts
         run: node --test tools/preprod-tests/pro-f09-f11-dossier-release.test.mjs
-      - run: npm test
+      - name: npm test part 01 tools/preprod-tests/pro-owner-incident-detail
+        run: node --test tools/preprod-tests/pro-owner-incident-detail-readonly.test.mjs
+      - name: npm test part 02 tools/preprod-tests/runtime-cache-coalescing.
+        run: node --test tools/preprod-tests/runtime-cache-coalescing.test.mjs
+      - name: npm test part 03 tools/preprod-tests/dashboard-incident-summar
+        run: node --test tools/preprod-tests/dashboard-incident-summaries-performance.test.mjs
+      - name: npm test part 04 tools/preprod-tests/owner-bundle-vehicle-read
+        run: node tools/preprod-tests/owner-bundle-vehicle-read-performance.test.mjs
+      - name: npm test part 05 tools/preprod-tests/owner-incidents-scoped-pe
+        run: node --test tools/preprod-tests/owner-incidents-scoped-performance.test.mjs
+      - name: npm test part 06 tools/preprod-tests/control-scanner-navigatio
+        run: node tools/preprod-tests/control-scanner-navigation.mjs
+      - name: npm test part 07 tools/preprod-tests/owner-home-longstay-quick
+        run: node tools/preprod-tests/owner-home-longstay-quick-action.mjs
+      - name: npm test part 08 tools/preprod-tests/system-v2-parity.mjs
+        run: node tools/preprod-tests/system-v2-parity.mjs
+      - name: npm test part 09 tools/preprod-tests/legacy-bridge-parity.mjs
+        run: node tools/preprod-tests/legacy-bridge-parity.mjs
+      - name: npm test part 10 tools/preprod-tests/password-delivery-parity.
+        run: node tools/preprod-tests/password-delivery-parity.mjs
+      - name: npm test part 11 tools/preprod-tests/incident-multiple-photo-c
+        run: node tools/preprod-tests/incident-multiple-photo-capture.mjs
+      - name: npm test part 12 tools/preprod-tests/incident-bulk-pdf-zip.mjs
+        run: node tools/preprod-tests/incident-bulk-pdf-zip.mjs
+      - name: npm test part 13 tools/preprod-tests/madrid-timezone-parity.mj
+        run: node tools/preprod-tests/madrid-timezone-parity.mjs
+      - name: npm test part 14 tools/preprod-tests/weekly-report-workbook-pa
+        run: node tools/preprod-tests/weekly-report-workbook-parity.mjs
+      - name: npm test part 15 tools/preprod-tests/weekly-report-download-na
+        run: node tools/preprod-tests/weekly-report-download-name.mjs
+      - name: npm test part 16 tools/preprod-tests/release-weekly-frontend-p
+        run: node tools/preprod-tests/release-weekly-frontend-parity.mjs
+      - name: npm test part 17 tools/preprod-tests/current-weekly-download-p
+        run: node tools/preprod-tests/current-weekly-download-parity.mjs
+      - name: npm test part 18 tools/preprod-tests/incident-email-pdf-produc
+        run: node --test tools/preprod-tests/incident-email-pdf-production-deeplink.test.mjs
+      - name: npm test part 19 tools/preprod-tests/control-scanner-token-com
+        run: node tools/preprod-tests/control-scanner-token-compat.mjs
+      - name: npm test part 20 tools/preprod-tests/qr-token-only-image.mjs
+        run: node tools/preprod-tests/qr-token-only-image.mjs
+      - name: npm test part 21 tools/preprod-tests/pro-f09-f11-dossier-relea
+        run: node --test tools/preprod-tests/pro-f09-f11-dossier-release.test.mjs
       - run: node tools/preprod-tests/pro-owner-swap-stage1.test.mjs
       - run: npm run check:frontend
       - run: npm run build:vite
