@@ -38,8 +38,9 @@ select
     then 'REVISAR_INCIDENCIA'
   when h.id is null then 'REVISAR_VIVIENDA_INEXISTENTE'
   when nullif(i.photo_url,'') is null then 'REVISAR_FOTOGRAFIA_ORIGINAL'
-  when h.responsible_user_id is null or p.state<>'Activo'
-    or cm.state<>'Activo' or not (cm.roles @> array['PROPIETARIO']::text[])
+  when h.responsible_user_id is null or coalesce(p.state,'')<>'Activo'
+    or coalesce(cm.state,'')<>'Activo'
+    or coalesce(cm.roles @> array['PROPIETARIO']::text[],false) is not true
     or nullif(btrim(coalesce(p.email,'')),'') is null
     then 'RETENER_SIN_PROPIETARIO_VALIDO'
   else 'LISTO_PARA_PREPARAR_CON_APROBACION'

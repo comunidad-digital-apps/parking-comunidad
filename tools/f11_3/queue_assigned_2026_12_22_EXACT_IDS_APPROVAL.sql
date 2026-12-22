@@ -43,16 +43,25 @@ begin
       or v_i.merged_into_incident_id is not null then
      raise exception 'F11.3: incident % missing, absorbed, or no longer attributed.',v_id;
    end if;
-   select count(*),min(a.occurred_at),max(a.metadata)
-     into v_audit_count,v_attributed_at,v_metadata
+   select count(*),min(a.occurred_at)
+     into v_audit_count,v_attributed_at
    from public.audit_log a
    where a.community_id=v_i.community_id
      and a.action='INCIDENT_DWELLING_ASSIGNMENT'
      and a.entity='INCIDENT' and a.entity_id=v_i.id::text
      and a.occurred_at>=timestamptz '2026-12-21 23:00:00+00'
      and a.occurred_at<timestamptz '2026-12-22 23:00:00+00';
-   if v_audit_count<>1
-      or v_metadata->>'dwellingId' is distinct from v_i.dwelling_id::text
+   if v_audit_count<>1 then
+     raise exception 'F11.3: expected exactly one Dec 22 assignment audit for %.',v_id;
+   end if;
+   select a.metadata into v_metadata
+   from public.audit_log a
+   where a.community_id=v_i.community_id
+     and a.action='INCIDENT_DWELLING_ASSIGNMENT'
+     and a.entity='INCIDENT' and a.entity_id=v_i.id::text
+     and a.occurred_at>=timestamptz '2026-12-21 23:00:00+00'
+     and a.occurred_at<timestamptz '2026-12-22 23:00:00+00';
+   if v_metadata->>'dwellingId' is distinct from v_i.dwelling_id::text
       or v_attributed_at<v_i.created_at then
      raise exception 'F11.3: no unique valid Dec 22 assignment audit for %.',v_id;
    end if;
