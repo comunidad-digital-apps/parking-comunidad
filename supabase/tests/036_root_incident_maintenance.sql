@@ -291,35 +291,35 @@ select set_config('request.jwt.claims',
  '{"sub":"d1000000-0000-4000-8000-000000000001","role":"authenticated","iat":2000000000}',true);
 
 select throws_ok(
- $select public.parking_root_incident_maintenance(
+ $f11$select public.parking_root_incident_maintenance(
   'd2000000-0000-4000-8000-000000000001',
   'd3000000-0000-4000-8000-000000000005',
   'd3000000-0000-4000-8000-000000000006',
-  '{}'::jsonb,'Prevenir absorción de una incidencia todavía abierta',false,null)$,
+  '{}'::jsonb,'Prevenir absorción de una incidencia todavía abierta',false,null)$f11$,
  'Unificación temporalmente bloqueada: no se pueden mezclar incidencias abiertas y cerradas. Conserva ambas hasta F11.2.',
  'Closed primary + open secondary preview is blocked');
 select throws_ok(
- $select public.parking_root_incident_maintenance(
+ $f11$select public.parking_root_incident_maintenance(
   'd2000000-0000-4000-8000-000000000001',
   'd3000000-0000-4000-8000-000000000005',
   'd3000000-0000-4000-8000-000000000006',
-  '{}'::jsonb,'Prevenir absorción de una incidencia todavía abierta',true,null)$,
+  '{}'::jsonb,'Prevenir absorción de una incidencia todavía abierta',true,null)$f11$,
  'Unificación temporalmente bloqueada: no se pueden mezclar incidencias abiertas y cerradas. Conserva ambas hasta F11.2.',
  'Closed primary + open secondary apply is blocked');
 select throws_ok(
- $select public.parking_root_incident_maintenance(
+ $f11$select public.parking_root_incident_maintenance(
   'd2000000-0000-4000-8000-000000000001',
   'd3000000-0000-4000-8000-000000000007',
   'd3000000-0000-4000-8000-000000000008',
-  '{}'::jsonb,'Prevenir absorción de un cierre histórico independiente',false,null)$,
+  '{}'::jsonb,'Prevenir absorción de un cierre histórico independiente',false,null)$f11$,
  'Unificación temporalmente bloqueada: no se pueden mezclar incidencias abiertas y cerradas. Conserva ambas hasta F11.2.',
  'Open primary + closed secondary preview is blocked');
 select throws_ok(
- $select public.parking_root_incident_maintenance(
+ $f11$select public.parking_root_incident_maintenance(
   'd2000000-0000-4000-8000-000000000001',
   'd3000000-0000-4000-8000-000000000007',
   'd3000000-0000-4000-8000-000000000008',
-  '{}'::jsonb,'Prevenir absorción de un cierre histórico independiente',true,null)$,
+  '{}'::jsonb,'Prevenir absorción de un cierre histórico independiente',true,null)$f11$,
  'Unificación temporalmente bloqueada: no se pueden mezclar incidencias abiertas y cerradas. Conserva ambas hasta F11.2.',
  'Open primary + closed secondary apply is blocked');
 reset role;
