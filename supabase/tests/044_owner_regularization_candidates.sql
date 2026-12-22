@@ -48,7 +48,7 @@ select has_table('private','parking_owner_regularization_candidates','candidate 
 
 set local role authenticated;
 select set_config('request.jwt.claims',
- '{"sub":"f0620000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+ '{"sub":"f0620000-0000-4000-8000-000000000002","role":"authenticated","iat":2000000000}',true);
 -- Surface the genuine SQLSTATE/message in CI rather than hiding the cause
 -- behind a pgTAP lives_ok failure. No production data is involved.
 do $f062_diag$
@@ -65,7 +65,7 @@ select is((select count(*) from private.parking_owner_regularization_candidates)
 
 set local role authenticated;
 select set_config('request.jwt.claims',
- '{"sub":"f0620000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+ '{"sub":"f0620000-0000-4000-8000-000000000001","role":"authenticated","iat":2000000000}',true);
 select lives_ok(
  $$select public.save_parking_vehicle('{"ID_Vivienda":"f0620000-0000-4000-8000-000000000004","MatriculaHabitual":"F062OWN","Tipo":"Moto"}'::jsonb)$$,
  'OWNER can create matching active vehicle'
