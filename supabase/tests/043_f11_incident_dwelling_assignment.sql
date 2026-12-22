@@ -1,5 +1,5 @@
 begin;
-select plan(29);
+select plan(32);
 
 insert into auth.users (
  id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -159,6 +159,31 @@ select is((select count(*)::int from public.parking_notification_dispatch
  where event_type='incident.dwelling_assigned'
  and entity_id='f1100000-0000-4000-8000-000000000006'),1,
  'second assignment refusal never duplicates notification');
+
+
+-- No identified active owner: record assignment, but hold the new notice.
+-- In particular, never send an ownerless F11.3 email only to ADMIN.
+insert into public.dwellings(id,community_id,display_name,responsible_user_id)
+values('f1100000-0000-4000-8000-000000000015',
+ 'f1100000-0000-4000-8000-000000000002','1B',null);
+insert into public.incidents(id,community_id,type,observed_plate,infraction_plate)
+values('f1100000-0000-4000-8000-000000000014',
+ 'f1100000-0000-4000-8000-000000000002',
+ 'Matrícula no registrada','F110FNN','F110FNN');
+select ok((public.parking_assign_unregistered_incident_dwelling(
+ 'f1100000-0000-4000-8000-000000000002',
+ 'f1100000-0000-4000-8000-000000000014',
+ 'f1100000-0000-4000-8000-000000000015',
+ 'Atribución sin propietario identificado')->>'applied')::boolean,
+ 'assignment still succeeds when dwelling has no owner');
+select is((select owner_user_id from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000014'),
+ null::uuid,'ownerless attribution does not invent a recipient');
+select is((select release_state from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000014'),
+ 'held','ownerless attribution stays held, not admin-only emailed');
 
 select * from finish();
 rollback;
