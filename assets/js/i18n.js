@@ -333,6 +333,19 @@ Object.assign(PARKING_I18N.en,{
 
 
 const PARKING_UI_EN_EXACT={
+  // Selective F09/F11 PROD release: keep historical type and authority labels.
+  'QR no disponible': 'QR not available',
+  'QR ilegible': 'Unreadable QR',
+  'QR no presentado': 'QR not presented',
+  'Asignar vivienda a incidencia': 'Assign dwelling to incident',
+  'Asignar vivienda': 'Assign dwelling',
+  'Selecciona una vivienda': 'Select a dwelling',
+  'Motivo': 'Reason',
+  'Asigna una vivienda a esta incidencia sin registrar ni modificar vehículos. La atribución no identifica al responsable en la fecha del hecho.': 'Assign a dwelling to this incident without adding or changing vehicles. The assignment does not establish historical responsibility.',
+  '¿Asignar esta vivienda a la incidencia? La atribución quedará auditada y se reflejará en el índice de cumplimiento.': 'Assign this dwelling to the incident? The assignment will be audited and reflected in the compliance score.',
+  'Vivienda asignada a la incidencia.': 'Dwelling assigned to the incident.',
+  'Vivienda atribuida manualmente con posterioridad.': 'Dwelling manually assigned afterward.',
+  'No identifica al responsable en la fecha del hecho.': 'Does not identify who was responsible at the time of the incident.',
   // QR permanente, cambios entre plazas y estados sancionados.
   'Este QR identifica al vehículo; solo autoriza estacionar si está Activo con plaza asignada.': 'This QR identifies the vehicle; parking is only allowed when active with an assigned space.',
   'Este vehículo no tiene un QR disponible. Los Desasignados conservan su QR, pero no pueden estacionar.': 'This vehicle has no available QR. Unassigned vehicles keep their QR but cannot park.',
