@@ -544,6 +544,19 @@ async function outboxBody(row:RecordRow,appUrl:string) {
     throw new Error('Unsupported request resolution for operational email');
   return {subject:label+' - '+(row.event_type.endsWith('.created')?'nuevo registro':'resolución'),body,event};
 }
+
+// F11.4: three superseded historical documents must never replace the new
+// official closing report. Their immutable evidence stays archived.
+const F11_4_FINAL_ONLY_IDS=new Set(['82e98a03-9a8f-4a96-bb6f-b3233b769272','2014a6da-6004-4356-ae14-49387033ef93','e4a07773-41f3-4c97-98bf-685db20057cf']);
+async function f114ArchivedClosure(client:typeof service,incidentId:string):Promise<boolean>{
+  if(!F11_4_FINAL_ONLY_IDS.has(incidentId.toLowerCase()))return false;
+  const checked=await client.rpc('parking_f11_4_has_archived_closure',{
+    target_incident:incidentId
+  });
+  if(checked.error)throw new Error('F11.4 archival verification unavailable');
+  return checked.data===true;
+}
+
 // Historical quarantine is enforced in code, not by deleting or rewriting outbox records.
 // Must be set deliberately to the activation instant (UTC) before any future live release.
 // A missing/malformed cutoff fails closed, even if the operational kill switch is removed.
@@ -1030,6 +1043,8 @@ Deno.serve(async (req:Request)=>{
           .select('object_path,pdf_sha256,issued_at')
           .eq('community_id',incident.community_id).eq('incident_id',incident.id)
           .single(),'original issuance');
+      if(await f114ArchivedClosure(service,incident.id))
+        throw new Error('F11.4: superseded PDF is not the current incident report');
       const expected=historicalPath(incident.community_id,incident.id);
       if(original.object_path!==expected||!await privateObjectExists(expected))
         throw new Error('Original immutable historical PDF not found');
@@ -1177,6 +1192,13 @@ Deno.serve(async (req:Request)=>{
         await prepareGroupedOfficialPdfs(service,{enabled:true,limit:1,incidentId:incident.id});
       }
       if(!await privateObjectExists(expected)){
+        // For the three cases with superseded closing episodes, do not
+        // expose archived V1/V2 while the definitive report is preparing.
+        if(await f114ArchivedClosure(service,incident.id))
+          return jsonResponse(200,{
+            ok:false,missing:true,code:'PDF_NOT_FOUND',
+            message:'El PDF del cierre definitivo todavía no está preparado.'
+          },origin);
         // Later historical issue is a NEW document; never mislabel it as a
         // frozen official closing snapshot or change email attachments.
         // Prefer immutable V2 rectification if it exists. Original V1 is
