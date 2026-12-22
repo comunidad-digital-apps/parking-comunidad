@@ -196,7 +196,7 @@ begin
     if v_end>0 then
       v_definition:=left(v_definition,v_start-1)
         ||'  elsif v_incident.type=''Matrícula no registrada'' then'
-        ||E'\\n'
+        ||chr(10)
         ||substring(v_tail from v_end);
     end if;
   end if;
