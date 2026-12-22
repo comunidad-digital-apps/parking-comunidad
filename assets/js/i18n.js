@@ -376,6 +376,18 @@ const PARKING_UI_EN_EXACT={
   'Vivienda relacionada solo para matrícula no registrada.': 'Related dwelling is available only for unregistered plates.',
   'Motivo de vivienda: mínimo 8 caracteres.': 'Dwelling association reason: at least 8 characters.',
 
+  // F11 manual incident attribution.
+  'Asignar vivienda a incidencia': 'Assign dwelling to incident',
+  'Atribuye la penalización a la vivienda sin registrar el vehículo.': 'Attributes the penalty to the dwelling without registering the vehicle.',
+  'Selecciona una vivienda': 'Select a dwelling',
+  'Motivo': 'Reason',
+  'Asignar vivienda': 'Assign dwelling',
+  '¿Asignar esta vivienda y atribuirle la penalización?': 'Assign this dwelling and attribute the penalty to it?',
+  'Vivienda asignada a la incidencia.': 'Dwelling assigned to the incident.',
+  'Corregir / Unificar': 'Correct / Merge',
+  'Vivienda atribuida manualmente con posterioridad.': 'Dwelling assigned manually afterward.',
+  'vivienda atribuida manualmente con posterioridad': 'dwelling assigned manually afterward',
+
   'PDF ausente. Revisa el expediente antes de preparar el documento desde sus datos actuales.': 'PDF missing. Review the case before preparing a report from its current data.',
   // QR permanente, cambios entre plazas y estados sancionados.
   'Este QR identifica al vehículo; solo autoriza estacionar si está Activo con plaza asignada.': 'This QR identifies the vehicle; parking is only allowed when active with an assigned space.',

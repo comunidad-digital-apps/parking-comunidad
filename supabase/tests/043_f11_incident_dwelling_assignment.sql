@@ -1,0 +1,104 @@
+begin;
+select plan(16);
+
+insert into auth.users (
+ id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
+ raw_app_meta_data,raw_user_meta_data,created_at,updated_at,
+ confirmation_token,email_change,email_change_token_new,recovery_token
+) values (
+ 'f1100000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000',
+ 'authenticated','authenticated','f11-root@example.invalid','',now(),
+ '{"provider":"email","providers":["email"]}','{}',now(),now(),'','','','');
+insert into auth.users (
+ id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
+ raw_app_meta_data,raw_user_meta_data,created_at,updated_at,
+ confirmation_token,email_change,email_change_token_new,recovery_token
+) values
+ ('f1100000-0000-4000-8000-000000000008','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f11-admin@example.invalid','',now(),'{}','{}',now(),now(),'','','',''),
+ ('f1100000-0000-4000-8000-000000000009','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f11-control@example.invalid','',now(),'{}','{}',now(),now(),'','','',''),
+ ('f1100000-0000-4000-8000-000000000010','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f11-owner@example.invalid','',now(),'{}','{}',now(),now(),'','','','');
+insert into public.communities(id,slug,name) values
+ ('f1100000-0000-4000-8000-000000000002','f11-test','F11 Test'),
+ ('f1100000-0000-4000-8000-000000000003','f11-other','F11 Other');
+insert into public.community_members(community_id,user_id,roles,state) values
+ ('f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000008',array['ADMIN'],'Activo'),
+ ('f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000009',array['CONTROL'],'Activo'),
+ ('f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000010',array['PROPIETARIO'],'Activo');
+select set_config('request.jwt.claim.role','service_role',true);
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+update public.profiles set is_root=true,state='Activo'
+ where user_id='f1100000-0000-4000-8000-000000000001';
+select set_config('request.jwt.claim.role','',true);
+select set_config('request.jwt.claims','{}',true);
+insert into public.dwellings(id,community_id,display_name,responsible_user_id) values
+ ('f1100000-0000-4000-8000-000000000004','f1100000-0000-4000-8000-000000000002','1A','f1100000-0000-4000-8000-000000000010'),
+ ('f1100000-0000-4000-8000-000000000005','f1100000-0000-4000-8000-000000000003','2A',null);
+insert into public.incidents(id,community_id,type,observed_plate,infraction_plate) values
+ ('f1100000-0000-4000-8000-000000000006','f1100000-0000-4000-8000-000000000002','Matrícula no registrada','F110AAA','F110AAA'),
+ ('f1100000-0000-4000-8000-000000000007','f1100000-0000-4000-8000-000000000002','Acceso no autorizado','F110BBB','F110BBB'),
+ ('f1100000-0000-4000-8000-000000000011','f1100000-0000-4000-8000-000000000002','Matrícula no registrada','F110CCC','F110CCC'),
+ ('f1100000-0000-4000-8000-000000000012','f1100000-0000-4000-8000-000000000002','Matrícula no registrada','F110DDD','F110DDD');
+update public.incidents set merged_into_incident_id='f1100000-0000-4000-8000-000000000006'
+ where id='f1100000-0000-4000-8000-000000000011';
+
+set local role authenticated;
+select set_config('request.jwt.claims',
+ '{"sub":"f1100000-0000-4000-8000-000000000001","role":"authenticated","iat":2000000000}',true);
+select ok((public.parking_assign_unregistered_incident_dwelling(
+ 'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000012',
+ 'f1100000-0000-4000-8000-000000000004','Motivo válido')->>'applied')::boolean,'ROOT allowed');
+select set_config('request.jwt.claims',
+ '{"sub":"f1100000-0000-4000-8000-000000000010","role":"authenticated","iat":2000000000}',true);
+select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
+ 'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
+ 'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
+ 'ADMIN or ROOT required','PROPIETARIO denied');
+select set_config('request.jwt.claims',
+ '{"sub":"f1100000-0000-4000-8000-000000000009","role":"authenticated","iat":2000000000}',true);
+select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
+ 'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
+ 'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
+ 'ADMIN or ROOT required','CONTROL denied');
+select set_config('request.jwt.claims',
+ '{"sub":"f1100000-0000-4000-8000-000000000008","role":"authenticated","iat":2000000000}',true);
+select has_function('public','parking_assign_unregistered_incident_dwelling',
+ array['uuid','uuid','uuid','text'],'F11 RPC exists');
+select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
+ 'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
+ 'f1100000-0000-4000-8000-000000000005','Motivo válido')$$,
+ 'Vivienda no encontrada en la comunidad.','cross-community dwelling rejected');
+select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
+ 'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000007',
+ 'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
+ 'Solo se puede asignar una matrícula no registrada sin vivienda.','other type rejected');
+select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
+ 'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000011',
+ 'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
+ 'Solo se puede asignar una matrícula no registrada sin vivienda.','absorbed incident rejected');
+select ok((public.parking_assign_unregistered_incident_dwelling(
+ 'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
+ 'f1100000-0000-4000-8000-000000000004','Motivo válido')->>'applied')::boolean,
+ 'ADMIN non-root allowed');
+select is((select dwelling_id from public.incidents where id='f1100000-0000-4000-8000-000000000006'),
+ 'f1100000-0000-4000-8000-000000000004'::uuid,'dwelling assigned');
+select ok((select dwelling_attributed_manually from public.incidents
+ where id='f1100000-0000-4000-8000-000000000006'),
+ 'manual attribution is marked');
+select is((select vehicle_id from public.incidents where id='f1100000-0000-4000-8000-000000000006'),
+ null::uuid,'vehicle link remains unchanged');
+select is((select count(*) from public.vehicles where community_id='f1100000-0000-4000-8000-000000000002'),
+ 0::bigint,'no vehicle created');
+select is((select total_incidents from public.parking_incident_dwelling_stats
+ where community_id='f1100000-0000-4000-8000-000000000002'
+ and dwelling_id='f1100000-0000-4000-8000-000000000004'),
+ 2::bigint,'each assigned incident counted once for dwelling');
+select is((select responsible_at_event_user_id from public.incidents where id='f1100000-0000-4000-8000-000000000006'),
+ null::uuid,'historical responsibility remains unknown');
+select is((select count(*) from public.audit_log where entity_id='f1100000-0000-4000-8000-000000000006' and action='INCIDENT_DWELLING_ASSIGNMENT'),
+ 1::bigint,'assignment audited once');
+select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
+ 'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
+ 'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
+ 'Solo se puede asignar una matrícula no registrada sin vivienda.','second assignment rejected');
+select * from finish();
+rollback;

@@ -173,3 +173,5 @@ jobs:
             "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
             --data @db-status.json || true
           exit "$result"
+      - name: Validate F11 concurrent assignment in isolated PostgreSQL
+        run: node tools/f11/test-concurrent-assignment.mjs
