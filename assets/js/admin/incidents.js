@@ -352,7 +352,7 @@ async function incidents(openId=''){
     state.cache.formOptions={...(state.cache.formOptions||{}),housing:scoreHousing||[]};
     const rows=Array.isArray(response)?response:(Array.isArray(response?.rows)?response.rows:[]);if(!Array.isArray(rows))throw new Error('Respuesta inválida al cargar incidencias.');if(response?.complianceRules)parkingComplianceSetRules(response.complianceRules);state.cache.incidents=rows;const ui=viewUiState('incidents');let page=navPreset?.resetFilters?1:(ui.page||1),sortKey=navPreset?.resetFilters?'FechaHora':(ui.sortKey||'FechaHora'),sortDir=navPreset?.resetFilters?'desc':(ui.sortDir||'desc'),viewMode=navPreset?.resetFilters?'list':(ui.viewMode||'dossiers');
     if(sortKey==='UltimoEscaneo')sortKey='UltimaBusquedaMatricula';
-    const types=['Matrícula no registrada','Acceso no autorizado','QR no presentado','QR no corresponde con matrícula','Uso indebido','Vehículo inmovilizado / posible abandono','Estacionamiento o ubicación indebida','Fuga / pérdida de líquidos','Otro'];
+    const types=['Matrícula no registrada','Acceso no autorizado','QR no presentado','QR no disponible','QR no corresponde con matrícula','Uso indebido','Vehículo inmovilizado / posible abandono','Estacionamiento o ubicación indebida','Fuga / pérdida de líquidos','Otro'];
     const priorities=[...new Set(rows.map(r=>r.Prioridad).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'es'));
     // Auto-calculate previous week (Mon-Sun) in Madrid timezone
     const prevWeek = previousWeekMadrid();
@@ -366,9 +366,7 @@ async function incidents(openId=''){
     const incidentPlate=r=>normalizePlateClient(r.MatriculaInfraccion||r.MatriculaHabitualOrigen||r.MatriculaObservada||r.MatriculaHabitualVehiculo||'')||'SIN MATRÍCULA';
     const incidentHouse=r=>{
       // El dato histórico nunca se sustituye por la vivienda actual.
-      if(r.ID_Vivienda)return r.ViviendaAtribuidaPosteriormente
-        ? recordHousingLabel(r,housingMap[r.ID_Vivienda])+' (atribuida posteriormente por matrícula)'
-        : recordHousingLabel(r,housingMap[r.ID_Vivienda]);
+      if(r.ID_Vivienda)return recordHousingLabel(r,housingMap[r.ID_Vivienda]);
       if(!r.ID_Vivienda&&r.ViviendaRegularizada){
         const current=housingMap[r.ViviendaRegularizada];
         const label=r.EtiquetaViviendaRegularizada
@@ -398,6 +396,28 @@ async function incidents(openId=''){
       return rows.filter(r=>(!focusHousingId||r.ID_Vivienda===focusHousingId)&&(!focusOwnerId||currentIncidentOwner(r)===focusOwnerId)&&(!type||r.Tipo===type)&&(!status||r.Estado===status)&&(!origin||(r.OrigenControl||'Manual')===origin)&&(!priority||r.Prioridad===priority)&&(!repeatOnly||Number(r.Intentos||1)>1)&&periodMatches(r.FechaHora,period,from,to)&&[...Object.values(r),recordHousingLabel(r,housingMap[r.ID_Vivienda])].join(' ').toLowerCase().includes(q)).sort((a,b)=>{const c=String(val(a,sortKey)).localeCompare(String(val(b,sortKey)),'es',{numeric:true,sensitivity:'base'});return sortDir==='asc'?c:-c});
     };
 
+    // F11.1 assignment does not register vehicles or change historical event ownership.
+    const canAssignDwelling=r=>(state.user?.IsRoot===true||hasUiRole('ADMIN'))&&!r.ID_Vivienda;
+    const assignmentHtml=r=>canAssignDwelling(r)
+      ? '<section class="card"><h3>Asignar vivienda a incidencia</h3><p class="muted">Asigna una vivienda a esta incidencia sin registrar ni modificar vehículos. La atribución no identifica al responsable en la fecha del hecho.</p><form id="incident-dwelling-assignment" class="form"><div class="field"><label>Vivienda</label><select name="dwellingId" required><option value="">Selecciona una vivienda</option>'+Object.values(housingMap).map(home=>'<option value="'+esc(home.ID_Vivienda)+'">'+esc([home.Bloque,home.Planta,home.Apartamento].filter(Boolean).join(' · '))+'</option>').join('')+'</select></div><div class="field"><label>Motivo</label><textarea name="reason" minlength="8" required></textarea></div><div class="actions"><button type="submit">Asignar vivienda</button></div></form></section>'
+      : '';
+    const bindAssignment=r=>{
+      const form=$('#incident-dwelling-assignment');
+      if(!form)return;
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        const button=event.submitter;
+        const data=Object.fromEntries(new FormData(event.currentTarget));
+        if(!confirm('¿Asignar esta vivienda a la incidencia? La atribución quedará auditada y se reflejará en el índice de cumplimiento.'))return;
+        busy(button,true);
+        try{
+          await call('assignUnregisteredIncidentDwelling',{incidentId:r.ID_Incidencia,...data});
+          toast('Vivienda asignada a la incidencia.');
+          invalidateClientParkingData();
+          incidents(r.ID_Incidencia);
+        }catch(error){toast(error.message||String(error),true);busy(button,false)}
+      };
+    };
     const openRootMaintenance=(r)=>{
       if(state.user?.IsRoot!==true)return;
       const host=$('#incident-editor');
@@ -465,7 +485,8 @@ async function incidents(openId=''){
         '<div class="field wide"><label>'+esc(c.reason)+'</label><textarea name="Reason" required placeholder="'+esc(c.reasonHint)+'"></textarea></div>'+
         '<div class="wide actions"><button type="button" class="secondary" id="root-maint-preview">'+esc(c.preview)+'</button>'+
         '<button type="button" id="root-maint-apply" disabled>'+esc(c.apply)+'</button></div>'+
-        '</form><div id="root-maint-result" aria-live="polite"></div></section>';
+        '</form><div id="root-maint-result" aria-live="polite"></div></section>'+assignmentHtml(r);
+      bindAssignment(r);
       const form=$('#root-maint-form'),previewButton=$('#root-maint-preview'),applyButton=$('#root-maint-apply'),resultBox=$('#root-maint-result');
       let reviewed=null;
       const same=(a,b)=>String(a??'').trim()===String(b??'').trim();
@@ -530,6 +551,7 @@ async function incidents(openId=''){
       host.scrollIntoView({behavior:'smooth',block:'start'});
     };
     const detail=r=>{
+      $('#incident-editor').innerHTML='';
       const canSeeActors=hasUiRole('ADMIN');
       const h=housingMap[r.ID_Vivienda],host=$('#incident-detail'),linked=!!r.ID_Vehiculo,isMoto=(r.TipoVehiculo||r.TipoVehiculoOrigen)==='Moto',actions=r.AccionesDisponibles||['Sin actuación','Aviso al propietario','Otra'];
       const qrLinked=incidentIsQrLinkedCase(r),relatedCases=incidentRelatedCasesClient(r,rows),relatedPlates=incidentRelatedPlatesClient(r,relatedCases,incidentPlate);
@@ -540,11 +562,13 @@ async function incidents(openId=''){
       const eventFollowupCount=x=>eventParticipants(x.ID_EventoSeguimiento||'').length||1;
       const eventFollowupRelated=x=>eventParticipants(x.ID_EventoSeguimiento||'').filter(row=>row.ID_Incidencia!==r.ID_Incidencia).map(linkedLabel);
       const rootActionLabel=esc(uiText('Corrección / unificación ROOT'));
-      const topActions=`<div class="actions">${state.user?.IsRoot===true?'<button class="secondary" id="inc-root-maintenance">'+rootActionLabel+'</button>':''}${hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
+      const topActions=`<div class="actions">${state.user?.IsRoot===true?'<button class="secondary" id="inc-root-maintenance">'+rootActionLabel+'</button>':canAssignDwelling(r)?'<button class="secondary" id="inc-root-maintenance">'+esc(uiText('Asignar vivienda'))+'</button>':''}${hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
       const relationHtml=qrLinked&&relatedPlates.length?`<div class="message"><b>Vehículos relacionados (${relatedPlates.length}):</b><div>${relatedPlates.map(x=>`<span class="subtle"><b>${esc(x)}</b></span>`).join(' · ')}</div></div>`:(!qrLinked&&r.MatriculaRelacionada?`<div class="message"><b>Relacionado con:</b> ${esc(r.MatriculaRelacionada)}${r.ID_Evento?` · Evento ${esc(r.ID_Evento)}`:''}</div>`:'');
       const linkedHtml=relatedCases.length?`<div class="message"><b>${qrLinked?'Incidencias vinculadas por uso de QR':'Incidencias vinculadas'}:</b><div class="actions">${relatedCases.map(x=>`<button type="button" class="secondary inc-linked" data-id="${esc(x.ID_Incidencia)}">${esc(linkedLabel(x))}</button>`).join('')}</div></div>`:'';
       const meaningful=v=>{const x=String(v??'').trim();return x&&!['—','-','No aplica'].includes(x)};
-      const attributionNote=r.ViviendaAtribuidaPosteriormente
+      const attributionNote=r.ViviendaAtribuidaManualmente
+        ? '<div class="message"><b>Vivienda atribuida manualmente con posterioridad.</b> La incidencia cuenta en el índice de esta vivienda y en el índice conjunto de su propietario actual. No identifica al responsable en la fecha del hecho.</div>'
+        : r.ViviendaAtribuidaPosteriormente
         ? '<div class="message"><b>Vivienda atribuida posteriormente por matrícula.</b> La incidencia cuenta en el índice de esta vivienda y en el índice conjunto de su propietario actual. No identifica al responsable en la fecha del hecho.</div>'
         : r.AsociacionActualNoHistorica
           ? '<div class="message"><b>Coincidencia actual de matrícula y vivienda.</b> La vivienda se muestra como referencia para revisar el expediente. No modifica la vivienda ni el propietario atribuidos en la fecha de la incidencia ni sus puntuaciones.</div>'
@@ -692,7 +716,13 @@ async function incidents(openId=''){
         </div>
       </section>`;
       const rootMaintenance=$('#inc-root-maintenance');
-      if(rootMaintenance)rootMaintenance.onclick=()=>openRootMaintenance(r);
+      if(rootMaintenance)rootMaintenance.onclick=()=>{
+        if(state.user?.IsRoot===true)openRootMaintenance(r);
+        else if(canAssignDwelling(r)){
+          $('#incident-editor').innerHTML=assignmentHtml(r);
+          bindAssignment(r);
+        }
+      };
       $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await openIncidentPdfForRow(r,recordHousingLabel(r,h));toast(r.Estado==='Cerrada'?'PDF oficial descargado.':'PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
       // DOC-01: official closed reports are only prepared from sealed server snapshots.
       const officialPdf=$('#inc-detail-official-pdf');
@@ -733,7 +763,7 @@ async function incidents(openId=''){
       };
       host.scrollIntoView({behavior:'smooth',block:'start'});
     };
-    const dossierIncidentItem=(r,closed)=>{const rel=relationCount(r),when=lastActivity(r)||r.FechaHora;return `<article class="incident-dossier-item ${closed?'is-closed':''}"><div class="incident-dossier-item-main"><div class="incident-dossier-item-title"><b>${esc(r.Tipo||'Incidencia')}</b>${r.Situacion?`<span>${esc(r.Situacion)}</span>`:''}</div><div class="incident-dossier-item-meta"><span class="incident-priority ${String(r.Prioridad||'Normal').toLowerCase()}">${esc(r.Prioridad||'Normal')}</span><span>${esc(r.Intentos||1)} intento(s)</span><span>${esc(shortDateTime(when))}</span>${rel?`<span>${rel} relacionado(s)</span>`:''}</div>${r.Descripcion?`<div class="subtle incident-dossier-description">${esc(r.Descripcion)}</div>`:''}</div><button type="button" class="secondary inc-dossier-incident" data-id="${esc(r.ID_Incidencia)}">Ver detalle</button></article>`};
+    const dossierIncidentItem=(r,closed)=>{const rel=relationCount(r),when=lastActivity(r)||r.FechaHora;return `<article class="incident-dossier-item ${closed?'is-closed':''}"><div class="incident-dossier-item-main"><div class="incident-dossier-item-title"><b>${esc(incidentPlate(r))}</b><strong class="incident-dossier-item-type">${esc(r.Tipo||'Incidencia')}</strong>${r.Situacion?`<span>${esc(r.Situacion)}</span>`:''}</div><div class="incident-dossier-item-meta"><span class="incident-priority ${String(r.Prioridad||'Normal').toLowerCase()}">${esc(r.Prioridad||'Normal')}</span><span>${esc(r.Intentos||1)} intento(s)</span><span>${esc(shortDateTime(when))}</span>${rel?`<span>${rel} relacionado(s)</span>`:''}</div>${r.Descripcion?`<div class="subtle incident-dossier-description">${esc(r.Descripcion)}</div>`:''}</div><button type="button" class="secondary inc-dossier-incident" data-id="${esc(r.ID_Incidencia)}">Ver detalle</button></article>`};
     const showDossier=key=>{
       const items=rowsForDossier(key).sort((a,b)=>activityTs(b)-activityTs(a)),host=$('#incident-dossier');if(!items.length){host.innerHTML='';return}
       const current=items[0],plate=incidentPlate(current),house=incidentHouse(current),dossierTitle=groupByOwner?(key==='OWNER:UNASSIGNED'?'Vivienda sin propietario actual':housingMap[current.ID_Vivienda]?.Propietario||'Propietario actual sin nombre'):groupByHousing?(key==='HOUSING:unassigned'?'Vivienda sin identificar':house):plate,dossierSubtitle=groupByOwner?`${new Set(items.map(r=>r.ID_Vivienda).filter(Boolean)).size} vivienda(s) vinculada(s)`:groupByHousing?`${new Set(items.map(incidentPlate).filter(p=>p!=='SIN MATRÍCULA')).size} matrícula(s) vinculada(s)`:(house||'Sin vivienda asociada'),open=items.filter(r=>r.Estado!=='Cerrada'),closed=items.filter(r=>r.Estado==='Cerrada'),attempts=open.reduce((n,r)=>n+Number(r.Intentos||1),0),relations=[...new Set(items.flatMap(r=>incidentRelatedPlatesClient(r,incidentRelatedCasesClient(r,rows),incidentPlate)))],vehicleState=current.EstadoVehiculo||current.EstadoVehiculoOrigen||'';
@@ -1047,24 +1077,24 @@ async function incidents(openId=''){
 
 function incidentTypeFromStatus(status){const map={'MATRICULA NO REGISTRADA':'Matrícula no registrada','QR REVOCADO':'Acceso no autorizado','NO AUTORIZADO':'Acceso no autorizado','MATRICULA TEMPORAL NO VIGENTE':'Acceso no autorizado','MATRICULA HABITUAL NO VIGENTE':'Acceso no autorizado','VEHICULO DESASIGNADO':'Acceso no autorizado','VEHICULO INACTIVO':'Acceso no autorizado','VEHICULO SUSPENDIDO':'Acceso no autorizado','VEHICULO DE BAJA':'Acceso no autorizado'};return map[status]||''}
 function incidentSituationFromStatus(status){const map={'MATRICULA NO REGISTRADA':'Matrícula no registrada','QR REVOCADO':'QR revocado','NO AUTORIZADO':'Otra condición de autorización','MATRICULA TEMPORAL NO VIGENTE':'Matrícula no vigente','MATRICULA HABITUAL NO VIGENTE':'Matrícula no vigente','VEHICULO DESASIGNADO':'Vehículo desasignado','VEHICULO INACTIVO':'Vehículo desasignado','VEHICULO SUSPENDIDO':'Vehículo suspendido','VEHICULO DE BAJA':'Vehículo de baja'};return map[status]||''}
-function incidentSituationOptionsClient(type){const map={'Acceso no autorizado':['Vehículo suspendido','Vehículo de baja','QR revocado','Matrícula no vigente','Otra condición de autorización'],'Uso indebido':['Cesión de QR','Uso de QR ajeno'],'Vehículo inmovilizado / posible abandono':['Posible abandono','Vehículo inmovilizado','Avería prolongada'],'Estacionamiento o ubicación indebida':['Bloquea acceso / vías','Moto fuera de zona autorizada','Plaza incorrecta','Zona común'],'Fuga / pérdida de líquidos':['Aceite','Refrigerante','Combustible','Otro líquido']};return map[type]||[]}
+function incidentSituationOptionsClient(type){const map={'Acceso no autorizado':['Vehículo suspendido','Vehículo de baja','QR revocado','Matrícula no vigente','Otra condición de autorización'],'QR no disponible':['QR no presentado','QR ilegible'],'Uso indebido':['Cesión de QR','Uso de QR ajeno'],'Vehículo inmovilizado / posible abandono':['Posible abandono','Vehículo inmovilizado','Avería prolongada'],'Estacionamiento o ubicación indebida':['Bloquea acceso / vías','Moto fuera de zona autorizada','Plaza incorrecta','Zona común'],'Fuga / pérdida de líquidos':['Aceite','Refrigerante','Combustible','Otro líquido']};return map[type]||[]}
 function incidentTypesForContext(p){
   const observational=['Vehículo inmovilizado / posible abandono','Estacionamiento o ubicación indebida','Fuga / pérdida de líquidos'],v=p.vehicle||{},status=p.status||'',source=p.source||'Manual',contextual=incidentTypeFromStatus(status);
   if(source==='Manual'&&!status)return ['Otro',...observational];
   if(source==='QR'&&v.ID_Vehiculo&&v.Tipo!=='Moto'){
     const out=[];
     if(contextual)out.push(contextual);
-    out.push('QR no corresponde con matrícula','Uso indebido',...observational,'Otro');
+    out.push('QR no disponible','QR no corresponde con matrícula','Uso indebido',...observational,'Otro');
     return [...new Set(out)];
   }
   if(contextual)return [contextual];
   if(status==='AUTORIZADO'&&v.Tipo==='Moto')return observational;
   if(status==='AUTORIZADO'&&source==='MATRICULA'){
-    const out=[];if(v.ID_Vehiculo&&v.QR_Estado==='Activo')out.push('QR no presentado');return [...out,...observational,'Otro'];
+    const out=[];if(v.ID_Vehiculo&&v.QR_Estado==='Activo')out.push('QR no disponible');return [...out,...observational,'Otro'];
   }
   return [...observational,'Otro'];
 }
-function incidentScenarioHelp(type){const map={'Matrícula no registrada':'La matrícula consultada no existe en el sistema.','Acceso no autorizado':'Agrupa vehículo suspendido, de baja, QR revocado u otra condición que impide el acceso.','QR no presentado':'El vehículo tiene QR activo, pero fue identificado mediante búsqueda por matrícula.','QR no corresponde con matrícula':'Compara el vehículo del QR con la matrícula realmente observada. Si son de distinto propietario, el sistema crea las incidencias vinculadas que correspondan.','Uso indebido':'Si el QR es de otro propietario se crean Cesión de QR + Uso de QR ajeno. Si el vehículo observado no está autorizado, Acceso no autorizado se registra además como un evento independiente.','Vehículo inmovilizado / posible abandono':'Permite registrar ITV vencida y fuga/pérdida de líquidos como datos adicionales.','Estacionamiento o ubicación indebida':'Bloqueo de acceso/vías, moto fuera de zona, plaza incorrecta o zona común.','Fuga / pérdida de líquidos':'Puede registrarse aunque el vehículo esté autorizado y operativo.','Otro':'Última opción cuando el caso no encaja en los tipos anteriores.'};return map[type]||''}
+function incidentScenarioHelp(type){const map={'Matrícula no registrada':'La matrícula consultada no existe en el sistema.','Acceso no autorizado':'Agrupa vehículo suspendido, de baja, QR revocado u otra condición que impide el acceso.','QR no presentado':'Categoría histórica: el vehículo tiene QR activo y fue identificado por matrícula.','QR no disponible':'El QR no se presentó o no se pudo leer; selecciona la situación correspondiente.','QR no corresponde con matrícula':'Compara el vehículo del QR con la matrícula realmente observada. Si son de distinto propietario, el sistema crea las incidencias vinculadas que correspondan.','Uso indebido':'Si el QR es de otro propietario se crean Cesión de QR + Uso de QR ajeno. Si el vehículo observado no está autorizado, Acceso no autorizado se registra además como un evento independiente.','Vehículo inmovilizado / posible abandono':'Permite registrar ITV vencida y fuga/pérdida de líquidos como datos adicionales.','Estacionamiento o ubicación indebida':'Bloqueo de acceso/vías, moto fuera de zona, plaza incorrecta o zona común.','Fuga / pérdida de líquidos':'Puede registrarse aunque el vehículo esté autorizado y operativo.','Otro':'Última opción cuando el caso no encaja en los tipos anteriores.'};return map[type]||''}
 function normalizePlateClient(v){return String(v||'').replace(/[\s-]/g,'').toUpperCase()}
 function incidentForm(prefill=state.scanResult){
   const p=prefill||{},v=p.vehicle||{},origin=p.source||'Manual',status=p.status||(origin==='Manual'?'Registro manual':''),host=state.view==='control'?$('#control-body'):$('#incident-editor'),allowedTypes=incidentTypesForContext(Object.assign({},p,{source:origin,status:status})),fixedType=origin==='QR'?'':incidentTypeFromStatus(status),suggested=fixedType||allowedTypes[0]||'Otro',basePlate=p.query||p.currentPlate||v.MatriculaHabitual||'',authorizedPlate=origin==='QR'?(v.MatriculaHabitual||p.currentPlate||''):'';

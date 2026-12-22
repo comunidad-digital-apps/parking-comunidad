@@ -98,7 +98,7 @@ const checks = [
   [
     'index usa entry 6A-C2',
     html.includes(
-      'supabase/entry.js?v=esm-6a2'
+      'supabase/entry.js?v=pro-f09-f11-20261222-v1'
     )
   ],
   [
