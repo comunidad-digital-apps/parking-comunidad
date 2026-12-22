@@ -37,3 +37,16 @@ test('each open and resolved incident in the housing dossier displays its own pl
   assert.match(b,/is-closed/);
   assert.doesNotMatch(a,/84MSTL/);
 });
+
+test('incident type is a readable standalone heading between plate and situation',()=>{
+  const text=admin.match(/const dossierIncidentItem=\(r,closed\)=>(\{[^\n]*\});\n    const showDossier/)?.[1];
+  assert.ok(text,'dossier item renderer found');
+  const html=vm.runInNewContext('((r,closed)=>'+text+')',{
+    relationCount:()=>0,lastActivity:()=>'',incidentPlate:row=>row.MatriculaInfraccion||'SIN MATRÍCULA',
+    shortDateTime:()=> '22/12/2026 10:00',esc:v=>String(v??'')
+  })({ID_Incidencia:'id',Tipo:'Estacionamiento o ubicación indebida',Situacion:'Bloquea acceso / vías',MatriculaInfraccion:'7027JWZ'},false);
+  assert.match(html,/<b>7027JWZ<\/b><strong class="incident-dossier-item-type">Estacionamiento o ubicación indebida<\/strong><span>Bloquea acceso \/ vías<\/span>/);
+  const css=fs.readFileSync(new URL('../../assets/css/app.css',import.meta.url),'utf8');
+  assert.match(css,/\.incident-dossier-item-title\{[^}]*flex-direction:column/);
+  assert.match(css,/\.incident-dossier-item-type\{[^}]*font-size:1rem/);
+});
