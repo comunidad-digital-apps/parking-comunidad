@@ -4,8 +4,10 @@ const ui=fs.readFileSync('assets/js/admin/incidents.js','utf8');
 const ctrl=fs.readFileSync('assets/js/control/control.js','utf8');
 const client=fs.readFileSync('assets/js/supabase/incidents.js','utf8');
 const sql=fs.readFileSync('supabase/migrations/20261203123000_optional_incident_comments.sql','utf8');
-assert.match(ui,/Comentario de cierre \(opcional\)/);
-assert.doesNotMatch(ui,/El comentario de cierre es obligatorio/);
+const sqlF10=fs.readFileSync('supabase/migrations/20261220014205_f10_incident_closure_mandatory_action_comment.sql','utf8');
+// F10: Comentario de cierre es obligatorio (check in F10 migration)
+assert.doesNotMatch(ui,/Comentario de cierre \(opcional\)/);
+assert.match(ui,/Comentario de cierre.*required/);
 assert.match(ui,/Observación \(opcional\)/);
 assert.match(ctrl,/Observación \(opcional\)/);
 assert.doesNotMatch(client,/Completa la observación \/ descripción/);
@@ -13,7 +15,7 @@ assert.match(sql,/create or replace function private.insert_parking_incident_can
 assert.match(sql,/create or replace function public.save_parking_incident_followup/);
 assert.match(sql,/create or replace function public.close_parking_incident/);
 assert.match(sql,/La fotografía del seguimiento es obligatoria/);
-assert.doesNotMatch(sql,/El comentario de cierre es obligatorio/);
+assert.match(sqlF10,/El comentario de cierre es obligatorio/);
 assert.match(ui,/function unregisteredCollageItems/);
 assert.match(ui,/downloadUnregisteredCollage/);
 assert.match(ui,/id="incident-unregistered-collage"/);
