@@ -1038,8 +1038,8 @@
 
   async function rootIncidentMaintenance(payload = {}, apply = false) {
     const boot = await appBootstrap();
-    if (boot?.user?.IsRoot !== true) {
-      throw new Error('ROOT requerido.');
+    if (boot?.user?.IsRoot !== true && !boot?.roles?.includes('ADMIN')) {
+      throw new Error('ADMIN o ROOT requerido.');
     }
     const primaryId = String(payload.primaryId || payload.ID_Incidencia || '').trim();
     if (!primaryId) throw new Error('Incidencia principal obligatoria.');
@@ -1065,7 +1065,7 @@
 
   async function applyRootIncidentMaintenance(payload = {}) {
     if (!String(payload.fingerprint || '').trim()) {
-      throw new Error('Previsualización ROOT obligatoria antes de aplicar.');
+      throw new Error('Previsualización obligatoria antes de aplicar.');
     }
     const result = await rootIncidentMaintenance(payload, true);
     invalidate();
