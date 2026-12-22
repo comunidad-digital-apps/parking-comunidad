@@ -13,7 +13,7 @@ const run=sql=>{
 };
 const fixture=fs.readFileSync(new URL('../../supabase/tests/043_f11_incident_dwelling_assignment.sql',import.meta.url),'utf8')
   .split('set local role authenticated;')[0]
-  .replace(/^begin;\s*select plan\(16\);/i,'begin;');
+  .replace(/^begin;\s*select plan\(\d+\);/i,'begin;');
 run(fixture+'\ncommit;');
 
 const community='f1100000-0000-4000-8000-000000000002';
@@ -53,7 +53,7 @@ const [winner,loser]=await Promise.all([first.done,second.done]);
 assert.ok(blocked,'Second session never waited for the first row lock');
 assert.equal(winner.code,0,winner.stderr);
 assert.notEqual(loser.code,0,'Second assignment unexpectedly succeeded');
-assert.match(loser.stderr,/Solo se puede asignar una matrícula no registrada sin vivienda/);
+assert.match(loser.stderr,/Solo se puede asignar una incidencia sin vivienda que no esté absorbida/);
 run(`do $$ begin
   if (select count(*) from public.audit_log where entity_id='${incident}' and action='INCIDENT_DWELLING_ASSIGNMENT')<>1
     or (select dwelling_id from public.incidents where id='${incident}')<>'${dwelling}'::uuid
