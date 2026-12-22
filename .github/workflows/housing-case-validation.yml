@@ -164,7 +164,7 @@ jobs:
           supabase test db > db-check.log 2>&1
           result=$?
           cat db-check.log
-          summary=$(sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' db-check.log | grep -m1 -Ei 'error:|not ok|failed|ERROR ' | head -c 130)
+          summary=$(sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' db-check.log | grep -m1 -Ei 'error:|not ok|failed|ERROR ' | sed -E 's#^psql:[^:]+:[0-9]+: ##' | head -c 130)
           if [ -z "$summary" ]; then summary=$(tail -n 1 db-check.log | head -c 130); fi
           export RESULT="$result" SUMMARY="$summary"
           node -e 'const s=process.env.RESULT==="0"?"success":"failure"; const d=(process.env.SUMMARY||"Unknown").slice(0,140); require("fs").writeFileSync("db-status.json", JSON.stringify({state:s,description:d,context:"parking-db-test"}))'
