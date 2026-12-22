@@ -91,9 +91,19 @@ returns boolean language sql stable security definer set search_path = '' as $$
          (c.event_kind <> 'OWNER_TEMPORARY_PLATE_REGISTERED'
            and v.normalized_habitual_plate=c.plate
            and (
-             select count(*) from public.vehicles vx
-              where vx.community_id=i.community_id and vx.state='Activo'
-                and vx.normalized_habitual_plate=c.plate
+             select count(distinct vehicle_id) from (
+               select vx.id as vehicle_id from public.vehicles vx
+                where vx.community_id=i.community_id and vx.state='Activo'
+                  and vx.normalized_habitual_plate=c.plate
+               union all
+               select p.vehicle_id from public.temporary_periods p
+                join public.vehicles vx on vx.id=p.vehicle_id
+                where p.community_id=i.community_id and p.state='Activo'
+                  and vx.state='Activo'
+                  and p.normalized_temporary_plate=c.plate
+                  and p.starts_at<=(now() at time zone 'Europe/Madrid')::date
+                  and p.ends_at>=(now() at time zone 'Europe/Madrid')::date
+             ) matches
            )=1)
          or
          (c.event_kind = 'OWNER_TEMPORARY_PLATE_REGISTERED'
