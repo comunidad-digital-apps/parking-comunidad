@@ -117,7 +117,7 @@ insert into public.incident_followups(
 
 set local role authenticated;
 select set_config('request.jwt.claims',
- '{"sub":"d1000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+ '{"sub":"d1000000-0000-4000-8000-000000000002","role":"authenticated","iat":2000000000}',true);
 
 select is(
  (public.parking_root_incident_maintenance(
@@ -130,7 +130,7 @@ select is(
 );
 
 select set_config('request.jwt.claims',
- '{"sub":"d1000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+ '{"sub":"d1000000-0000-4000-8000-000000000003","role":"authenticated","iat":2000000000}',true);
 select throws_ok(
  $$select public.parking_root_incident_maintenance(
   'd2000000-0000-4000-8000-000000000001',
