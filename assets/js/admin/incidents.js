@@ -706,9 +706,9 @@ async function incidents(openId='',options={}){
 
     // F09.1 remains invisible until isolated SQL tests and backend approval.
     const F09_ROOT_UI_ENABLED=false;
-    const canAssignDwelling=r=>!ownerMode&&(state.user?.IsRoot===true||hasUiRole('ADMIN'))&&r.Tipo==='Matrícula no registrada'&&!r.ID_Vivienda;
+    const canAssignDwelling=r=>!ownerMode&&(state.user?.IsRoot===true||hasUiRole('ADMIN'))&&!r.ID_Vivienda;
     const assignmentHtml=r=>canAssignDwelling(r)
-      ? '<section class="card"><h3>Asignar vivienda a incidencia</h3><p class="muted">Atribuye la penalización a la vivienda sin registrar el vehículo.</p><form id="incident-dwelling-assignment" class="form"><div class="field"><label>Vivienda</label><select name="dwellingId" required><option value="">Selecciona una vivienda</option>'+Object.values(housingMap).map(home=>'<option value="'+esc(home.ID_Vivienda)+'">'+esc([home.Bloque,home.Planta,home.Apartamento].filter(Boolean).join(' · '))+'</option>').join('')+'</select></div><div class="field"><label>Motivo</label><textarea name="reason" minlength="8" required></textarea></div><div class="actions"><button type="submit">Asignar vivienda</button></div></form></section>'
+      ? '<section class="card"><h3>Asignar vivienda a incidencia</h3><p class="muted">Asigna una vivienda a esta incidencia sin registrar ni modificar vehículos. La atribución no identifica al responsable en la fecha del hecho.</p><form id="incident-dwelling-assignment" class="form"><div class="field"><label>Vivienda</label><select name="dwellingId" required><option value="">Selecciona una vivienda</option>'+Object.values(housingMap).map(home=>'<option value="'+esc(home.ID_Vivienda)+'">'+esc([home.Bloque,home.Planta,home.Apartamento].filter(Boolean).join(' · '))+'</option>').join('')+'</select></div><div class="field"><label>Motivo</label><textarea name="reason" minlength="8" required></textarea></div><div class="actions"><button type="submit">Asignar vivienda</button></div></form></section>'
       : '';
     const bindAssignment=r=>{
       const form=$('#incident-dwelling-assignment');
@@ -717,7 +717,7 @@ async function incidents(openId='',options={}){
         event.preventDefault();
         const button=event.submitter;
         const data=Object.fromEntries(new FormData(event.currentTarget));
-        if(!confirm('¿Asignar esta vivienda y atribuirle la penalización?'))return;
+        if(!confirm('¿Asignar esta vivienda a la incidencia? La atribución quedará auditada y se reflejará en el índice de cumplimiento.'))return;
         busy(button,true);
         try{
           await call('assignUnregisteredIncidentDwelling',{incidentId:r.ID_Incidencia,...data});

@@ -4,13 +4,16 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const migration=fs.readFileSync(new URL('../../supabase/migrations/20261222120000_f11_assign_unregistered_incident_dwelling.sql',import.meta.url),'utf8');
+const extension=fs.readFileSync(new URL('../../supabase/migrations/20261222173500_f11_assign_dwelling_any_incident_type.sql',import.meta.url),'utf8');
 const admin=fs.readFileSync(new URL('../../assets/js/admin/incidents.js',import.meta.url),'utf8');
 const api=fs.readFileSync(new URL('../../assets/js/supabase/incidents.js',import.meta.url),'utf8');
 const router=fs.readFileSync(new URL('../../assets/js/supabase/router.js',import.meta.url),'utf8');
 
-test('F11 only assigns an unassigned unregistered incident in the same community',()=>{
+test('F11.1 assigns any unassigned active or closed incident in the same community',()=>{
   assert.match(migration,/private\.is_root\(\) or private\.has_community_role\(p_community_id,array\['ADMIN'\]::text\[\]\)/);
-  assert.match(migration,/v_incident\.type <> 'Matrícula no registrada' or v_incident\.dwelling_id is not null/);
+  assert.match(extension,/v_incident\.dwelling_id is not null/);
+  assert.doesNotMatch(extension,/v_incident\.type\s*<>\s*'Matrícula no registrada'/);
+  assert.doesNotMatch(extension,/v_incident\.state\s*(?:=|<>)/);
   assert.match(migration,/v_incident\.merged_into_incident_id is not null/);
   assert.doesNotMatch(migration,/v_incident\.vehicle_id is not null/);
   assert.match(migration,/where id=p_incident_id and community_id=p_community_id for update/);
@@ -23,7 +26,7 @@ test('F11 only assigns an unassigned unregistered incident in the same community
 });
 
 test('F11 allows ADMIN and ROOT through UI and client dispatch layers',()=>{
-  assert.match(admin,/const canAssignDwelling=r=>!ownerMode&&\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)&&r\.Tipo==='Matrícula no registrada'&&!r\.ID_Vivienda/);
+  assert.match(admin,/const canAssignDwelling=r=>!ownerMode&&\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)&&!r\.ID_Vivienda/);
   assert.match(admin,/if\(state\.user\?\.IsRoot===true\)openRootMaintenance\(r\)/);
   assert.match(admin,/else if\(canAssignDwelling\(r\)\)/);
   assert.match(admin,/const openRootMaintenance=\(r\)=>\{\s*if\(ownerMode\|\|state\.user\?\.IsRoot!==true\)return/);
@@ -67,4 +70,24 @@ test('manual attribution deducts once from dwelling score without changing owner
   assert.equal(score([row],{now}).score,97);
   assert.equal(score([row,row],{now}).score,97);
   assert.equal(score([row].filter(item=>item.ID_PropietarioAlHecho==='owner'),{now}).score,100);
+});
+
+
+test('F11.1 role and type matrix supports ROOT/ADMIN for any unassigned visible incident',()=>{
+  const expression=admin.match(/const canAssignDwelling=r=>([^;]+);/)?.[1];
+  assert.ok(expression,'assignment eligibility expression must exist');
+  const canAssign=vm.runInNewContext('(r,ownerMode,state,hasUiRole)=>('+expression+')');
+  for(const type of ['Matrícula no registrada','Acceso no autorizado','QR no presentado','QR no disponible','Uso indebido','Otro']){
+    const row={Tipo:type,ID_Vivienda:'',Estado:'Cerrada'};
+    assert.equal(canAssign(row,false,{user:{IsRoot:true}},()=>false),true,'ROOT '+type);
+    assert.equal(canAssign(row,false,{user:{IsRoot:false}},role=>role==='ADMIN'),true,'ADMIN '+type);
+    assert.equal(canAssign(row,false,{user:{IsRoot:false}},()=>false),false,'CONTROL '+type);
+    assert.equal(canAssign(row,true,{user:{IsRoot:true}},()=>true),false,'owner view '+type);
+    assert.equal(canAssign({...row,ID_Vivienda:'already-assigned'},false,{user:{IsRoot:true}},()=>false),false,'already attributed '+type);
+  }
+  assert.match(extension,/v_incident\.merged_into_incident_id is not null/);
+  assert.match(extension,/where id=p_dwelling_id and community_id=p_community_id/);
+  assert.match(extension,/'vehicleRegistered',v_incident\.vehicle_id is not null/);
+  assert.match(extension,/'incidentType',v_incident\.type/);
+  assert.doesNotMatch(extension,/insert into public\.vehicles|update public\.vehicles/i);
 });
