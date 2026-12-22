@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(25);
 
 insert into auth.users (
  id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -112,5 +112,37 @@ select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
  'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
  'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
  'Solo se puede asignar una incidencia sin vivienda que no esté absorbida.','second assignment rejected');
+-- F11.3: tests formerly isolated during #235 debugging. These run
+-- against pgTAP's transaction and exercise the real AFTER UPDATE trigger.
+select is((select count(*)::integer from public.parking_notification_dispatch
+ where community_id='f1100000-0000-4000-8000-000000000002'
+ and event_type='incident.dwelling_assigned'
+ and entity_id in (
+ 'f1100000-0000-4000-8000-000000000006',
+ 'f1100000-0000-4000-8000-000000000007',
+ 'f1100000-0000-4000-8000-000000000012',
+ 'f1100000-0000-4000-8000-000000000013'
+ )),4::integer,'four initial manual assignments create four independent notices');
+select is((select event_snapshot->>'dwelling_label' from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000006'),
+ '1A'::text,'notice freezes the assigned dwelling name');
+select is((select (event_snapshot->>'original_created_at')::timestamptz
+ from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000006'),
+ (select created_at from public.incidents
+ where id='f1100000-0000-4000-8000-000000000006'),
+ 'notice retains the ORIGINAL incident time, not the attribution time');
+select is((select state from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000006'),
+ 'pending'::text,'trigger queues but never sends the email');
+select is((select owner_user_id from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000013'),
+ 'f1100000-0000-4000-8000-000000000010'::uuid,
+ 'already-closed incident notice belongs to the current dwelling owner');
+
 select * from finish();
 rollback;
