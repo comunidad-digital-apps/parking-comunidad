@@ -446,6 +446,9 @@
     const followupsByIncident = new Map();
 
     followupRows.forEach((row) => {
+      // F11.2: keep original synthetic merge evidence for audit, but do not
+      // count a retracted transfer as an active follow-up.
+      if (row.root_merge_retracted_at) return;
       const key = row.incident_id || '';
       if (!key) return;
 
@@ -532,6 +535,9 @@
     const followupsByIncident = new Map();
 
     followupRows.forEach((row) => {
+      // F11.2: keep original synthetic merge evidence for audit, but do not
+      // count a retracted transfer as an active follow-up.
+      if (row.root_merge_retracted_at) return;
       const key = row.incident_id || '';
       if (!key) return;
 
