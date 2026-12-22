@@ -16,8 +16,8 @@ test('ROOT incident maintenance is gated at UI, router and PostgreSQL',()=>{
   assert.match(admin,/id="inc-root-maintenance"/);
   assert.match(router,/case 'rootIncidentMaintenancePreview'/);
   assert.match(router,/case 'rootIncidentMaintenanceApply'/);
-  assert.match(router,/boot\\?\\.user\\?\\.IsRoot !== true && !boot\\?\\.roles\\?\\.includes\\('ADMIN'\\)/);
-  assert.match(api,/boot\\?\\.user\\?\\.IsRoot !== true && !boot\\?\\.roles\\?\\.includes\\('ADMIN'\\)/);
+  assert.match(router,/boot\?\.user\?\.IsRoot !== true && !boot\?\.roles\?\.includes\('ADMIN'\)/);
+  assert.match(api,/boot\?\.user\?\.IsRoot !== true && !boot\?\.roles\?\.includes\('ADMIN'\)/);
   assert.match(migration,/if not private\.is_root\(\) then/);
   assert.match(migration,/raise exception 'ROOT required'/);
 });
