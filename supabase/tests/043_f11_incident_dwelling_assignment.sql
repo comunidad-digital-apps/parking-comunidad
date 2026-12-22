@@ -31,7 +31,7 @@ update public.profiles set is_root=true,state='Activo'
 select set_config('request.jwt.claim.role','',true);
 select set_config('request.jwt.claims','{}',true);
 insert into public.dwellings(id,community_id,display_name,responsible_user_id) values
- ('f1100000-0000-4000-8000-000000000004','f1100000-0000-4000-8000-000000000002','1A','f1100000-0000-4000-8000-000000000001'),
+ ('f1100000-0000-4000-8000-000000000004','f1100000-0000-4000-8000-000000000002','1A','f1100000-0000-4000-8000-000000000010'),
  ('f1100000-0000-4000-8000-000000000005','f1100000-0000-4000-8000-000000000003','2A',null);
 insert into public.incidents(id,community_id,type,observed_plate,infraction_plate) values
  ('f1100000-0000-4000-8000-000000000006','f1100000-0000-4000-8000-000000000002','Matrícula no registrada','F110AAA','F110AAA'),
