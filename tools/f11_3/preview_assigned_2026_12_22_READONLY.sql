@@ -47,7 +47,7 @@ select
  end as veredicto
 from assignments a
 left join public.incidents i
-  on i.id::text=a.entity_id and i.community_id=a.community_id
+  on i.id=a.entity_id and i.community_id=a.community_id
 left join public.dwellings h
   on h.id=i.dwelling_id and h.community_id=i.community_id
 left join public.profiles p on p.user_id=h.responsible_user_id

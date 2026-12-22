@@ -48,7 +48,7 @@ begin
    from public.audit_log a
    where a.community_id=v_i.community_id
      and a.action='INCIDENT_DWELLING_ASSIGNMENT'
-     and a.entity='INCIDENT' and a.entity_id=v_i.id::text
+     and a.entity='INCIDENT' and a.entity_id=v_i.id
      and a.occurred_at>=timestamptz '2026-12-21 23:00:00+00'
      and a.occurred_at<timestamptz '2026-12-22 23:00:00+00';
    if v_audit_count<>1 then
@@ -58,7 +58,7 @@ begin
    from public.audit_log a
    where a.community_id=v_i.community_id
      and a.action='INCIDENT_DWELLING_ASSIGNMENT'
-     and a.entity='INCIDENT' and a.entity_id=v_i.id::text
+     and a.entity='INCIDENT' and a.entity_id=v_i.id
      and a.occurred_at>=timestamptz '2026-12-21 23:00:00+00'
      and a.occurred_at<timestamptz '2026-12-22 23:00:00+00';
    if v_metadata->>'dwellingId' is distinct from v_i.dwelling_id::text
@@ -121,7 +121,7 @@ begin
        observations,metadata
      ) values (
        v_i.community_id,now(),'F11.3 one-day reviewed replay',
-       'INCIDENT_DWELLING_NOTICE_REPLAY_QUEUED','INCIDENT',v_i.id::text,
+       'INCIDENT_DWELLING_NOTICE_REPLAY_QUEUED','INCIDENT',v_i.id,
        'Cola excepcional del aviso por atribución auditada del 22/12/2026; sin envío SQL.',
        jsonb_build_object('dispatchId',v_created_id,'assignedAt',v_attributed_at,
          'dwellingId',v_i.dwelling_id,'ownerUserId',v_h.responsible_user_id,
