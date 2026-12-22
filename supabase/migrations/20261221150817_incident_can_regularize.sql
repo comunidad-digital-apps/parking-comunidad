@@ -17,6 +17,7 @@ declare
   v_vehicle public.vehicles%rowtype;
   v_qr_count integer;
   v_plate_count integer;
+  v_vehicle_count integer;
   v_vehicle_state text;
   v_normalized_plate text;
   v_vehicle_match public.vehicles%rowtype;
@@ -72,14 +73,21 @@ begin
         if v_incident.infraction_plate is not null then
           v_normalized_plate := public.normalize_plate(v_incident.infraction_plate);
           if v_normalized_plate is not null then
-            select * into v_vehicle_match
+            -- Primero contar coincidencias para verificar unicidad
+            select count(*) into v_vehicle_count
             from public.vehicles v
             where v.community_id = v_incident.community_id
-              and (normalize_plate(v.MatriculaHabitual) = v_normalized_plate
-                   or normalize_plate(v.MatriculaTemporal) = v_normalized_plate)
-            limit 1;
+              and (normalize_plate(v.habitual_plate) = v_normalized_plate
+                   or normalize_plate(v.temporary_plate) = v_normalized_plate);
 
-            if v_vehicle_match.id is not null then
+            if v_vehicle_count = 1 then
+              -- Encontrar el vehículo único coincidente
+              select * into v_vehicle_match
+              from public.vehicles v
+              where v.community_id = v_incident.community_id
+                and (normalize_plate(v.habitual_plate) = v_normalized_plate
+                     or normalize_plate(v.temporary_plate) = v_normalized_plate);
+
               select state into v_vehicle.state
               from public.vehicles where id = v_vehicle_match.id;
 
