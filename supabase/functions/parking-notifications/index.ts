@@ -548,9 +548,9 @@ async function outboxBody(row:RecordRow,appUrl:string) {
 // F11.4: three superseded historical documents must never replace the new
 // official closing report. Their immutable evidence stays archived.
 const F11_4_FINAL_ONLY_IDS=new Set(['82e98a03-9a8f-4a96-bb6f-b3233b769272','2014a6da-6004-4356-ae14-49387033ef93','e4a07773-41f3-4c97-98bf-685db20057cf']);
-async function f114ArchivedClosure(service:RecordRow,incidentId:string):Promise<boolean>{
+async function f114ArchivedClosure(client:typeof service,incidentId:string):Promise<boolean>{
   if(!F11_4_FINAL_ONLY_IDS.has(incidentId.toLowerCase()))return false;
-  const checked=await service.rpc('parking_f11_4_has_archived_closure',{
+  const checked=await client.rpc('parking_f11_4_has_archived_closure',{
     target_incident:incidentId
   });
   if(checked.error)throw new Error('F11.4 archival verification unavailable');
