@@ -1065,6 +1065,19 @@
     return result;
   }
 
+  async function assignUnregisteredIncidentDwelling(payload = {}) {
+    const boot = await appBootstrap();
+    if (boot?.user?.CanConfigure !== true) throw new Error('ADMIN o ROOT requerido.');
+    const result = unwrap(await sb.rpc('parking_assign_unregistered_incident_dwelling', {
+      p_community_id: boot.communityId,
+      p_incident_id: payload.incidentId,
+      p_dwelling_id: payload.dwellingId,
+      p_reason: String(payload.reason || '').trim()
+    }));
+    invalidate();
+    return result;
+  }
+
     return {
       INCIDENT_TYPES,
       madridDay,
@@ -1092,7 +1105,8 @@
       previewIncidentFollowup,
       saveIncidentFollowup,
       previewRootIncidentMaintenance,
-      applyRootIncidentMaintenance
+      applyRootIncidentMaintenance,
+      assignUnregisteredIncidentDwelling
     };
   };
 })();

@@ -1004,6 +1004,23 @@ async function incidents(openId='',options={}){
       }
       const rootMaintenance=$('#inc-root-maintenance');
       if(rootMaintenance)rootMaintenance.onclick=()=>openRootMaintenance(r);
+      if(!ownerMode&&(state.user?.IsRoot===true||hasUiRole('ADMIN'))&&r.Tipo==='Matrícula no registrada'&&!r.ID_Vivienda){
+        const editor=$('#incident-editor');
+        editor.innerHTML='<section class="card"><h3>Asignar vivienda a incidencia</h3><p class="muted">Atribuye la penalización a la vivienda sin registrar el vehículo.</p><form id="incident-dwelling-assignment" class="form"><div class="field"><label>Vivienda</label><select name="dwellingId" required><option value="">Selecciona una vivienda</option>'+Object.values(housingMap).map(home=>'<option value="'+esc(home.ID_Vivienda)+'">'+esc([home.Bloque,home.Planta,home.Apartamento].filter(Boolean).join(' · '))+'</option>').join('')+'</select></div><div class="field"><label>Motivo</label><textarea name="reason" minlength="8" required></textarea></div><div class="actions"><button type="submit">Asignar vivienda</button></div></form></section>';
+        $('#incident-dwelling-assignment').onsubmit=async event=>{
+          event.preventDefault();
+          const button=event.submitter;
+          const data=Object.fromEntries(new FormData(event.currentTarget));
+          if(!confirm('¿Asignar esta vivienda y atribuirle la penalización?'))return;
+          busy(button,true);
+          try{
+            await call('assignUnregisteredIncidentDwelling',{incidentId:r.ID_Incidencia,...data});
+            toast('Vivienda asignada a la incidencia.');
+            invalidateClientParkingData();
+            incidents(r.ID_Incidencia);
+          }catch(error){toast(error.message||String(error),true);busy(button,false)}
+        };
+      }
       $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await openIncidentPdfForRow(r,recordHousingLabel(r,h));toast(r.Estado==='Cerrada'?'PDF oficial descargado.':'PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
       // DOC-01: an official closed report is server-only and immutable.
       // A missing report may be prepared from the sealed closure snapshot, never

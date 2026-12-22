@@ -105,7 +105,8 @@ export function createRouter({
       previewIncidentFollowup,
       saveIncidentFollowup,
       previewRootIncidentMaintenance,
-      applyRootIncidentMaintenance
+      applyRootIncidentMaintenance,
+      assignUnregisteredIncidentDwelling
     } = incidentsApi;
 
     const {
@@ -239,6 +240,12 @@ export function createRouter({
           const boot = await appBootstrap();
           if (boot?.user?.IsRoot !== true) throw new Error('ROOT requerido.');
           return applyRootIncidentMaintenance(payload);
+        }
+
+        case 'assignUnregisteredIncidentDwelling': {
+          const boot = await appBootstrap();
+          if (boot?.user?.CanConfigure !== true) throw new Error('ADMIN o ROOT requerido.');
+          return assignUnregisteredIncidentDwelling(payload);
         }
 
         case 'closeIncident':
