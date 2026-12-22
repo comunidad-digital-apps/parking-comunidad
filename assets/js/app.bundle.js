@@ -42,6 +42,8 @@ const PARKING_I18N={
       pdfOpeningRead:'No se pudo leer el PDF de apertura',
       pdfServerPreparing:'El PDF oficial se está preparando en Supabase. Reintenta más tarde.',
       pdfServerClosed:'Incidencia cerrada. Supabase preparará el PDF oficial automáticamente.',
+      ownerRegularizationTitle:'Regularización acreditada por el propietario.',
+      ownerRegularizationInfo:'Se puede resolver manualmente con la acción Regularización. No se ha cerrado automáticamente.',
       pdfPrepared:'PDF preparado correctamente',
       pdfExists:'PDF ya existe',
       pdfDisabled:'Preparación de documentos deshabilitada',
@@ -166,6 +168,8 @@ const PARKING_I18N={
       pdfPending:'PDF preparation pending',
       pdfServerPreparing:'Supabase is preparing the official PDF. Please try again later.',
       pdfServerClosed:'Incident closed. Supabase will prepare the official PDF automatically.',
+      ownerRegularizationTitle:'Owner-verified regularization.',
+      ownerRegularizationInfo:'This case may be manually closed with the Regularization action. It has not been closed automatically.',
       pdfServerOpenFailed:'Could not open the official PDF.',
       currentPlateHouseHeading:'Current plate and property match.',
       currentPlateHouseNote:'The property is shown as a reference for reviewing this case. This does not change the property, owner at the time, or historical scores.',
@@ -6382,11 +6386,7 @@ async function incidents(openId='',options={}){
     const incidentPlate=r=>normalizePlateClient(r.MatriculaInfraccion||r.MatriculaHabitualOrigen||r.MatriculaObservada||r.MatriculaHabitualVehiculo||'')||'SIN MATRÍCULA';
     const incidentHouse=r=>{
       // El dato histórico nunca se sustituye por la vivienda actual.
-      if(r.ID_Vivienda)return r.ViviendaAtribuidaManualmente
-        ? recordHousingLabel(r,housingMap[r.ID_Vivienda])+' ('+uiText('vivienda atribuida manualmente con posterioridad')+')'
-        : r.ViviendaAtribuidaPosteriormente
-        ? recordHousingLabel(r,housingMap[r.ID_Vivienda])+' (atribuida posteriormente por matrícula)'
-        : recordHousingLabel(r,housingMap[r.ID_Vivienda]);
+      if(r.ID_Vivienda)return recordHousingLabel(r,housingMap[r.ID_Vivienda]);
       if(!r.ID_Vivienda&&r.ViviendaRegularizada){
         const current=housingMap[r.ViviendaRegularizada];
         const label=r.EtiquetaViviendaRegularizada
@@ -6418,9 +6418,9 @@ async function incidents(openId='',options={}){
 
     // F09.1 remains invisible until isolated SQL tests and backend approval.
     const F09_ROOT_UI_ENABLED=false;
-    const canAssignDwelling=r=>!ownerMode&&(state.user?.IsRoot===true||hasUiRole('ADMIN'))&&r.Tipo==='Matrícula no registrada'&&!r.ID_Vivienda;
+    const canAssignDwelling=r=>!ownerMode&&(state.user?.IsRoot===true||hasUiRole('ADMIN'))&&!r.ID_Vivienda;
     const assignmentHtml=r=>canAssignDwelling(r)
-      ? '<section class="card"><h3>Asignar vivienda a incidencia</h3><p class="muted">Atribuye la penalización a la vivienda sin registrar el vehículo.</p><form id="incident-dwelling-assignment" class="form"><div class="field"><label>Vivienda</label><select name="dwellingId" required><option value="">Selecciona una vivienda</option>'+Object.values(housingMap).map(home=>'<option value="'+esc(home.ID_Vivienda)+'">'+esc([home.Bloque,home.Planta,home.Apartamento].filter(Boolean).join(' · '))+'</option>').join('')+'</select></div><div class="field"><label>Motivo</label><textarea name="reason" minlength="8" required></textarea></div><div class="actions"><button type="submit">Asignar vivienda</button></div></form></section>'
+      ? '<section class="card"><h3>Asignar vivienda a incidencia</h3><p class="muted">Asigna una vivienda a esta incidencia sin registrar ni modificar vehículos. La atribución no identifica al responsable en la fecha del hecho.</p><form id="incident-dwelling-assignment" class="form"><div class="field"><label>Vivienda</label><select name="dwellingId" required><option value="">Selecciona una vivienda</option>'+Object.values(housingMap).map(home=>'<option value="'+esc(home.ID_Vivienda)+'">'+esc([home.Bloque,home.Planta,home.Apartamento].filter(Boolean).join(' · '))+'</option>').join('')+'</select></div><div class="field"><label>Motivo</label><textarea name="reason" minlength="8" required></textarea></div><div class="actions"><button type="submit">Asignar vivienda</button></div></form></section>'
       : '';
     const bindAssignment=r=>{
       const form=$('#incident-dwelling-assignment');
@@ -6429,7 +6429,7 @@ async function incidents(openId='',options={}){
         event.preventDefault();
         const button=event.submitter;
         const data=Object.fromEntries(new FormData(event.currentTarget));
-        if(!confirm('¿Asignar esta vivienda y atribuirle la penalización?'))return;
+        if(!confirm('¿Asignar esta vivienda a la incidencia? La atribución quedará auditada y se reflejará en el índice de cumplimiento.'))return;
         busy(button,true);
         try{
           await call('assignUnregisteredIncidentDwelling',{incidentId:r.ID_Incidencia,...data});
@@ -6440,12 +6440,12 @@ async function incidents(openId='',options={}){
       };
     };
     const openRootMaintenance=(r)=>{
-      if(ownerMode||state.user?.IsRoot!==true)return;
+      if(ownerMode||!(state.user?.IsRoot===true||hasUiRole('ADMIN')))return;
       const host=$('#incident-editor');
       const c={
-        title:uiText('Mantenimiento ROOT de incidencia'),
-        auditEyebrow:uiText('ROOT · AUDITORÍA'),
-        warning:uiText('Solo ROOT. Primero previsualiza; aplicar exige el mismo fingerprint y confirmación explícita.'),
+        title:uiText('Mantenimiento de incidencia'),
+        auditEyebrow:uiText('ADMIN/ROOT · AUDITORÍA'),
+        warning:uiText('Solo ADMIN/ROOT. Primero previsualiza; aplicar exige el mismo fingerprint y confirmación explícita.'),
         primary:uiText('Incidencia principal'),
         secondary:uiText('Incidencia secundaria a absorber (opcional)'),
         noMerge:uiText('No unificar; solo corregir'),
@@ -6461,22 +6461,27 @@ async function incidents(openId='',options={}){
         reason:uiText('Motivo de corrección / unificación'),
         reasonHint:uiText('Explica por qué se corrige o unifica. Quedará en auditoría.'),
         preview:uiText('Previsualizar cambios'),
-        apply:uiText('Aplicar cambios ROOT'),
+        apply:uiText('Aplicar cambios'),
         cancel:uiText('Cancelar'),
-        reviewed:uiText('Plan ROOT revisado'),
+        reviewed:uiText('Plan revisado'),
         attempts:uiText('Intentos finales'),
         obsolete:uiText('Notificaciones pendientes/fallidas que quedarán obsoletas'),
         preserved:uiText('Notificaciones ya enviadas preservadas'),
         sealed:uiText('Los PDF y snapshots históricos ya sellados se conservan y no se regeneran.'),
         noChanges:uiText('Debes introducir una corrección o seleccionar una incidencia secundaria.'),
-        shortReason:uiText('El motivo ROOT debe tener al menos 8 caracteres.'),
-        badPreview:uiText('La previsualización ROOT no devolvió un fingerprint válido.'),
+        shortReason:uiText('El motivo debe tener al menos 8 caracteres.'),
+        badPreview:uiText('La previsualización no devolvió un fingerprint válido.'),
         stale:uiText('Previsualiza de nuevo antes de aplicar.'),
-        confirm:uiText('Vas a aplicar una corrección ROOT auditada. Los artefactos históricos sellados no se reescriben. ¿Continuar?'),
-        prompt:uiText('Escribe exactamente APLICAR ROOT para confirmar.'),
-        applied:uiText('Corrección / unificación ROOT aplicada.')
+        confirm:uiText('Vas a aplicar una corrección auditada. Los artefactos históricos sellados no se reescriben. ¿Continuar?'),
+        prompt:uiText('Escribe exactamente APLICAR para confirmar.'),
+        applied:uiText('Corrección / unificación aplicada.'),
+        logicalHint:uiText('Abierta + Cerrada se vinculan en un único expediente sin modificar sus cierres, puntuaciones ni documentos. Para corregir campos, hazlo antes de vincular.'),
+        logicalMode:uiText('Vinculación lógica · expediente ABIERTO.'),
+        logicalExplanation:uiText('Cada incidencia conserva su propio cierre y seguimiento.')
       };
       const principalDate=Date.parse(r.FechaHora||'')||0;
+      // F11.2: mixed states create a logical dossier link without absorbing
+      // either independent incident or its historical closure.
       const candidates=rows.filter(x=>x.ID_Incidencia!==r.ID_Incidencia&&
         (!principalDate||(Date.parse(x.FechaHora||'')||0)>=principalDate));
       const option=x=>{
@@ -6493,7 +6498,7 @@ async function incidents(openId='',options={}){
         '<div class="message">'+esc(c.sealed)+'</div>'+
         '<form class="form" id="root-maint-form">'+
         '<div class="field wide"><label>'+esc(c.primary)+'</label><input value="'+esc(shortDateTime(r.FechaHora)+' · '+incidentPlate(r)+' · '+r.Tipo)+'" disabled></div>'+
-        '<div class="field wide"><label>'+esc(c.secondary)+'</label><select name="SecondaryId"><option value="">'+esc(c.noMerge)+'</option>'+candidates.map(option).join('')+'</select></div>'+
+        '<div class="field wide"><label>'+esc(c.secondary)+'</label><select name="SecondaryId"><option value="">'+esc(c.noMerge)+'</option>'+candidates.map(option).join('')+'</select><small class="muted">'+esc(c.logicalHint)+'</small></div>'+
         '<div class="field"><label>'+esc(c.observed)+'</label><input name="ObservedPlate" value="'+esc(r.MatriculaObservada||'')+'"></div>'+
         '<div class="field"><label>'+esc(c.infraction)+'</label><input name="InfractionPlate" value="'+esc(r.MatriculaInfraccion||'')+'"></div>'+
         '<div class="field"><label>'+esc(c.authorized)+'</label><input name="AuthorizedPlate" value="'+esc(r.MatriculaAutorizada||'')+'"></div>'+
@@ -6593,12 +6598,13 @@ async function incidents(openId='',options={}){
         try{
           const request=payload();
           const plan=await call('rootIncidentMaintenancePreview',request);
-          if(plan?.readOnly!==true||plan?.rootOnly!==true||!/^[0-9a-f]{32}$/i.test(String(plan?.fingerprint||'')))
+          if(plan?.readOnly!==true||!/^[0-9a-f]{32}$/i.test(String(plan?.fingerprint||'')))
             throw new Error(c.badPreview);
           reviewed={request,plan};
           applyButton.disabled=false;
           const changed=Object.keys(plan.patch||{}).map(k=>esc(k)).join(', ')||'—';
           resultBox.innerHTML='<div class="message"><b>'+esc(c.reviewed)+'</b>'+
+            (plan.mergeMode==='linked_dossier'?'<div><b>'+esc(c.logicalMode)+'</b> '+esc(c.logicalExplanation)+'</div>':'')+
             '<div>'+esc(c.attempts)+': <b>'+esc(plan.attemptsAfter)+'</b></div>'+
             '<div>'+esc(c.obsolete)+': <b>'+esc(Number(plan.groupedUnsentToObsolete||0)+Number(plan.legacyUnsentToObsolete||0))+'</b></div>'+
             '<div>'+esc(c.preserved)+': <b>'+esc(Number(plan.groupedSentPreserved||0)+Number(plan.legacySentPreserved||0))+'</b></div>'+
@@ -6609,7 +6615,7 @@ async function incidents(openId='',options={}){
       applyButton.onclick=async()=>{
         if(!reviewed){toast(c.stale,true);return}
         if(!confirm(c.confirm))return;
-        if(prompt(c.prompt)!=='APLICAR ROOT')return;
+        if(prompt(c.prompt)!=='APLICAR')return;
         busy(applyButton,true);
         try{
           const answer=await call('rootIncidentMaintenanceApply',{
@@ -6636,11 +6642,14 @@ async function incidents(openId='',options={}){
       const eventParticipants=event=>{const participants=event?rows.filter(row=>row.ID_Evento===event||(row.Seguimientos||[]).some(s=>s.ID_EventoSeguimiento===event)):[];return qrLinked?participants.filter(incidentIsQrLinkedCase):participants};
       const eventFollowupCount=x=>eventParticipants(x.ID_EventoSeguimiento||'').length||1;
       const eventFollowupRelated=x=>eventParticipants(x.ID_EventoSeguimiento||'').filter(row=>row.ID_Incidencia!==r.ID_Incidencia).map(linkedLabel);
-      const rootActionLabel=esc(uiText('Corrección / unificación ROOT'));
-      const topActions=`<div class="actions">${!ownerMode&&(state.user?.IsRoot===true||canAssignDwelling(r))?'<button class="secondary" id="inc-root-maintenance">'+(state.user?.IsRoot===true?rootActionLabel:esc(uiText('Corregir / Unificar')))+'</button>':''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
+      const rootActionLabel=esc(uiText('Corregir / Unificar'));
+      const topActions=`<div class="actions">${!ownerMode&&(state.user?.IsRoot===true||hasUiRole('ADMIN'))?'<button class="secondary" id="inc-root-maintenance">'+rootActionLabel+'</button>':''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
       const relationHtml=qrLinked&&relatedPlates.length?`<div class="message"><b>Vehículos relacionados (${relatedPlates.length}):</b><div>${relatedPlates.map(x=>`<span class="subtle"><b>${esc(x)}</b></span>`).join(' · ')}</div></div>`:(!qrLinked&&r.MatriculaRelacionada?`<div class="message"><b>Relacionado con:</b> ${esc(r.MatriculaRelacionada)}${r.ID_Evento?` · Evento ${esc(r.ID_Evento)}`:''}</div>`:'');
       const linkedHtml=relatedCases.length?`<div class="message"><b>${qrLinked?'Incidencias vinculadas por uso de QR':'Incidencias vinculadas'}:</b><div class="actions">${relatedCases.map(x=>`<button type="button" class="secondary inc-linked" data-id="${esc(x.ID_Incidencia)}">${esc(linkedLabel(x))}</button>`).join('')}</div></div>`:'';
       const meaningful=v=>{const x=String(v??'').trim();return x&&!['—','-','No aplica'].includes(x)};
+      const regularizationNote=!ownerMode&&r.RegularizacionDisponible
+        ? '<div class="message"><b>'+esc(t('common.ownerRegularizationTitle'))+'</b> '+esc(t('common.ownerRegularizationInfo'))+'</div>'
+        : '';
       const attributionNote=r.ViviendaAtribuidaManualmente
         ? '<div class="message"><b>Vivienda atribuida manualmente con posterioridad.</b> La incidencia cuenta en el índice de esta vivienda y en el índice conjunto de su propietario actual. No identifica al responsable en la fecha del hecho.</div>'
         : r.ViviendaAtribuidaPosteriormente
@@ -6691,7 +6700,7 @@ async function incidents(openId='',options={}){
               <section class="parking-case-section">        <section class="incident-detail-section">
           <div class="incident-section-title"><div><span class="eyebrow">REGISTRO INICIAL</span><h4>Hechos registrados</h4></div></div>
           <div class="incident-narrative">${esc(r.Descripcion||'Sin descripción.')}</div>
-          ${ownerMode?'':attributionNote+relationHtml+linkedHtml}
+          ${ownerMode?'':attributionNote+regularizationNote+relationHtml+linkedHtml}
           ${r.MatriculaAutorizada&&['QR no corresponde con matrícula','Uso indebido','Acceso no autorizado'].includes(r.Tipo)&&r.OrigenControl==='QR'?`<div class="subtle"><b>Matrícula asociada al QR:</b> ${esc(r.MatriculaAutorizada)}</div>`:''}
           <div class="incident-evidence-section">
             <div class="incident-section-title compact"><h4>Evidencias iniciales</h4></div>
@@ -6743,11 +6752,7 @@ async function incidents(openId='',options={}){
       }
       const rootMaintenance=$('#inc-root-maintenance');
       if(rootMaintenance)rootMaintenance.onclick=()=>{
-        if(state.user?.IsRoot===true)openRootMaintenance(r);
-        else if(canAssignDwelling(r)){
-          $('#incident-editor').innerHTML=assignmentHtml(r);
-          bindAssignment(r);
-        }
+        if(state.user?.IsRoot===true||hasUiRole('ADMIN'))openRootMaintenance(r);
       };
       $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await openIncidentPdfForRow(r,recordHousingLabel(r,h));toast(r.Estado==='Cerrada'?'PDF oficial descargado.':'PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
       // DOC-01: an official closed report is server-only and immutable.
@@ -6839,7 +6844,7 @@ async function incidents(openId='',options={}){
       };
       host.scrollIntoView({behavior:'smooth',block:'start'});
     };
-    const dossierIncidentItem=(r,closed)=>{const rel=relationCount(r),when=lastActivity(r)||r.FechaHora;return `<article class="incident-dossier-item ${closed?'is-closed':''}"><div class="incident-dossier-item-main"><div class="incident-dossier-item-title"><b>${esc(r.Tipo||'Incidencia')}</b>${r.Situacion?`<span>${esc(r.Situacion)}</span>`:''}</div><div class="incident-dossier-item-meta"><span class="incident-priority ${String(r.Prioridad||'Normal').toLowerCase()}">${esc(r.Prioridad||'Normal')}</span><span>${esc(r.Intentos||1)} intento(s)</span><span>${esc(shortDateTime(when))}</span>${rel?`<span>${rel} relacionado(s)</span>`:''}</div>${r.Descripcion?`<div class="subtle incident-dossier-description">${esc(r.Descripcion)}</div>`:''}</div><button type="button" class="secondary inc-dossier-incident" data-id="${esc(r.ID_Incidencia)}">Ver detalle</button></article>`};
+    const dossierIncidentItem=(r,closed)=>{const rel=relationCount(r),when=lastActivity(r)||r.FechaHora;return `<article class="incident-dossier-item ${closed?'is-closed':''}"><div class="incident-dossier-item-main"><div class="incident-dossier-item-title"><b>${esc(incidentPlate(r))}</b><strong class="incident-dossier-item-type">${esc(r.Tipo||'Incidencia')}</strong>${r.Situacion?`<span>${esc(r.Situacion)}</span>`:''}</div><div class="incident-dossier-item-meta"><span class="incident-priority ${String(r.Prioridad||'Normal').toLowerCase()}">${esc(r.Prioridad||'Normal')}</span><span>${esc(r.Intentos||1)} intento(s)</span><span>${esc(shortDateTime(when))}</span>${rel?`<span>${rel} relacionado(s)</span>`:''}</div>${r.Descripcion?`<div class="subtle incident-dossier-description">${esc(r.Descripcion)}</div>`:''}</div><button type="button" class="secondary inc-dossier-incident" data-id="${esc(r.ID_Incidencia)}">Ver detalle</button></article>`};
     const showDossier=key=>{
       const items=rowsForDossier(key).sort((a,b)=>activityTs(b)-activityTs(a)),host=$('#incident-dossier');if(!items.length){host.innerHTML='';return}
       const current=items[0],plate=incidentPlate(current),house=incidentHouse(current),dossierTitle=groupByOwner?(key==='OWNER:UNASSIGNED'?'Vivienda sin propietario actual':housingMap[current.ID_Vivienda]?.Propietario||'Propietario actual sin nombre'):groupByHousing?(key==='HOUSING:unassigned'?'Vivienda sin identificar':house):plate,dossierSubtitle=groupByOwner?`${new Set(items.map(r=>r.ID_Vivienda).filter(Boolean)).size} vivienda(s) vinculada(s)`:groupByHousing?`${new Set(items.map(incidentPlate).filter(p=>p!=='SIN MATRÍCULA')).size} matrícula(s) vinculada(s)`:(house||'Sin vivienda asociada'),open=items.filter(r=>r.Estado!=='Cerrada'),closed=items.filter(r=>r.Estado==='Cerrada'),attempts=open.reduce((n,r)=>n+Number(r.Intentos||1),0),relations=[...new Set(items.flatMap(r=>incidentRelatedPlatesClient(r,incidentRelatedCasesClient(r,rows),incidentPlate)))],vehicleState=current.EstadoVehiculo||current.EstadoVehiculoOrigen||'';
