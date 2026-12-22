@@ -758,12 +758,15 @@ async function incidents(openId='',options={}){
         stale:uiText('Previsualiza de nuevo antes de aplicar.'),
         confirm:uiText('Vas a aplicar una corrección ROOT auditada. Los artefactos históricos sellados no se reescriben. ¿Continuar?'),
         prompt:uiText('Escribe exactamente APLICAR ROOT para confirmar.'),
-        applied:uiText('Corrección / unificación ROOT aplicada.')
+        applied:uiText('Corrección / unificación ROOT aplicada.'),
+        logicalHint:uiText('Abierta + Cerrada se vinculan en un único expediente sin modificar sus cierres, puntuaciones ni documentos. Para corregir campos, hazlo antes de vincular.'),
+        logicalMode:uiText('Vinculación lógica · expediente ABIERTO.'),
+        logicalExplanation:uiText('Cada incidencia conserva su propio cierre y seguimiento.')
       };
       const principalDate=Date.parse(r.FechaHora||'')||0;
-      // F11.2 temporal protection: do not offer unsafe mixed-state merges.
+      // F11.2: mixed states create a logical dossier link without absorbing
+      // either independent incident or its historical closure.
       const candidates=rows.filter(x=>x.ID_Incidencia!==r.ID_Incidencia&&
-        x.Estado===r.Estado&&
         (!principalDate||(Date.parse(x.FechaHora||'')||0)>=principalDate));
       const option=x=>{
         const label=[shortDateTime(x.FechaHora),incidentPlate(x),x.Tipo||'',x.Estado||'',
@@ -779,7 +782,7 @@ async function incidents(openId='',options={}){
         '<div class="message">'+esc(c.sealed)+'</div>'+
         '<form class="form" id="root-maint-form">'+
         '<div class="field wide"><label>'+esc(c.primary)+'</label><input value="'+esc(shortDateTime(r.FechaHora)+' · '+incidentPlate(r)+' · '+r.Tipo)+'" disabled></div>'+
-        '<div class="field wide"><label>'+esc(c.secondary)+'</label><select name="SecondaryId"><option value="">'+esc(c.noMerge)+'</option>'+candidates.map(option).join('')+'</select><small class="muted">Temporalmente solo se pueden unificar incidencias con el mismo estado. Abierta + Cerrada estará disponible cuando F11.2 preserve los cierres históricos.</small></div>'+
+        '<div class="field wide"><label>'+esc(c.secondary)+'</label><select name="SecondaryId"><option value="">'+esc(c.noMerge)+'</option>'+candidates.map(option).join('')+'</select><small class="muted">'+esc(c.logicalHint)+'</small></div>'+
         '<div class="field"><label>'+esc(c.observed)+'</label><input name="ObservedPlate" value="'+esc(r.MatriculaObservada||'')+'"></div>'+
         '<div class="field"><label>'+esc(c.infraction)+'</label><input name="InfractionPlate" value="'+esc(r.MatriculaInfraccion||'')+'"></div>'+
         '<div class="field"><label>'+esc(c.authorized)+'</label><input name="AuthorizedPlate" value="'+esc(r.MatriculaAutorizada||'')+'"></div>'+
@@ -885,6 +888,7 @@ async function incidents(openId='',options={}){
           applyButton.disabled=false;
           const changed=Object.keys(plan.patch||{}).map(k=>esc(k)).join(', ')||'—';
           resultBox.innerHTML='<div class="message"><b>'+esc(c.reviewed)+'</b>'+
+            (plan.mergeMode==='linked_dossier'?'<div><b>'+esc(c.logicalMode)+'</b> '+esc(c.logicalExplanation)+'</div>':'')+
             '<div>'+esc(c.attempts)+': <b>'+esc(plan.attemptsAfter)+'</b></div>'+
             '<div>'+esc(c.obsolete)+': <b>'+esc(Number(plan.groupedUnsentToObsolete||0)+Number(plan.legacyUnsentToObsolete||0))+'</b></div>'+
             '<div>'+esc(c.preserved)+': <b>'+esc(Number(plan.groupedSentPreserved||0)+Number(plan.legacySentPreserved||0))+'</b></div>'+

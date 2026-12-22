@@ -94,14 +94,18 @@ test('ROOT form has linked selectors, optional custom inputs and audited preview
   assert.match(form,/if\(ownerMode\|\|state\.user\?\.IsRoot!==true\)return/);
 });
 
-test('F11.2 temporary protection blocks mixed-state merges in UI and SQL, not same-state merges',()=>{
-  assert.match(admin,/const candidates=rows\.filter\(x=>x\.ID_Incidencia!==r\.ID_Incidencia&&\s*x\.Estado===r\.Estado&&/);
-  assert.match(admin,/Temporalmente solo se pueden unificar incidencias con el mismo estado/);
-  const guard=f112.match(/if v_primary\.state is distinct from v_secondary\.state then[\s\S]*?end if;/)?.[0];
-  assert.ok(guard,'server-side mixed-state rejection');
-  assert.match(guard,/Unificación temporalmente bloqueada/);
-  assert.ok(f112.indexOf('if v_primary.state is distinct from v_secondary.state')
-    <f112.indexOf('insert into public.incident_followups('),'reject before transferring followups');
-  assert.doesNotMatch(f112,/delete\s+from\s+public\.incidents/i);
-  assert.doesNotMatch(f112,/update\s+public\.incidents\s+set\s+state='Abierta'/i);
+const dossierMigration=fs.readFileSync(new URL('../../supabase/migrations/20261222213000_f11_2_logical_dossier_links.sql',import.meta.url),'utf8');
+
+test('F11.2 links mixed states without absorbing or reopening historic closures',()=>{
+  assert.match(admin,/const candidates=rows\.filter\(x=>x\.ID_Incidencia!==r\.ID_Incidencia&&\s*\(!principalDate/);
+  assert.match(admin,/Abierta \+ Cerrada se vinculan en un único expediente/);
+  assert.match(admin,/plan\.mergeMode==='linked_dossier'/);
+  assert.match(dossierMigration,/v_logical_link := v_primary\.state is distinct from v_secondary\.state/);
+  assert.match(dossierMigration,/insert into private\.parking_incident_dossier_links/);
+  assert.match(dossierMigration,/if v_logical_link then[\s\S]*?return v_plan\|\|jsonb_build_object/);
+  assert.match(dossierMigration,/'stateAfter','Abierta'/);
+  assert.match(dossierMigration,/ROOT_INCIDENT_DOSSIER_LINKED/);
+  assert.match(dossierMigration,/root_merge_retracted_at/);
+  assert.doesNotMatch(dossierMigration,/update\s+public\.incidents\s+set\s+state='Abierta'/i);
+  assert.match(api,/if \(row\.root_merge_retracted_at\) return;/);
 });
