@@ -49,10 +49,16 @@ select has_table('private','parking_owner_regularization_candidates','candidate 
 set local role authenticated;
 select set_config('request.jwt.claims',
  '{"sub":"f0620000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-select lives_ok(
- $$select public.save_parking_vehicle('{"ID_Vivienda":"f0620000-0000-4000-8000-000000000004","MatriculaHabitual":"F062ADM","Tipo":"Moto"}'::jsonb)$$,
- 'ADMIN can create a vehicle without owner candidacy'
-);
+-- Surface the genuine SQLSTATE/message in CI rather than hiding the cause
+-- behind a pgTAP lives_ok failure. No production data is involved.
+do $f062_diag$
+begin
+  perform public.save_parking_vehicle('{"ID_Vivienda":"f0620000-0000-4000-8000-000000000004","MatriculaHabitual":"F062ADM","Tipo":"Moto"}'::jsonb);
+exception when others then
+  raise exception 'F06.2 ADMIN save: SQLSTATE %, error %', SQLSTATE, SQLERRM;
+end;
+$f062_diag$;
+select pass('ADMIN can create a vehicle without owner candidacy');
 reset role;
 select is((select count(*) from private.parking_owner_regularization_candidates),0::bigint,
  'ADMIN save does not create owner candidate');
