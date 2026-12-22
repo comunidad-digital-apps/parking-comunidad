@@ -1,6 +1,6 @@
 -- ROOT incident maintenance: isolated local pgTAP only.
 begin;
-select plan(37);
+select plan(38);
 
 select has_column('public','incidents','merged_into_incident_id','merge target column exists');
 select has_column('public','incidents','merged_followup_id','synthetic follow-up provenance exists');
@@ -18,6 +18,9 @@ insert into auth.users (
   '{"provider":"email","providers":["email"]}','{}',now(),now(),'','','',''),
  ('d1000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000',
   'authenticated','authenticated','admin-maint@example.invalid','',now(),
+  '{"provider":"email","providers":["email"]}','{}',now(),now(),'','','',''),
+ ('d1000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000000',
+  'authenticated','authenticated','control-maint@example.invalid','',now(),
   '{"provider":"email","providers":["email"]}','{}',now(),now(),'','','','');
 
 insert into public.communities(id,slug,name)
@@ -34,9 +37,12 @@ select set_config('request.jwt.claims','{}',true);
 
 update public.profiles set name='ADMIN Test',state='Activo',is_root=false
  where user_id='d1000000-0000-4000-8000-000000000002';
+update public.profiles set name='CONTROL Test',state='Activo',is_root=false
+ where user_id='d1000000-0000-4000-8000-000000000003';
 
 insert into public.community_members(community_id,user_id,roles,state) values
- ('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000002',array['ADMIN'],'Activo');
+ ('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000002',array['ADMIN'],'Activo'),
+ ('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000003',array['CONTROL'],'Activo');
 
 insert into public.incidents(
  id,community_id,occurred_at,created_by,observed_plate,infraction_plate,type,description,
@@ -111,16 +117,28 @@ insert into public.incident_followups(
 
 set local role authenticated;
 select set_config('request.jwt.claims',
- '{"sub":"d1000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+ '{"sub":"d1000000-0000-4000-8000-000000000002","role":"authenticated","iat":2000000000}',true);
 
+select is(
+ (public.parking_root_incident_maintenance(
+  'd2000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000002',
+  '{"observed_plate":"HM269WD","infraction_plate":"HM269WD"}'::jsonb,
+  'Corregir matrícula y unificar caso duplicado',false,null)->>'readOnly')::boolean,
+ true,'active community ADMIN can preview maintenance'
+);
+
+select set_config('request.jwt.claims',
+ '{"sub":"d1000000-0000-4000-8000-000000000003","role":"authenticated","iat":2000000000}',true);
 select throws_ok(
-  $$select public.parking_root_incident_maintenance(
-    'd2000000-0000-4000-8000-000000000001',
-    'd3000000-0000-4000-8000-000000000001',
-    'd3000000-0000-4000-8000-000000000002',
-    '{"observed_plate":"HM269WD","infraction_plate":"HM269WD"}'::jsonb,
-    'Corregir matrícula y unificar caso duplicado',false,null)$$,
-  'ROOT required','ADMIN cannot preview ROOT maintenance'
+ $$select public.parking_root_incident_maintenance(
+  'd2000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000001',
+  null,'{}'::jsonb,
+  'CONTROL no puede corregir incidencias',false,null)$$,
+ 'Se requiere ROOT o ADMIN activo de la comunidad.',
+ 'CONTROL is forbidden from incident maintenance'
 );
 
 select set_config('request.jwt.claims',
