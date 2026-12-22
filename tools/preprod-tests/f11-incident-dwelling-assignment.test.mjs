@@ -27,9 +27,9 @@ test('F11.1 assigns any unassigned active or closed incident in the same communi
 
 test('F11 allows ADMIN and ROOT through UI and client dispatch layers',()=>{
   assert.match(admin,/const canAssignDwelling=r=>!ownerMode&&\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)&&!r\.ID_Vivienda/);
-  assert.match(admin,/if\(state\.user\?\.IsRoot===true\)openRootMaintenance\(r\)/);
-  assert.match(admin,/else if\(canAssignDwelling\(r\)\)/);
-  assert.match(admin,/const openRootMaintenance=\(r\)=>\{\s*if\(ownerMode\|\|state\.user\?\.IsRoot!==true\)return/);
+  assert.match(admin,/if\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)openRootMaintenance\(r\)/);
+  assert.match(admin,/root-maint-result[^\n]*assignmentHtml\(r\)/);
+  assert.match(admin,/const openRootMaintenance=\(r\)=>\{\s*if\(ownerMode\|\|!\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)\)return/);
   assert.match(admin,/const F09_ROOT_UI_ENABLED=false/);
   assert.match(admin,/call\('assignUnregisteredIncidentDwelling'/);
   assert.match(api,/boot\?\.user\?\.CanConfigure !== true/);

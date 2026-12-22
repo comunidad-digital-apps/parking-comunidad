@@ -724,12 +724,12 @@ async function incidents(openId='',options={}){
       };
     };
     const openRootMaintenance=(r)=>{
-      if(ownerMode||state.user?.IsRoot!==true)return;
+      if(ownerMode||!(state.user?.IsRoot===true||hasUiRole('ADMIN')))return;
       const host=$('#incident-editor');
       const c={
-        title:uiText('Mantenimiento ROOT de incidencia'),
-        auditEyebrow:uiText('ROOT · AUDITORÍA'),
-        warning:uiText('Solo ROOT. Primero previsualiza; aplicar exige el mismo fingerprint y confirmación explícita.'),
+        title:uiText('Mantenimiento de incidencia'),
+        auditEyebrow:uiText('ADMIN/ROOT · AUDITORÍA'),
+        warning:uiText('Solo ADMIN/ROOT. Primero previsualiza; aplicar exige el mismo fingerprint y confirmación explícita.'),
         primary:uiText('Incidencia principal'),
         secondary:uiText('Incidencia secundaria a absorber (opcional)'),
         noMerge:uiText('No unificar; solo corregir'),
@@ -745,20 +745,20 @@ async function incidents(openId='',options={}){
         reason:uiText('Motivo de corrección / unificación'),
         reasonHint:uiText('Explica por qué se corrige o unifica. Quedará en auditoría.'),
         preview:uiText('Previsualizar cambios'),
-        apply:uiText('Aplicar cambios ROOT'),
+        apply:uiText('Aplicar cambios'),
         cancel:uiText('Cancelar'),
-        reviewed:uiText('Plan ROOT revisado'),
+        reviewed:uiText('Plan revisado'),
         attempts:uiText('Intentos finales'),
         obsolete:uiText('Notificaciones pendientes/fallidas que quedarán obsoletas'),
         preserved:uiText('Notificaciones ya enviadas preservadas'),
         sealed:uiText('Los PDF y snapshots históricos ya sellados se conservan y no se regeneran.'),
         noChanges:uiText('Debes introducir una corrección o seleccionar una incidencia secundaria.'),
-        shortReason:uiText('El motivo ROOT debe tener al menos 8 caracteres.'),
-        badPreview:uiText('La previsualización ROOT no devolvió un fingerprint válido.'),
+        shortReason:uiText('El motivo debe tener al menos 8 caracteres.'),
+        badPreview:uiText('La previsualización no devolvió un fingerprint válido.'),
         stale:uiText('Previsualiza de nuevo antes de aplicar.'),
-        confirm:uiText('Vas a aplicar una corrección ROOT auditada. Los artefactos históricos sellados no se reescriben. ¿Continuar?'),
-        prompt:uiText('Escribe exactamente APLICAR ROOT para confirmar.'),
-        applied:uiText('Corrección / unificación ROOT aplicada.'),
+        confirm:uiText('Vas a aplicar una corrección auditada. Los artefactos históricos sellados no se reescriben. ¿Continuar?'),
+        prompt:uiText('Escribe exactamente APLICAR para confirmar.'),
+        applied:uiText('Corrección / unificación aplicada.'),
         logicalHint:uiText('Abierta + Cerrada se vinculan en un único expediente sin modificar sus cierres, puntuaciones ni documentos. Para corregir campos, hazlo antes de vincular.'),
         logicalMode:uiText('Vinculación lógica · expediente ABIERTO.'),
         logicalExplanation:uiText('Cada incidencia conserva su propio cierre y seguimiento.')
@@ -882,7 +882,7 @@ async function incidents(openId='',options={}){
         try{
           const request=payload();
           const plan=await call('rootIncidentMaintenancePreview',request);
-          if(plan?.readOnly!==true||plan?.rootOnly!==true||!/^[0-9a-f]{32}$/i.test(String(plan?.fingerprint||'')))
+          if(plan?.readOnly!==true||!/^[0-9a-f]{32}$/i.test(String(plan?.fingerprint||'')))
             throw new Error(c.badPreview);
           reviewed={request,plan};
           applyButton.disabled=false;
@@ -899,7 +899,7 @@ async function incidents(openId='',options={}){
       applyButton.onclick=async()=>{
         if(!reviewed){toast(c.stale,true);return}
         if(!confirm(c.confirm))return;
-        if(prompt(c.prompt)!=='APLICAR ROOT')return;
+        if(prompt(c.prompt)!=='APLICAR')return;
         busy(applyButton,true);
         try{
           const answer=await call('rootIncidentMaintenanceApply',{
@@ -926,8 +926,8 @@ async function incidents(openId='',options={}){
       const eventParticipants=event=>{const participants=event?rows.filter(row=>row.ID_Evento===event||(row.Seguimientos||[]).some(s=>s.ID_EventoSeguimiento===event)):[];return qrLinked?participants.filter(incidentIsQrLinkedCase):participants};
       const eventFollowupCount=x=>eventParticipants(x.ID_EventoSeguimiento||'').length||1;
       const eventFollowupRelated=x=>eventParticipants(x.ID_EventoSeguimiento||'').filter(row=>row.ID_Incidencia!==r.ID_Incidencia).map(linkedLabel);
-      const rootActionLabel=esc(uiText('Corrección / unificación ROOT'));
-      const topActions=`<div class="actions">${!ownerMode&&(state.user?.IsRoot===true||canAssignDwelling(r))?'<button class="secondary" id="inc-root-maintenance">'+(state.user?.IsRoot===true?rootActionLabel:esc(uiText('Corregir / Unificar')))+'</button>':''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
+      const rootActionLabel=esc(uiText('Corregir / Unificar'));
+      const topActions=`<div class="actions">${!ownerMode&&(state.user?.IsRoot===true||hasUiRole('ADMIN'))?'<button class="secondary" id="inc-root-maintenance">'+rootActionLabel+'</button>':''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
       const relationHtml=qrLinked&&relatedPlates.length?`<div class="message"><b>Vehículos relacionados (${relatedPlates.length}):</b><div>${relatedPlates.map(x=>`<span class="subtle"><b>${esc(x)}</b></span>`).join(' · ')}</div></div>`:(!qrLinked&&r.MatriculaRelacionada?`<div class="message"><b>Relacionado con:</b> ${esc(r.MatriculaRelacionada)}${r.ID_Evento?` · Evento ${esc(r.ID_Evento)}`:''}</div>`:'');
       const linkedHtml=relatedCases.length?`<div class="message"><b>${qrLinked?'Incidencias vinculadas por uso de QR':'Incidencias vinculadas'}:</b><div class="actions">${relatedCases.map(x=>`<button type="button" class="secondary inc-linked" data-id="${esc(x.ID_Incidencia)}">${esc(linkedLabel(x))}</button>`).join('')}</div></div>`:'';
       const meaningful=v=>{const x=String(v??'').trim();return x&&!['—','-','No aplica'].includes(x)};
@@ -1033,11 +1033,7 @@ async function incidents(openId='',options={}){
       }
       const rootMaintenance=$('#inc-root-maintenance');
       if(rootMaintenance)rootMaintenance.onclick=()=>{
-        if(state.user?.IsRoot===true)openRootMaintenance(r);
-        else if(canAssignDwelling(r)){
-          $('#incident-editor').innerHTML=assignmentHtml(r);
-          bindAssignment(r);
-        }
+        if(state.user?.IsRoot===true||hasUiRole('ADMIN'))openRootMaintenance(r);
       };
       $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await openIncidentPdfForRow(r,recordHousingLabel(r,h));toast(r.Estado==='Cerrada'?'PDF oficial descargado.':'PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
       // DOC-01: an official closed report is server-only and immutable.
