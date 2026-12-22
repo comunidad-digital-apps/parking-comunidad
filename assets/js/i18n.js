@@ -384,6 +384,9 @@ const PARKING_UI_EN_EXACT={
   'Asignar vivienda': 'Assign dwelling',
   '¿Asignar esta vivienda y atribuirle la penalización?': 'Assign this dwelling and attribute the penalty to it?',
   'Vivienda asignada a la incidencia.': 'Dwelling assigned to the incident.',
+  'Corregir / Unificar': 'Correct / Merge',
+  'Vivienda atribuida manualmente con posterioridad.': 'Dwelling assigned manually afterward.',
+  'vivienda atribuida manualmente con posterioridad': 'dwelling assigned manually afterward',
 
   'PDF ausente. Revisa el expediente antes de preparar el documento desde sus datos actuales.': 'PDF missing. Review the case before preparing a report from its current data.',
   // QR permanente, cambios entre plazas y estados sancionados.

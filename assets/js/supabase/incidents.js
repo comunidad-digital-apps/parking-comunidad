@@ -235,6 +235,7 @@
       ID_Evento: row.event_id || '',
       ID_Vivienda: row.dwelling_id || '',
       ViviendaAtribuidaPosteriormente: !!row.dwelling_attributed_late,
+      ViviendaAtribuidaManualmente: !!row.dwelling_attributed_manually,
       FechaAtribucionVivienda: row.dwelling_attributed_at || '',
       VehiculoAtribucionVivienda: row.dwelling_attributed_vehicle_id || '',
       ID_Vehiculo: row.vehicle_id || '',

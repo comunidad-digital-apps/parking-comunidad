@@ -670,7 +670,9 @@ async function incidents(openId='',options={}){
     const incidentPlate=r=>normalizePlateClient(r.MatriculaInfraccion||r.MatriculaHabitualOrigen||r.MatriculaObservada||r.MatriculaHabitualVehiculo||'')||'SIN MATRÍCULA';
     const incidentHouse=r=>{
       // El dato histórico nunca se sustituye por la vivienda actual.
-      if(r.ID_Vivienda)return r.ViviendaAtribuidaPosteriormente
+      if(r.ID_Vivienda)return r.ViviendaAtribuidaManualmente
+        ? recordHousingLabel(r,housingMap[r.ID_Vivienda])+' ('+uiText('vivienda atribuida manualmente con posterioridad')+')'
+        : r.ViviendaAtribuidaPosteriormente
         ? recordHousingLabel(r,housingMap[r.ID_Vivienda])+' (atribuida posteriormente por matrícula)'
         : recordHousingLabel(r,housingMap[r.ID_Vivienda]);
       if(!r.ID_Vivienda&&r.ViviendaRegularizada){
@@ -704,6 +706,27 @@ async function incidents(openId='',options={}){
 
     // F09.1 remains invisible until isolated SQL tests and backend approval.
     const F09_ROOT_UI_ENABLED=false;
+    const canAssignDwelling=r=>!ownerMode&&(state.user?.IsRoot===true||hasUiRole('ADMIN'))&&r.Tipo==='Matrícula no registrada'&&!r.ID_Vivienda;
+    const assignmentHtml=r=>canAssignDwelling(r)
+      ? '<section class="card"><h3>Asignar vivienda a incidencia</h3><p class="muted">Atribuye la penalización a la vivienda sin registrar el vehículo.</p><form id="incident-dwelling-assignment" class="form"><div class="field"><label>Vivienda</label><select name="dwellingId" required><option value="">Selecciona una vivienda</option>'+Object.values(housingMap).map(home=>'<option value="'+esc(home.ID_Vivienda)+'">'+esc([home.Bloque,home.Planta,home.Apartamento].filter(Boolean).join(' · '))+'</option>').join('')+'</select></div><div class="field"><label>Motivo</label><textarea name="reason" minlength="8" required></textarea></div><div class="actions"><button type="submit">Asignar vivienda</button></div></form></section>'
+      : '';
+    const bindAssignment=r=>{
+      const form=$('#incident-dwelling-assignment');
+      if(!form)return;
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        const button=event.submitter;
+        const data=Object.fromEntries(new FormData(event.currentTarget));
+        if(!confirm('¿Asignar esta vivienda y atribuirle la penalización?'))return;
+        busy(button,true);
+        try{
+          await call('assignUnregisteredIncidentDwelling',{incidentId:r.ID_Incidencia,...data});
+          toast('Vivienda asignada a la incidencia.');
+          invalidateClientParkingData();
+          incidents(r.ID_Incidencia);
+        }catch(error){toast(error.message||String(error),true);busy(button,false)}
+      };
+    };
     const openRootMaintenance=(r)=>{
       if(ownerMode||state.user?.IsRoot!==true)return;
       const host=$('#incident-editor');
@@ -783,7 +806,8 @@ async function incidents(openId='',options={}){
             '<div class="actions"><button type="button" class="secondary" id="f09-root-preview" disabled>Previsualizar asociación</button>'+
             '<button type="button" id="f09-root-apply" disabled>Aplicar asociación ROOT</button></div>'+
             '<p class="muted">La asociación estará disponible tras aprobar el backend F09.1.</p></section>' : '')+
-        '<div id="root-maint-result" aria-live="polite"></div></section>';
+        '<div id="root-maint-result" aria-live="polite"></div></section>'+assignmentHtml(r);
+      bindAssignment(r);
       const form=$('#root-maint-form'),previewButton=$('#root-maint-preview'),applyButton=$('#root-maint-apply'),resultBox=$('#root-maint-result');
       let reviewed=null;
       const rootType=$('#root-maint-type');
@@ -890,6 +914,7 @@ async function incidents(openId='',options={}){
       host.scrollIntoView({behavior:'smooth',block:'start'});
     };
     const detail=r=>{
+      $('#incident-editor').innerHTML='';
       const canSeeActors=!ownerMode&&hasUiRole('ADMIN');
       const h=housingMap[r.ID_Vivienda],host=$('#incident-detail'),linked=!!r.ID_Vehiculo,isMoto=(r.TipoVehiculo||r.TipoVehiculoOrigen)==='Moto',actions=r.AccionesDisponibles||['Sin actuación','Aviso al propietario','Otra'];
       const qrLinked=incidentIsQrLinkedCase(r),relatedCases=incidentRelatedCasesClient(r,rows),relatedPlates=incidentRelatedPlatesClient(r,relatedCases,incidentPlate);
@@ -900,11 +925,13 @@ async function incidents(openId='',options={}){
       const eventFollowupCount=x=>eventParticipants(x.ID_EventoSeguimiento||'').length||1;
       const eventFollowupRelated=x=>eventParticipants(x.ID_EventoSeguimiento||'').filter(row=>row.ID_Incidencia!==r.ID_Incidencia).map(linkedLabel);
       const rootActionLabel=esc(uiText('Corrección / unificación ROOT'));
-      const topActions=`<div class="actions">${!ownerMode&&state.user?.IsRoot===true?'<button class="secondary" id="inc-root-maintenance">'+rootActionLabel+'</button>':''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
+      const topActions=`<div class="actions">${!ownerMode&&(state.user?.IsRoot===true||canAssignDwelling(r))?'<button class="secondary" id="inc-root-maintenance">'+(state.user?.IsRoot===true?rootActionLabel:esc(uiText('Corregir / Unificar')))+'</button>':''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${!ownerMode&&hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
       const relationHtml=qrLinked&&relatedPlates.length?`<div class="message"><b>Vehículos relacionados (${relatedPlates.length}):</b><div>${relatedPlates.map(x=>`<span class="subtle"><b>${esc(x)}</b></span>`).join(' · ')}</div></div>`:(!qrLinked&&r.MatriculaRelacionada?`<div class="message"><b>Relacionado con:</b> ${esc(r.MatriculaRelacionada)}${r.ID_Evento?` · Evento ${esc(r.ID_Evento)}`:''}</div>`:'');
       const linkedHtml=relatedCases.length?`<div class="message"><b>${qrLinked?'Incidencias vinculadas por uso de QR':'Incidencias vinculadas'}:</b><div class="actions">${relatedCases.map(x=>`<button type="button" class="secondary inc-linked" data-id="${esc(x.ID_Incidencia)}">${esc(linkedLabel(x))}</button>`).join('')}</div></div>`:'';
       const meaningful=v=>{const x=String(v??'').trim();return x&&!['—','-','No aplica'].includes(x)};
-      const attributionNote=r.ViviendaAtribuidaPosteriormente
+      const attributionNote=r.ViviendaAtribuidaManualmente
+        ? '<div class="message"><b>Vivienda atribuida manualmente con posterioridad.</b> La incidencia cuenta en el índice de esta vivienda y en el índice conjunto de su propietario actual. No identifica al responsable en la fecha del hecho.</div>'
+        : r.ViviendaAtribuidaPosteriormente
         ? '<div class="message"><b>Vivienda atribuida posteriormente por matrícula.</b> La incidencia cuenta en el índice de esta vivienda y en el índice conjunto de su propietario actual. No identifica al responsable en la fecha del hecho.</div>'
         : r.AsociacionActualNoHistorica
           ? '<div class="message"><b>Coincidencia actual de matrícula y vivienda.</b> La vivienda se muestra como referencia para revisar el expediente. No modifica la vivienda ni el propietario atribuidos en la fecha de la incidencia ni sus puntuaciones.</div>'
@@ -1003,24 +1030,13 @@ async function incidents(openId='',options={}){
         };
       }
       const rootMaintenance=$('#inc-root-maintenance');
-      if(rootMaintenance)rootMaintenance.onclick=()=>openRootMaintenance(r);
-      if(!ownerMode&&(state.user?.IsRoot===true||hasUiRole('ADMIN'))&&r.Tipo==='Matrícula no registrada'&&!r.ID_Vivienda){
-        const editor=$('#incident-editor');
-        editor.innerHTML='<section class="card"><h3>Asignar vivienda a incidencia</h3><p class="muted">Atribuye la penalización a la vivienda sin registrar el vehículo.</p><form id="incident-dwelling-assignment" class="form"><div class="field"><label>Vivienda</label><select name="dwellingId" required><option value="">Selecciona una vivienda</option>'+Object.values(housingMap).map(home=>'<option value="'+esc(home.ID_Vivienda)+'">'+esc([home.Bloque,home.Planta,home.Apartamento].filter(Boolean).join(' · '))+'</option>').join('')+'</select></div><div class="field"><label>Motivo</label><textarea name="reason" minlength="8" required></textarea></div><div class="actions"><button type="submit">Asignar vivienda</button></div></form></section>';
-        $('#incident-dwelling-assignment').onsubmit=async event=>{
-          event.preventDefault();
-          const button=event.submitter;
-          const data=Object.fromEntries(new FormData(event.currentTarget));
-          if(!confirm('¿Asignar esta vivienda y atribuirle la penalización?'))return;
-          busy(button,true);
-          try{
-            await call('assignUnregisteredIncidentDwelling',{incidentId:r.ID_Incidencia,...data});
-            toast('Vivienda asignada a la incidencia.');
-            invalidateClientParkingData();
-            incidents(r.ID_Incidencia);
-          }catch(error){toast(error.message||String(error),true);busy(button,false)}
-        };
-      }
+      if(rootMaintenance)rootMaintenance.onclick=()=>{
+        if(state.user?.IsRoot===true)openRootMaintenance(r);
+        else if(canAssignDwelling(r)){
+          $('#incident-editor').innerHTML=assignmentHtml(r);
+          bindAssignment(r);
+        }
+      };
       $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await openIncidentPdfForRow(r,recordHousingLabel(r,h));toast(r.Estado==='Cerrada'?'PDF oficial descargado.':'PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
       // DOC-01: an official closed report is server-only and immutable.
       // A missing report may be prepared from the sealed closure snapshot, never

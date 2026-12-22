@@ -23,12 +23,37 @@ test('F11 only assigns an unassigned unregistered incident in the same community
 });
 
 test('F11 allows ADMIN and ROOT through UI and client dispatch layers',()=>{
-  assert.match(admin,/state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)&&r\.Tipo==='Matrícula no registrada'&&!r\.ID_Vivienda/);
+  assert.match(admin,/const canAssignDwelling=r=>!ownerMode&&\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)&&r\.Tipo==='Matrícula no registrada'&&!r\.ID_Vivienda/);
+  assert.match(admin,/if\(state\.user\?\.IsRoot===true\)openRootMaintenance\(r\)/);
+  assert.match(admin,/else if\(canAssignDwelling\(r\)\)/);
+  assert.match(admin,/const openRootMaintenance=\(r\)=>\{\s*if\(ownerMode\|\|state\.user\?\.IsRoot!==true\)return/);
+  assert.match(admin,/const F09_ROOT_UI_ENABLED=false/);
   assert.match(admin,/call\('assignUnregisteredIncidentDwelling'/);
   assert.match(api,/boot\?\.user\?\.CanConfigure !== true/);
   assert.match(api,/parking_assign_unregistered_incident_dwelling/);
   assert.match(router,/case 'assignUnregisteredIncidentDwelling'/);
   assert.match(router,/boot\?\.user\?\.CanConfigure !== true/);
+});
+
+test('F11 manual attribution is visible without inventing historical ownership',()=>{
+  const sandbox={window:{},crypto:{randomUUID:()=> 'event-test'}};
+  vm.runInNewContext(api,sandbox);
+  const factory=sandbox.window.ParkingSupabaseIncidents({
+    sb:{},unwrap:x=>x,invalidate:()=>{},asDate:x=>x,
+    normalizePlate:x=>String(x||'').toUpperCase(),joinedReferenceData:async()=>({}),
+    evidenceUrl:async()=>'',evidenceUrls:async()=>new Map(),
+    registerEvidence:async()=>{},appBootstrap:async()=>({communityId:'community'})
+  });
+  const refs={housingById:new Map([['home',{ID_Vivienda:'home'}]]),vehicleById:new Map(),profiles:new Map(),vehicles:[]};
+  const mapped=factory.mapIncident({id:'incident',dwelling_id:'home',dwelling_attributed_manually:true,
+    responsible_at_event_user_id:null},refs,[]);
+  assert.equal(mapped.ViviendaAtribuidaManualmente,true);
+  assert.equal(mapped.ViviendaAtribuidaPosteriormente,false);
+  assert.equal(mapped.ID_PropietarioAlHecho,'');
+  assert.match(admin,/r\.ViviendaAtribuidaManualmente/);
+  assert.match(admin,/Vivienda atribuida manualmente con posterioridad/);
+  assert.match(admin,/const incidentHouse=r=>/);
+  assert.match(admin,/esc\(incidentHouse\(r\)\)/);
 });
 
 test('manual attribution deducts once from dwelling score without changing owner score',()=>{
