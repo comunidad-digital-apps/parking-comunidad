@@ -500,4 +500,156 @@ grant execute on function public.parking_root_incident_maintenance(uuid,uuid,uui
 comment on function public.parking_root_incident_maintenance(uuid,uuid,uuid,jsonb,text,boolean,text) is
  'ROOT preview/apply: same-state physical merge retained; mixed states become an audited logical dossier link, preserving independent closure episodes and documents.';
 
+-- Separate, operator-invoked compensation for historical mixed-state ROOT
+-- physical merges. Merely installing this function changes no existing rows.
+create or replace function private.parking_repair_mixed_absorption(
+ p_primary_id uuid,
+ p_secondary_id uuid,
+ p_expected_synthetic_id uuid,
+ p_expected_closed_at timestamptz,
+ p_expected_frozen_points integer,
+ p_reason text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $repair$
+declare
+ v_primary public.incidents%rowtype;
+ v_secondary public.incidents%rowtype;
+ v_synthetic public.incident_followups%rowtype;
+ v_link_id uuid;
+ v_restored_files integer := 0;
+ v_attempts integer;
+ v_reason text := btrim(coalesce(p_reason,''));
+ v_link private.parking_incident_dossier_links%rowtype;
+begin
+ if char_length(v_reason)<12 then
+   raise exception 'Se requiere un motivo de reparación de al menos 12 caracteres.';
+ end if;
+ if p_primary_id is null or p_secondary_id is null
+    or p_primary_id=p_secondary_id or p_expected_synthetic_id is null then
+   raise exception 'Se requieren IDs válidos, distintos y verificables.';
+ end if;
+ perform pg_advisory_xact_lock(hashtextextended(least(p_primary_id::text,p_secondary_id::text),0));
+ perform pg_advisory_xact_lock(hashtextextended(greatest(p_primary_id::text,p_secondary_id::text),0));
+ select * into v_primary from public.incidents where id=p_primary_id for update;
+ if not found then raise exception 'Principal no encontrada.'; end if;
+ select * into v_secondary from public.incidents where id=p_secondary_id for update;
+ if not found or v_secondary.community_id<>v_primary.community_id then
+   raise exception 'Secundaria ausente o de otra comunidad.';
+ end if;
+ -- An already repaired pair is an idempotent no-op, not a second mutation.
+ select * into v_link from private.parking_incident_dossier_links
+  where primary_id=p_primary_id and secondary_id=p_secondary_id;
+ if v_secondary.merged_into_incident_id is null and v_link.id is not null then
+   if exists(select 1 from public.incident_followups
+     where id=p_expected_synthetic_id and incident_id=p_primary_id
+       and root_merge_retracted_at is not null) then
+     return jsonb_build_object('ok',true,'alreadyRepaired',true,
+       'primaryId',p_primary_id,'secondaryId',p_secondary_id,
+       'linkId',v_link.id);
+   end if;
+   raise exception 'La vinculación existe, pero la reparación no coincide con lo esperado.';
+ end if;
+ if v_primary.state<>'Cerrada' or v_secondary.state<>'Abierta'
+    or v_secondary.merged_into_incident_id is distinct from v_primary.id
+    or v_secondary.merged_followup_id is distinct from p_expected_synthetic_id
+    or v_primary.closed_at is distinct from p_expected_closed_at
+    or v_primary.compliance_deduction is distinct from p_expected_frozen_points then
+   raise exception 'Estado, vínculo, cierre o puntuación divergente; no se repara.';
+ end if;
+ if v_link.id is not null or exists(select 1 from private.parking_incident_dossier_links l
+   where l.secondary_id=p_secondary_id or l.secondary_id=p_primary_id) then
+   raise exception 'La pareja ya tiene otra vinculación.';
+ end if;
+ if coalesce(public.normalize_plate(coalesce(v_primary.infraction_plate,v_primary.observed_plate)),'')=''
+    or public.normalize_plate(coalesce(v_primary.infraction_plate,v_primary.observed_plate))
+     is distinct from public.normalize_plate(coalesce(v_secondary.infraction_plate,v_secondary.observed_plate)) then
+   raise exception 'Matrículas no coinciden: revisar antes de reparar.';
+ end if;
+ if exists(select 1 from public.incident_followups
+   where incident_id=p_secondary_id) or exists(select 1 from public.incident_followups
+   where incident_id=p_primary_id
+     and relation_key like 'ROOT_MERGE:'||p_secondary_id::text||':%') then
+   raise exception 'Hay seguimientos secundarios transferidos; requiere reparación ampliada.';
+ end if;
+ select * into v_synthetic from public.incident_followups
+   where id=p_expected_synthetic_id and incident_id=p_primary_id
+     and relation_key='ROOT_MERGE:'||p_secondary_id::text
+     and root_merge_retracted_at is null
+   for update;
+ if not found then raise exception 'No se encontró la traza sintética original vigente.'; end if;
+ if (select count(*) from public.incident_followups
+    where incident_id=p_primary_id
+      and relation_key='ROOT_MERGE:'||p_secondary_id::text)<>1 then
+   raise exception 'Traza de ROOT duplicada o ambigua.';
+ end if;
+ if exists(select 1 from public.file_objects fo
+    where fo.followup_id=v_synthetic.id
+      and (coalesce(fo.metadata->>'root_merge_from_incident_id','')<>p_secondary_id::text
+        or coalesce(fo.metadata->>'root_merge_evidence_kind','')<>'absorbed-original')) then
+    raise exception 'Evidencias sintéticas incompatibles; abortar sin cambios.';
+ end if;
+ update public.file_objects fo set
+   incident_id=v_secondary.id,followup_id=null,
+   metadata=coalesce(fo.metadata,'{}'::jsonb)||jsonb_build_object(
+     'f11_2_repaired_at',now(),'f11_2_repair_reason',v_reason)
+   where fo.followup_id=v_synthetic.id;
+ get diagnostics v_restored_files=row_count;
+ update public.incident_followups
+    set root_merge_retracted_at=now()
+  where id=v_synthetic.id;
+ update public.incidents
+    set merged_into_incident_id=null,merged_at=null,merged_by=null,
+        merge_reason=null,merged_followup_id=null,updated_at=now()
+  where id=v_secondary.id;
+ update public.incidents i set
+    attempts=(select 1+count(*) from public.incident_followups f
+      where f.incident_id=i.id and f.root_merge_retracted_at is null),
+    last_followup_at=(select max(f.occurred_at) from public.incident_followups f
+      where f.incident_id=i.id and f.root_merge_retracted_at is null),
+    updated_at=now()
+  where i.id=v_primary.id
+  returning attempts into v_attempts;
+ if (select compliance_deduction from public.incidents where id=v_primary.id)
+      is distinct from p_expected_frozen_points
+    or (select state from public.incidents where id=v_primary.id)<>'Cerrada' then
+   raise exception 'Se alteró el cierre o puntuación históricos; rollback completo.';
+ end if;
+ insert into private.parking_incident_dossier_links(
+   community_id,primary_id,secondary_id,reason
+ ) values (
+   v_primary.community_id,v_primary.id,v_secondary.id,v_reason
+ ) returning id into v_link_id;
+ insert into public.audit_log(
+   community_id,occurred_at,actor_email,action,entity,entity_id,observations,metadata,source
+ ) values (
+   v_primary.community_id,now(),'F11.2 SQL Editor',
+   'ROOT_INCIDENT_MERGE_RETRACTED','INCIDENT',v_primary.id::text,
+   'Reparación auditable de unificación abierta/cerrada. '||v_reason,
+   jsonb_build_object(
+     'secondaryIncidentId',v_secondary.id,'syntheticFollowupId',v_synthetic.id,
+     'originalMergedAt',v_secondary.merged_at,'originalMergeReason',v_secondary.merge_reason,
+     'previousFrozenPoints',p_expected_frozen_points,
+     'activePrimaryAttemptsAfter',v_attempts,'restoredEvidenceObjects',v_restored_files,
+     'logicalDossierLinkId',v_link_id,'previousEventStateUnchanged',true,
+     'originalPdfUnchanged',true), 'APPLICATION'
+ );
+ return jsonb_build_object(
+   'ok',true,'alreadyRepaired',false,
+   'primaryId',v_primary.id,'secondaryId',v_secondary.id,
+   'stateAfter','Abierta','linkId',v_link_id,
+   'restoredEvidenceObjects',v_restored_files,
+   'primaryAttemptsAfter',v_attempts,
+   'frozenPointsPreserved',p_expected_frozen_points,
+   'mailDispatchesTouched',0
+ );
+end;
+$repair$;
+revoke all on function private.parking_repair_mixed_absorption(
+ uuid,uuid,uuid,timestamptz,integer,text)
+ from public,anon,authenticated;
+
 commit;
