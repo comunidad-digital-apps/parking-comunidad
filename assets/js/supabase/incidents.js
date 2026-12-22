@@ -181,40 +181,13 @@
       if (vehicle && state === 'Suspendido') add('Mantener suspensión');
       add('Datos corregidos'); add('Otra');
     } else if (type === 'QR no presentado') {
-      // Regularización: QR presentado posteriormente con evidencia válida del mismo vehículo
-      // La validación la hace el backend close_parking_incident
-      if (row.vehicle_id) {
-        add('Regularización');
-      }
-      add("Otra");
+      // F06.2: a later CONTROL QR scan alone does not establish OWNER regularization.
+      add('Otra');
     } else if (type === 'Matrícula no registrada') {
-      // Regularización: matrícula registrada posteriormente y vehículo autorizado
-      // La validación la hace el backend close_parking_incident
-      let canRegularize = false;
-
-      if (row.vehicle_id) {
-        // Validación con vehicle_id directo
-        canRegularize = true;
-      } else if (row.infraction_plate || row.observed_plate) {
-        // Intentar coincidencia por matrícula normalizada cuando vehicle_id es NULL
-        const observed = normalizePlate(row.infraction_plate || row.observed_plate);
-        if (observed) {
-          const vehicleMatch = refs.vehicles.find(
-            (v) =>
-              normalizePlate(v.MatriculaHabitual) === observed ||
-              normalizePlate(v.MatriculaTemporal) === observed
-          );
-          if (vehicleMatch && vehicleMatch.Estado === 'Activo') {
-            canRegularize = true;
-          }
-        }
-      }
-
-      if (canRegularize) {
-        add('Regularización');
-      }
-      add("Datos corregidos");
-      add("Otra");
+      // F06.2: late dwelling attribution or an active vehicle is insufficient proof.
+      // Regularización stays hidden until owner-authored evidence is implemented.
+      add('Datos corregidos');
+      add('Otra');
     } else {
       add('Datos corregidos'); add('Otra');
     }

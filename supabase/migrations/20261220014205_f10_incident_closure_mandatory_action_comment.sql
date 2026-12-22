@@ -27,6 +27,16 @@ begin
   if not found then raise exception 'Incidencia no encontrada.'; end if;
   if not private.has_community_role(v_incident.community_id,array['ADMIN']::text[]) then raise exception 'No tienes permisos.'; end if;
   if v_incident.state='Cerrada' then raise exception 'La incidencia ya fue cerrada por otro usuario o proceso.'; end if;
+  -- F11.4: a previous closure already owns the unique incident.closed dispatch.
+  -- Never overwrite that episode until independent closure events and PDFs exist.
+  if v_incident.closed_at is not null then
+    raise exception 'Incidencia con cierre histórico: segundo cierre bloqueado hasta F11.4.';
+  end if;
+  -- F06.2: an active vehicle or a CONTROL QR scan does not prove OWNER regularization.
+  -- Keep manual close actions available; fail closed only for Regularización.
+  if p_action='Regularización' then
+    raise exception 'Regularización no disponible: pendiente verificar actuación del propietario.';
+  end if;
   if btrim(coalesce(p_comment,'')) = '' then raise exception 'El comentario de cierre es obligatorio.'; end if;
 
   if v_incident.vehicle_id is not null then

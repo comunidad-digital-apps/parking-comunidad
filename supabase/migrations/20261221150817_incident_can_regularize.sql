@@ -25,6 +25,13 @@ begin
     can_regularize := false;
     reason := '';
 
+    -- F06.2 conservative gate: evidence in the existing query is insufficient
+    -- to attribute the operation to the owner; never advertise this action.
+    incident_id := v_incident.id;
+    reason := 'Pendiente de verificar una regularización efectuada por el propietario';
+    return next;
+    continue;
+
     -- Verificar que la incidencia no esté cerrada o absorbida
     if v_incident.state <> 'Abierta' and v_incident.state <> 'Pendiente' then
       reason := 'Incidencia no está abierta para regularización';
