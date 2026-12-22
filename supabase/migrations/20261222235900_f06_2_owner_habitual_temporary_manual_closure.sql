@@ -182,6 +182,14 @@ begin
   if position(v_deny in v_definition)>0 then
     v_definition:=replace(v_definition,v_deny,'');
   end if;
+  -- F10 function uses SET search_path = ''. Qualify only the legacy,
+  -- unqualified plate calls; do not produce public.public.normalize_plate.
+  v_definition:=replace(v_definition,
+    '(normalize_plate(v.habitual_plate)',
+    '(public.normalize_plate(v.habitual_plate)');
+  v_definition:=replace(v_definition,
+    'or normalize_plate(v.temporary_plate)',
+    'or public.normalize_plate(v.temporary_plate)');
   execute replace(v_definition,v_anchor,v_check||v_anchor);
 end;
 $reconcile$;
