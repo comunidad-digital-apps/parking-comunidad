@@ -11,6 +11,7 @@ test('ADMIN and ROOT share the maintenance editor; OWNER and CONTROL remain outs
 });
 test('ADMIN and ROOT allowed in RPC adapter, no rootOnly preview constraint',()=>{
  assert.match(adapter,/boot\?\.user\?\.IsRoot !== true && !boot\?\.roles\?\.includes\('ADMIN'\)/);
+ assert.match(readFileSync(new URL('../../assets/js/supabase/router.js',import.meta.url),'utf8'),/boot\?\.user\?\.IsRoot !== true && !boot\?\.roles\?\.includes\('ADMIN'\)/);
  assert.match(ui,/plan\?\.readOnly!==true\|\|!\/\^\[0-9a-f\]\{32\}\$\/i/);
  assert.doesNotMatch(ui,/plan\?\.rootOnly!==true/);
 });

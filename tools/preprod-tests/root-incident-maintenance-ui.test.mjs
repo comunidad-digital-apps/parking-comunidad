@@ -16,8 +16,8 @@ test('ROOT incident maintenance is gated at UI, router and PostgreSQL',()=>{
   assert.match(admin,/id="inc-root-maintenance"/);
   assert.match(router,/case 'rootIncidentMaintenancePreview'/);
   assert.match(router,/case 'rootIncidentMaintenanceApply'/);
-  assert.match(router,/boot\?\.user\?\.IsRoot !== true/);
-  assert.match(api,/boot\?\.user\?\.IsRoot !== true/);
+  assert.match(router,/boot\\?\\.user\\?\\.IsRoot !== true && !boot\\?\\.roles\\?\\.includes\\('ADMIN'\\)/);
+  assert.match(api,/boot\\?\\.user\\?\\.IsRoot !== true && !boot\\?\\.roles\\?\\.includes\\('ADMIN'\\)/);
   assert.match(migration,/if not private\.is_root\(\) then/);
   assert.match(migration,/raise exception 'ROOT required'/);
 });
@@ -91,7 +91,7 @@ test('ROOT form has linked selectors, optional custom inputs and audited preview
   assert.match(form,/if\(!value\)throw new Error/);
   assert.match(form,/form\.addEventListener\('change',invalidateReview\)/);
   assert.match(form,/form\.addEventListener\('input',invalidateReview\)/);
-  assert.match(form,/if\(ownerMode\|\|state\.user\?\.IsRoot!==true\)return/);
+  assert.match(form,/if\(ownerMode\|\|!\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)\)return/);
 });
 
 const dossierMigration=fs.readFileSync(new URL('../../supabase/migrations/20261222213000_f11_2_logical_dossier_links.sql',import.meta.url),'utf8');
