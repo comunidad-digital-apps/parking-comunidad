@@ -29,11 +29,12 @@ select ok(position('root_merge_retracted_at is null' in
 select ok(position('parking_official_photo_manifest' in
  pg_get_functiondef('private.parking_f11_4_seal_definitive_close(uuid)'::regprocedure))>0,
  'new official PDF requires SHA-backed photo manifests');
-select ok(position('archived_at' in
- (select pg_get_functiondef(p.oid) from pg_proc p
- where p.oid='private.parking_f11_4_prevent_archive_changes()'::regprocedure)
- )=0 or to_regprocedure('private.parking_f11_4_prevent_archive_changes()') is not null,
- 'history-immutability function is installed');
+select ok(exists (
+ select 1 from pg_trigger
+ where tgname='zz_parking_f11_4_archive_immutable'
+ and tgrelid='private.parking_f11_4_historical_close_archive'::regclass
+ and not tgisinternal
+), 'archive rejects modifications via immutable trigger');
 
 select * from finish();
 rollback;
