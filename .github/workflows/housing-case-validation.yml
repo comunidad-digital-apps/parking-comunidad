@@ -10,7 +10,6 @@ on:
 permissions:
   contents: read
   statuses: write
-  issues: write # TEMP F11.3 isolated SQL diagnostic; remove after validation
 
 jobs:
   frontend:
@@ -174,26 +173,23 @@ jobs:
             "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
             --data @db-status.json || true
           exit "$result"
-      - name: F11.3 temporary isolated SQL failure diagnostic on PR
+      - name: Encode F11.3 PostgreSQL first failure into artifact title
+        id: f11_failure
         if: failure() && github.event_name == 'pull_request'
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          if [ ! -f db-check.log ]; then exit 0; fi
-          node -e '
-            const fs=require("fs");
-            const lines=fs.readFileSync("db-check.log","utf8").split("\n");
-            const first=lines.findIndex(x=>/not ok|ERROR:|^psql:.*ERROR|failed|Bail out|migration.*fail/i.test(x));
-            const at=first<0?Math.max(0,lines.length-25):first;
-            const context=lines.slice(Math.max(0,at-8),Math.min(lines.length,at+15)).join("\n").slice(0,2600);
-            fs.writeFileSync("f11-3-db-diagnostic.json",JSON.stringify({body:"F11.3 isolated SQL CI diagnostic (no live database):\n```\n"+context+"\n```"}));
-          '
-          curl --silent --show-error --fail \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H 'Content-Type: application/json' \
-            -X POST "https://api.github.com/repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
-            --data @f11-3-db-diagnostic.json || true
+          if [ ! -f db-check.log ]; then echo "summary=NO_LOG" >> "$GITHUB_OUTPUT"; exit 0; fi
+          first=$(grep -m1 -Ei '^psql:.*ERROR:|^ERROR:|not ok|Failed tests|Error:|Bail out|^#' db-check.log | head -c 170 || true)
+          if [ -z "$first" ]; then first=$(tail -n 8 db-check.log | head -n 1); fi
+          title=$(printf '%s' "$first" | sed -E 's/[^a-zA-Z0-9._-]+/_/g' | head -c 160)
+          if [ -z "$title" ]; then title=UNKNOWN_FAILURE; fi
+          echo "summary=$title" >> "$GITHUB_OUTPUT"
+      - name: Upload failing SQL diagnostics to private Actions artifact
+        uses: actions/upload-artifact@v4
+        if: failure() && github.event_name == 'pull_request'
+        with:
+          name: f11_3_db_failure_${{ steps.f11_failure.outputs.summary }}
+          path: db-check.log
+          retention-days: 1
       - name: Validate F11 concurrent assignment in isolated PostgreSQL
         run: node tools/f11/test-concurrent-assignment.mjs
