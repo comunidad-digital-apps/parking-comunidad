@@ -21,6 +21,7 @@ export type GroupedEmail=ResendMail & {recipient:string;cc:string[];template?:Re
 
 const aliases:Record<GroupedEventType,string>={
   'incident.created':'incident-notification',
+  'incident.dwelling_assigned':'incident-notification',
   'incident.corrected':'incident-notification',
   'incident.closed':'incidencia-cerrada',
   'request.created':'parking-request-notice',
@@ -124,7 +125,7 @@ export function makeGroupedEmail(
       vars.INCIDENT_TYPE=type;
       vars.PLATE=must(caseFields.plate,'plate');
       vars.DWELLING=must(caseFields.dwelling,'dwelling');
-      if(eventType==='incident.closed')
+      if(eventType==='incident.closed'||eventType==='incident.dwelling_assigned')
         vars.CREATED_AT=dateTime(caseFields.createdAt);
     }else{
       vars.REQUEST_TYPE=type;

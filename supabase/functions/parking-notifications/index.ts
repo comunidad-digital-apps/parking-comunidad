@@ -805,6 +805,8 @@ Deno.serve(async (req:Request)=>{
         newEventsEnabled:Deno.env.get('PARKING_GROUPED_NEW_EVENTS_ENABLED')==='true',
         newEventsCutoff:Deno.env.get('PARKING_GROUPED_NEW_EVENTS_NOT_BEFORE'),
         weeklyAutoEnabled:Deno.env.get('PARKING_GROUPED_WEEKLY_AUTO_ENABLED')==='true',
+        dwellingAssignedEmailEnabled:
+          Deno.env.get('PARKING_INCIDENT_DWELLING_ASSIGNED_EMAIL_ENABLED')==='true',
         resend:{
           apiKey:Deno.env.get('RESEND_API_KEY')||'',
           from:Deno.env.get('RESEND_FROM_EMAIL')||'',appUrl
@@ -870,6 +872,8 @@ Deno.serve(async (req:Request)=>{
         newEventsEnabled:Deno.env.get('PARKING_GROUPED_NEW_EVENTS_ENABLED')==='true',
         newEventsCutoff:Deno.env.get('PARKING_GROUPED_NEW_EVENTS_NOT_BEFORE')||null,
         weeklyAutoEnabled:Deno.env.get('PARKING_GROUPED_WEEKLY_AUTO_ENABLED')==='true',
+        dwellingAssignedEmailEnabled:
+          Deno.env.get('PARKING_INCIDENT_DWELLING_ASSIGNED_EMAIL_ENABLED')==='true',
         reviewedOpenIncidentBacklogEnabled:Deno.env.get('PARKING_REVIEWED_OPEN_INCIDENT_BACKLOG_ENABLED')==='true',
         reviewedOpenIncidentIdsConfigured:!!Deno.env.get('PARKING_REVIEWED_OPEN_INCIDENT_DISPATCH_IDS'),
         reviewedOpenIncidentOrigin:Deno.env.get('PARKING_REVIEWED_OPEN_INCIDENT_ORIGIN')||null

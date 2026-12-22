@@ -2,7 +2,7 @@
 // Resend idempotency is 24 hours; durable outbox locks remain mandatory.
 import {canonicalNotificationAppUrl,safeNotificationLink} from './notification-app-url.ts';
 export type NotificationEvent = {
-  eventType:'incident.created'|'incident.corrected'|'incident.closed'|'request.created'|'request.resolved'|'weekly.report';
+  eventType:'incident.created'|'incident.dwelling_assigned'|'incident.corrected'|'incident.closed'|'request.created'|'request.resolved'|'weekly.report';
   reference?:string;type?:string;status?:string;caseUrl?:string;resolution?:'approved'|'rejected';
   plate?:string;dwelling?:string;registrationAt?:string;
 };
@@ -19,6 +19,7 @@ const DISPLAY='Parking Comunidad · No responder';
 // must come from the trusted worker, never from browser-submitted email fields.
 const REQUIRED_TEMPLATE_VARIABLES:Record<NotificationEvent['eventType'],string[]>={
   'incident.created':['REFERENCE','INCIDENT_TYPE','PLATE','DWELLING','CREATED_AT','CASE_URL'],
+  'incident.dwelling_assigned':['REFERENCE','INCIDENT_TYPE','PLATE','DWELLING','CREATED_AT','CASE_URL'],
   'incident.corrected':[], // No dashboard template: explicit corrected-content mail.
   'incident.closed':['REFERENCE','INCIDENT_TYPE','PLATE','DWELLING','CREATED_AT','CLOSED_AT','CASE_URL','PDF_URL'],
   'request.created':['REFERENCE','REQUEST_TYPE','PLATE','DWELLING','CREATED_AT','CASE_URL'],
@@ -32,6 +33,7 @@ export function renderResendMail(event:NotificationEvent,appUrl:string){
   const name=event.eventType;
   const titles:Record<string,string>={
     'incident.created':'Nueva incidencia registrada',
+    'incident.dwelling_assigned':'Nueva incidencia registrada',
     'incident.corrected':'Aviso de incidencia con datos corregidos',
     'incident.closed':'Incidencia cerrada',
     'request.created':'Nueva solicitud registrada',
@@ -137,7 +139,7 @@ export function validateResendInput(mail:ResendMail,config:ResendConfig){
     }
   }
   if(!Array.isArray(mail.attachments)||mail.attachments.length>1)throw new Error('Invalid attachments');
-  const photo=(mail.event.eventType==='incident.created'&&mail.template!==undefined)||
+  const photo=(['incident.created','incident.dwelling_assigned'].includes(mail.event.eventType)&&mail.template!==undefined)||
     mail.event.eventType==='incident.corrected';
   const required=photo||mail.event.eventType==='weekly.report';
   if(required!== (mail.attachments.length===1))throw new Error('Invalid attachment count for event');
