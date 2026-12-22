@@ -20,6 +20,8 @@ export type GroupedWorkerSettings={
   newEventsEnabled?:boolean;
   newEventsCutoff?:string|null;
   weeklyAutoEnabled?:boolean;
+  // OFF by default, even with other grouped operational mail enabled.
+  dwellingAssignedEmailEnabled?:boolean;
   // Separate, opt-in lane for exact reviewed open incident IDs only.
   // Never uses the automatic future-event selection or the broad manual lane.
   reviewedOpenIncidentOrigin?:'live'|'recovery'|'reviewed_open'|'reviewed_correction'|null;
@@ -89,7 +91,8 @@ export async function incidentPhoto(service:any,row:Row,incident:Row):Promise<Re
     .eq('object_path',path).limit(2),'historical primary photo')||[];
   if(files.length!==1)throw new Error('INCIDENT_PRIMARY_PHOTO_NOT_REGISTERED');
   const when=Date.parse(String(files[0].created_at||''));
-  const event=Date.parse(String(row.event_at||''));
+  const event=Date.parse(String(row.event_type==='incident.dwelling_assigned'
+    ?row.event_snapshot?.original_created_at:row.event_at||''));
   if(!Number.isFinite(when)||!Number.isFinite(event)||when<event-60000||when>event+1200000)
     throw new Error('INCIDENT_PRIMARY_PHOTO_OUTSIDE_EVENT');
   const image=await service.storage.from('parking-private').download(path);
@@ -162,7 +165,7 @@ export async function eventMembers(service:any,communityId:string){
 async function verifyCase(service:any,row:Row):Promise<Row|null>{
   if(row.event_type==='weekly.report')return {id:row.entity_id,community_id:row.community_id};
   const table=row.event_type.startsWith('incident.')?'incidents':'requests';
-  const columns=table==='incidents'?'id,community_id,state,created_at,photo_url,type,observed_plate,infraction_plate,merged_into_incident_id,responsible_at_event_user_id':
+  const columns=table==='incidents'?'id,community_id,state,created_at,photo_url,type,observed_plate,infraction_plate,merged_into_incident_id,responsible_at_event_user_id,dwelling_id,dwelling_attributed_manually':
     'id,community_id,state,created_at';
   return read<Row|null>(await service.from(table).select(columns)
     .eq('community_id',row.community_id).eq('id',row.entity_id).maybeSingle(),'case existence');
@@ -197,6 +200,26 @@ async function correctionSourceValid(service:any,row:Row,incident:Row|null):Prom
     source.sent_at==null&&source.provider_message_id==null&&
     source.owner_user_id===row.owner_user_id&&
     Date.parse(String(source.event_at))===Date.parse(String(row.event_at))&&stale);
+}
+async function assignmentOwnerStillEligible(service:any,row:Row,incident:Row|null,
+  members:Awaited<ReturnType<typeof eventMembers>>):Promise<boolean>{
+  if(row.event_type!=='incident.dwelling_assigned')return true;
+  const snapshot=row.event_snapshot;
+  if(!incident||!snapshot||!row.owner_user_id||
+     incident.dwelling_id!==snapshot.dwelling_id||
+     incident.dwelling_attributed_manually!==true||
+     snapshot.assigned_owner_user_id!==row.owner_user_id)return false;
+  const owner=members.find(m=>m.user_id===row.owner_user_id&&
+    m.community_id===row.community_id&&m.profile_state==='Activo'&&
+    m.membership_state==='Activo'&&Array.isArray(m.roles)&&
+    m.roles.includes('PROPIETARIO')&&
+    /^[^\s@,;<>\r\n]+@[^\s@,;<>\r\n]+\.[^\s@,;<>\r\n]+$/.test(String(m.email||'')));
+  if(!owner)return false;
+  const homes=read<Row[]>(await service.from('dwellings')
+    .select('id,community_id,responsible_user_id')
+    .eq('community_id',row.community_id).eq('id',snapshot.dwelling_id).limit(2),
+    'F11.3 current dwelling ownership')||[];
+  return homes.length===1&&homes[0].responsible_user_id===row.owner_user_id;
 }
 async function legacyAlreadySent(service:any,row:Row):Promise<boolean>{
   if(!['incident.created','incident.corrected'].includes(row.event_type))return false;
@@ -288,8 +311,11 @@ export async function processGroupedDispatch(
       Date.parse(newCutoff)<=Date.parse(cutoff)))
     return {mode:'REVIEWED_BACKLOG_NOT_CONFIGURED',sent:0,failed:0,blocked:0};
   const liveCutoff=auto?(newCutoff as string):cutoff;
-  const types=settings.weeklyAutoEnabled===true
-    ?[...NEW_EVENT_TYPES,'weekly.report']:NEW_EVENT_TYPES;
+  const types=[
+    ...NEW_EVENT_TYPES,
+    ...(settings.dwellingAssignedEmailEnabled===true?['incident.dwelling_assigned']:[]),
+    ...(settings.weeklyAutoEnabled===true?['weekly.report']:[])
+  ];
   const ids=auto?[]:releaseIds(settings.approvedDispatchIds);
   if(!auto&&!autoReviewed&&!ids.length)return {mode:isReviewed?'REVIEWED_BACKLOG_IDS_MISSING':'GROUPED_BATCH_NOT_CONFIGURED',sent:0,failed:0,blocked:0};
   const selectedOrigin=reviewed||'live';
@@ -328,6 +354,9 @@ export async function processGroupedDispatch(
   let sent=0,failed=0,blocked=0,quotaDeferred=0;
   for(const row of rows){
     if(sent+failed>=limit)break;
+    // Manual ID lists cannot bypass the independent F11.3 mail switch.
+    if(row.event_type==='incident.dwelling_assigned'&&
+       settings.dwellingAssignedEmailEnabled!==true){blocked++;continue;}
     const eventTime=Date.parse(String(row.event_at||''));
     const createdTime=Date.parse(String(row.created_at||''));
     const reviewedStart=reviewed==='recovery'?RECOVERY_START:
@@ -408,6 +437,13 @@ export async function processGroupedDispatch(
         throw new Error('Case not found for closure or resolution notice');
       }
       const members=await eventMembers(service,row.community_id);
+      if(!await assignmentOwnerStillEligible(service,row,caseRow,members)){
+        const held=await service.from('parking_notification_dispatch').update({
+          state:'obsolete',locked_until:null,last_error:'F11_3_OWNER_OR_DWELLING_CHANGED'
+        }).eq('id',row.id).eq('state','sending');
+        if(held.error)throw held.error;
+        blocked++;continue;
+      }
       const caseEvent=row.event_type.startsWith('incident.')||
         row.event_type.startsWith('request.');
       const initialTo=caseEvent
@@ -421,7 +457,7 @@ export async function processGroupedDispatch(
         :undefined;
       const envelope=makeGroupedEmail(row as any,members,appUrl,fields,
          settings.designatedAdminEmail);
-      if(row.event_type==='incident.created'||row.event_type==='incident.corrected')
+      if(['incident.created','incident.corrected','incident.dwelling_assigned'].includes(row.event_type))
         envelope.attachments=await incidentPhoto(service,row,caseRow);
       // Closure emails carry only the existing authenticated PDF_URL;
       // document generation and protected download stay in the application.
@@ -435,7 +471,8 @@ export async function processGroupedDispatch(
           (latestCase?.state!=='Abierta'||await legacyAlreadySent(service,row)||
            !recoveryStillEligible(row,latestCase)||
            !await correctionSourceValid(service,row,latestCase));
-        if(!latestConsistency.consistent||ineligibleOpening||
+        const latestOwnerEligible=await assignmentOwnerStillEligible(service,row,latestCase,members);
+        if(!latestConsistency.consistent||!latestOwnerEligible||ineligibleOpening||
            (row.event_type==='incident.closed'&&latestCase?.state!=='Cerrada')){
           const retired=await service.from('parking_notification_dispatch').update({
             state:'obsolete',locked_until:null,

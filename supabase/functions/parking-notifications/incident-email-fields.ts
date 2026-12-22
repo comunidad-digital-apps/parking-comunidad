@@ -92,13 +92,44 @@ export function historicalDwellingLabel(row:Row,members:Member[],originalTo:stri
 }
 export async function resolveIncidentEmailFields(service:any,row:Row,members:Member[],
   originalTo:string):Promise<IncidentEmailFields>{
-  if(!['incident.created','incident.closed','incident.corrected'].includes(row.event_type))
+  if(!['incident.created','incident.closed','incident.corrected','incident.dwelling_assigned'].includes(row.event_type))
     throw new Error('Not an incident email event');
   const incident=value<Row|null>(await service.from('incidents')
-    .select('id,community_id,dwelling_id,vehicle_id,dwelling_attributed_late,dwelling_attributed_at,responsible_at_event_user_id,created_at')
+    .select('id,community_id,dwelling_id,vehicle_id,dwelling_attributed_late,dwelling_attributed_at,dwelling_attributed_manually,responsible_at_event_user_id,created_at,photo_url')
     .eq('community_id',row.community_id).eq('id',row.entity_id).maybeSingle(),
     'incident identity');
   if(!incident)throw new Error('Incident not found for email identity');
+  if(row.event_type==='incident.dwelling_assigned'){
+    // Frozen CURRENT dwelling at attribution; this is never the historic
+    // actor recorded when the parking incident originally occurred.
+    const snapshot=row.event_snapshot;
+    if(!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)||
+      incident.dwelling_attributed_manually!==true||
+      incident.dwelling_id!==snapshot.dwelling_id||
+      row.owner_user_id!==snapshot.assigned_owner_user_id||
+      !row.owner_user_id||
+      String(incident.photo_url||'')!==String(snapshot.original_photo_url||'')||
+      Date.parse(String(incident.created_at||''))!==
+        Date.parse(String(snapshot.original_created_at||'')))
+      throw new Error('F11_3_FROZEN_ATTRIBUTION_MISMATCH');
+    const label=String(snapshot.dwelling_label||'').trim();
+    if(!label||label.length>160||/[<>\r\n]/.test(label))
+      throw new Error('F11_3_DWELLING_LABEL_INVALID');
+    const activeOwner=members.some(m=>
+      m.user_id===row.owner_user_id&&m.community_id===row.community_id&&
+      m.profile_state==='Activo'&&m.membership_state==='Activo'&&
+      Array.isArray(m.roles)&&m.roles.includes('PROPIETARIO')&&
+      String(m.email||'').trim().toLowerCase()===originalTo.toLowerCase());
+    if(!activeOwner)throw new Error('F11_3_OWNER_RECIPIENT_INVALID');
+    const originalCreatedAt=String(snapshot.original_created_at||'');
+    if(!Number.isFinite(Date.parse(originalCreatedAt))||
+       Date.parse(originalCreatedAt)>Date.parse(String(row.event_at)))
+       throw new Error('F11_3_ORIGINAL_DATE_INVALID');
+    return {plate:eventMainPlate(snapshot)||'No consta',
+      observedPlate:eventSnapshotPlate(snapshot,'observed_plate'),
+      dwelling:label,createdAt:originalCreatedAt,
+      dwellingVerified:false,dwellingSource:'current'};
+  }
   const createdAt=String(row.event_type!=='incident.closed'?row.event_at:incident.created_at||'');
   if(!createdAt||!Number.isFinite(Date.parse(createdAt)))throw new Error('Missing original registration time');
   if(row.event_type==='incident.closed'&&Date.parse(createdAt)>Date.parse(row.event_at))
