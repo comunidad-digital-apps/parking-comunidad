@@ -1,7 +1,3 @@
--- F10: Incident closure with mandatory action and comment.
--- Action and comment mandatory. "Dar de baja" and "Renovar QR" forbidden from resolution.
--- "Regularización" action for QR no presentado y Matrícula no registrada.
--- Apply only after review because PRE and PRO share Supabase.
 begin;
 
 create or replace function public.close_parking_incident(
@@ -62,7 +58,7 @@ begin
       select * into v_qr_vehicle from public.vehicles
        where community_id=v_incident.community_id
          and normalized_habitual_plate=public.normalize_plate(coalesce(v_incident.authorized_plate,v_incident.related_plate))
-       and (select count(*) from public.vehicles v2 where v2.id=v_incident.vehicle_id and v2.community_id=v_incident.community_id)=1 for update
+       and (select count(*) from public.vehicles v2 where v2.id=v_incident.vehicle_id and v2.community_id=v_incident.community_id)=1 for update;
     end if;
     if v_qr_vehicle.id is not null and v_qr_vehicle.type<>'Moto' and v_qr_vehicle.state='Activo' and coalesce(v_qr_vehicle.qr_state,'')<>'Revocado' then
       v_allowed:=array_append(v_allowed,'Revocar QR');
@@ -94,14 +90,9 @@ begin
   elsif v_incident.type='Matrícula no registrada' then
     -- Regularización: matrícula registrada posteriormente y vehículo autorizado
     if v_incident.vehicle_id is not null then
-      select count(*) > 0 into v_plate_after_incident
-      from public.plate_controls pc
-      where pc.vehicle_id = v_incident.vehicle_id
-        and pc.community_id = v_incident.community_id
-        and pc.occurred_at > v_incident.occurred_at;
-
-      if v_plate_after_incident then
-        -- Plate was looked up after incident - check if vehicle is now authorized
+      -- No usar plate_controls como evidencia de registro posterior
+      -- Verificar si el vehículo existe y está activo
+      if v_incident.vehicle_id is not null then
         select state, coalesce(qr_state,'') into v_vehicle_state, v_vehicle.qr_state
         from public.vehicles where id = v_incident.vehicle_id;
 
@@ -111,8 +102,6 @@ begin
       end if;
     else
       -- vehicle_id es NULL: intentar coincidencia por matrícula normalizada
-      -- Esto permite regularizar cuando la matrícula fue registrada después
-      -- y el vehículo está activo, aunque la incidencia no tenía vehicle_id asignado
       if v_incident.infraction_plate is not null then
         v_normalized_plate := public.normalize_plate(v_incident.infraction_plate);
         if v_normalized_plate is not null then
