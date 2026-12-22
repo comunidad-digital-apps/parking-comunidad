@@ -149,3 +149,49 @@ test('22 December Madrid exceptional replay uses audited exact IDs; defaults to 
  assert.doesNotMatch(script,/net\.http_post|pg_net|resend\.com|curl |set_config\([^,]*DRY_RUN/i);
  assert.doesNotMatch(script,/update\s+public\.incidents\s+set|delete\s+from\s+public\.parking_notification_dispatch/i);
 });
+
+// Regression: isolate only future F11.3 events, never replay or other mail types.
+test('F11.3 independent future-only automatic lane is fail-closed',async()=>{
+ const {processGroupedDispatch}=await fromTS('supabase/functions/parking-notifications/grouped-dispatch-worker.ts');
+ const newer='2026-12-23T12:00:00.000Z';
+ const cutoff='2026-12-23T00:00:00.000Z';
+ const rows=[
+  {id:dispatchId,origin:'live',event_type:'incident.dwelling_assigned',state:'pending',release_state:'approved',created_at:'2026-12-22T19:34:29.274Z',event_at:assignedAt},
+  {id:'a1100000-0000-4000-8000-000000000020',origin:'live',event_type:'incident.closed',state:'pending',release_state:'approved',created_at:newer,event_at:newer},
+  {id:'a1100000-0000-4000-8000-000000000021',origin:'live',event_type:'incident.dwelling_assigned',state:'pending',release_state:'approved',created_at:newer,event_at:newer},
+  {id:'a1100000-0000-4000-8000-000000000022',origin:'live',event_type:'incident.dwelling_assigned',state:'pending',release_state:'approved',created_at:newer,event_at:assignedAt}
+ ];
+ class Query{
+  constructor(xs){this.xs=xs;}
+  eq(k,v){this.xs=this.xs.filter(x=>x[k]===v);return this;}
+  in(k,v){this.xs=this.xs.filter(x=>v.includes(x[k]));return this;}
+  gte(k,v){this.xs=this.xs.filter(x=>x[k]>=v);return this;}
+  order(){return this;}
+  limit(n){return {data:this.xs.slice(0,n),error:null};}
+ }
+ const service={from(name){assert.equal(name,'parking_notification_dispatch');return {select(){return new Query(rows);}};}};
+ const base={disabled:false,enabled:true,dryRun:true,cutoff:'2026-12-08T19:27:09.000Z',
+  resend:{apiKey:'',from:'',appUrl:url},dwellingAssignedEmailEnabled:true,
+  dwellingAutoOnly:true,newEventsEnabled:false,newEventsCutoff:cutoff,
+  approvedDispatchIds:dispatchId};
+ assert.deepEqual(await processGroupedDispatch(service,url,base),
+  {mode:'DRY_RUN_NEW_EVENTS',sent:0,failed:0,blocked:1});
+ for(const overrides of [{dwellingAssignedEmailEnabled:false},{newEventsEnabled:true}]){
+  assert.equal((await processGroupedDispatch(service,url,{...base,...overrides})).mode,
+    'F11_3_AUTO_ISOLATION_NOT_CONFIGURED');
+ }
+ assert.equal((await processGroupedDispatch(service,url,{...base,newEventsCutoff:null})).mode,
+  'NEW_EVENTS_CUTOFF_NOT_CONFIGURED');
+ assert.equal((await processGroupedDispatch(service,url,{...base,dryRun:false,requireQuotaForAutomatic:true})).mode,
+  'RESEND_QUOTA_GUARD_NOT_CONFIGURED');
+});
+
+test('F11.3 dedicated scheduler defaults OFF and only selects assignment events',()=>{
+ const edge=read('supabase/functions/parking-notifications/index.ts');
+ const worker=read('supabase/functions/parking-notifications/grouped-dispatch-worker.ts');
+ assert.match(edge,/PARKING_INCIDENT_DWELLING_ASSIGNED_AUTO_ENABLED/);
+ assert.match(edge,/PARKING_INCIDENT_DWELLING_ASSIGNED_AUTO_NOT_BEFORE/);
+ assert.match(edge,/dwellingAutoOnly:true/);
+ assert.match(worker,/dwellingOnly\?\['incident\.dwelling_assigned'\]/);
+ assert.match(worker,/\.gte\('created_at',liveCutoff\)\.gte\('event_at',liveCutoff\)/);
+});

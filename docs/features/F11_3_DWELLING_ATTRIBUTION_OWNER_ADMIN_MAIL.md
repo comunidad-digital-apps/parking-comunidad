@@ -41,3 +41,9 @@ Conserva las barreras existentes: `OPERATIONAL_EMAILS_DISABLED`, `PARKING_GROUPE
 ## Fuera de alcance
 
 F10 cierre y regularización; F11.2 reparaciones y expedientes; F07 auto-cierre; PDFs reconstruidos; otra plantilla; envío por cambiar vivienda ya atribuida; envío indiscriminado a admins.
+
+## F11.3: carril automático independiente, futuro solamente
+
+El nuevo carril usa `PARKING_INCIDENT_DWELLING_ASSIGNED_AUTO_ENABLED=true` (OFF por defecto) y `PARKING_INCIDENT_DWELLING_ASSIGNED_AUTO_NOT_BEFORE` (UTC `YYYY-MM-DDTHH:mm:ss.sssZ`). Exige también `PARKING_INCIDENT_DWELLING_ASSIGNED_EMAIL_ENABLED=true` y los gates globales. Solo consulta `incident.dwelling_assigned` con **created_at y event_at posteriores al corte**, nunca `incident.created`, `incident.closed`, solicitudes ni `weekly.report`. Mantener `PARKING_GROUPED_NEW_EVENTS_ENABLED=false` para dejar desactivada la vía general. Cron devuelve `dwellingAssignedAuto` separado de `outbox`; preflight ROOT expone los switches sin valores de secretos.
+
+Activar únicamente tras fusionar/validar CI, desplegar Edge y escoger un corte posterior a las seis notificaciones del 22/12 aceptadas por Resend. Con dry-run habilitado verificar la selección en el siguiente tick; después, autorizar producción tras revisar gates restantes y una nueva atribución piloto. No reenviar los seis ni alterar los otros 21 despachos. Para el envío futuro, mantener el carril dedicado activo y retirar la allowlist manual excepcional.

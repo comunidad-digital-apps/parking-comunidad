@@ -22,6 +22,8 @@ export type GroupedWorkerSettings={
   weeklyAutoEnabled?:boolean;
   // OFF by default, even with other grouped operational mail enabled.
   dwellingAssignedEmailEnabled?:boolean;
+  // Dedicated future-only F11.3 selection; excludes all other event types.
+  dwellingAutoOnly?:boolean;
   // Separate, opt-in lane for exact reviewed open incident IDs only.
   // Never uses the automatic future-event selection or the broad manual lane.
   reviewedOpenIncidentOrigin?:'live'|'recovery'|'reviewed_open'|'reviewed_correction'|null;
@@ -286,7 +288,11 @@ export async function processGroupedDispatch(
   const cutoff=settings.cutoff;
   // Automatic dispatches require an independent explicit UTC release boundary.
   // Never reuse the historical legacy cutoff as an automatic release date.
-  const auto=settings.newEventsEnabled===true;
+  const dwellingOnly=settings.dwellingAutoOnly===true;
+  if(dwellingOnly&&(settings.newEventsEnabled===true||
+      settings.dwellingAssignedEmailEnabled!==true))
+    return {mode:'F11_3_AUTO_ISOLATION_NOT_CONFIGURED',sent:0,failed:0,blocked:0};
+  const auto=settings.newEventsEnabled===true||dwellingOnly;
   const newCutoff=settings.newEventsCutoff||null;
   if(auto&&(!validGroupedCutoff(newCutoff)||Date.parse(newCutoff)<=Date.parse(cutoff)))
     return {mode:'NEW_EVENTS_CUTOFF_NOT_CONFIGURED',sent:0,failed:0,blocked:0};
@@ -311,7 +317,7 @@ export async function processGroupedDispatch(
       Date.parse(newCutoff)<=Date.parse(cutoff)))
     return {mode:'REVIEWED_BACKLOG_NOT_CONFIGURED',sent:0,failed:0,blocked:0};
   const liveCutoff=auto?(newCutoff as string):cutoff;
-  const types=[
+  const types=dwellingOnly?['incident.dwelling_assigned']:[
     ...NEW_EVENT_TYPES,
     ...(settings.dwellingAssignedEmailEnabled===true?['incident.dwelling_assigned']:[]),
     ...(settings.weeklyAutoEnabled===true?['weekly.report']:[])

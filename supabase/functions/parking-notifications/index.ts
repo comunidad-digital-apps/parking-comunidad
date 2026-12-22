@@ -813,6 +813,14 @@ Deno.serve(async (req:Request)=>{
         }
       };
       const outbox=await processGroupedDispatch(service,appUrl,mailSettings);
+      // Independent opt-in auto lane: excludes replay and non-F11.3 events.
+      const dwellingAssignedAuto=Deno.env.get('PARKING_INCIDENT_DWELLING_ASSIGNED_AUTO_ENABLED')==='true'
+        ?await processGroupedDispatch(service,appUrl,{
+          ...mailSettings,approvedDispatchIds:null,newEventsEnabled:false,
+          newEventsCutoff:Deno.env.get('PARKING_INCIDENT_DWELLING_ASSIGNED_AUTO_NOT_BEFORE'),
+          weeklyAutoEnabled:false,dwellingAutoOnly:true
+        })
+        :{mode:'F11_3_AUTO_DISABLED',sent:0,failed:0,blocked:0};
       // A second, independently enabled lane for individually reviewed
       // historical OPENING notices only. Disabled unless explicitly configured.
       // It never weakens the automatic cutoff or releases HELD recovery.
@@ -831,7 +839,7 @@ Deno.serve(async (req:Request)=>{
           weeklyAutoEnabled:false
         })
         :{mode:'REVIEWED_BACKLOG_DISABLED',sent:0,failed:0,blocked:0};
-      return jsonResponse(200,{ok:true,local,reports,documents,outbox,reviewedBacklog,
+      return jsonResponse(200,{ok:true,local,reports,documents,outbox,dwellingAssignedAuto,reviewedBacklog,
         ...(quotaPreflight?{quotaPreflight}:{}),
         dryRun:OPERATIONAL_EMAILS_DISABLED||Deno.env.get('PARKING_EMAIL_DRY_RUN')!=='false'},origin);
     }
@@ -874,6 +882,8 @@ Deno.serve(async (req:Request)=>{
         weeklyAutoEnabled:Deno.env.get('PARKING_GROUPED_WEEKLY_AUTO_ENABLED')==='true',
         dwellingAssignedEmailEnabled:
           Deno.env.get('PARKING_INCIDENT_DWELLING_ASSIGNED_EMAIL_ENABLED')==='true',
+        dwellingAssignedAutoEnabled:Deno.env.get('PARKING_INCIDENT_DWELLING_ASSIGNED_AUTO_ENABLED')==='true',
+        dwellingAssignedAutoCutoffConfigured:!!Deno.env.get('PARKING_INCIDENT_DWELLING_ASSIGNED_AUTO_NOT_BEFORE'),
         reviewedOpenIncidentBacklogEnabled:Deno.env.get('PARKING_REVIEWED_OPEN_INCIDENT_BACKLOG_ENABLED')==='true',
         reviewedOpenIncidentIdsConfigured:!!Deno.env.get('PARKING_REVIEWED_OPEN_INCIDENT_DISPATCH_IDS'),
         reviewedOpenIncidentOrigin:Deno.env.get('PARKING_REVIEWED_OPEN_INCIDENT_ORIGIN')||null
