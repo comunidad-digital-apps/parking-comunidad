@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(29);
 
 insert into auth.users (
  id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -112,5 +112,53 @@ select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
  'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
  'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
  'Solo se puede asignar una incidencia sin vivienda que no esté absorbida.','second assignment rejected');
+
+-- F11.3: one *additional* grouped notification when a dwelling is assigned.
+-- None of these rows are sent by the SQL trigger.
+select is((select count(*)::int from public.parking_notification_dispatch d
+ where d.community_id='f1100000-0000-4000-8000-000000000002'
+ and d.event_type='incident.dwelling_assigned'
+ and d.entity_id in (
+  'f1100000-0000-4000-8000-000000000006',
+  'f1100000-0000-4000-8000-000000000007',
+  'f1100000-0000-4000-8000-000000000012',
+  'f1100000-0000-4000-8000-000000000013'
+ )),4,'one F11.3 dispatch per manual attribution, open or closed');
+select is((select owner_user_id from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000013'),
+ 'f1100000-0000-4000-8000-000000000010'::uuid,
+ 'closed incident new notice targets current associated owner');
+select is((select release_state from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000006'),
+ 'approved','active owner notice approved for separately gated Edge worker');
+select is((select state from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000006'),
+ 'pending','new notice remains unsent until Edge release');
+select is((select event_snapshot->>'dwelling_id' from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000006'),
+ 'f1100000-0000-4000-8000-000000000004',
+ 'new event freezes assigned dwelling independently of historic owner');
+select is((select (event_snapshot->>'original_created_at')::timestamptz from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000006'),
+ (select created_at from public.incidents where id='f1100000-0000-4000-8000-000000000006'),
+ 'original incident timestamp is frozen for the reused creation template');
+select is((select event_snapshot->>'dwelling_label' from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000006'),
+ '1A','assigned dwelling is frozen for email, not retroactively added to creation');
+select is((select event_snapshot->>'historical_owner_unchanged' from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000006'),
+ 'true','new recipient does not redefine historical event owner');
+select is((select count(*)::int from public.parking_notification_dispatch
+ where event_type='incident.dwelling_assigned'
+ and entity_id='f1100000-0000-4000-8000-000000000006'),1,
+ 'second assignment refusal never duplicates notification');
+
 select * from finish();
 rollback;
