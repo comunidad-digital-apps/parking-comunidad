@@ -167,6 +167,9 @@ declare
   end if;
 $check$;
   v_anchor text := '  if not (p_action=any(v_allowed)) then';
+  v_start integer;
+  v_end integer;
+  v_tail text;
 begin
   select pg_get_functiondef('public.close_parking_incident(uuid,text,text)'::regprocedure)
     into v_definition;
@@ -181,6 +184,21 @@ begin
   -- Present in GitHub #225 but absent in the previously inspected remote.
   if position(v_deny in v_definition)>0 then
     v_definition:=replace(v_definition,v_deny,'');
+  end if;
+  -- Remove F10's old heuristic regularization branch: it still refers to
+  -- vehicles.temporary_plate (column removed in 20261028011300) and also
+  -- treats an active vehicle as proof of owner action. The verified-candidate
+  -- gate below replaces it completely.
+  v_start:=position('  elsif v_incident.type=''Matrícula no registrada'' then' in v_definition);
+  if v_start>0 then
+    v_tail:=substring(v_definition from v_start);
+    v_end:=position('    -- Dar de baja y Renovar QR NO permitidos desde cierre' in v_tail);
+    if v_end>0 then
+      v_definition:=left(v_definition,v_start-1)
+        ||'  elsif v_incident.type=''Matrícula no registrada'' then'
+        ||E'\\n'
+        ||substring(v_tail from v_end);
+    end if;
   end if;
   -- F10 function uses SET search_path = ''. Qualify only the legacy,
   -- unqualified plate calls; do not produce public.public.normalize_plate.
