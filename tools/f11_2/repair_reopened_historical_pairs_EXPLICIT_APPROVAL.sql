@@ -114,7 +114,7 @@ begin
        values (p.community_id,e.primary_id,e.secondary_id,v_reason) returning id into v_link_id;
     insert into public.audit_log(community_id,occurred_at,actor_email,action,entity,entity_id,observations,metadata,source)
        values(p.community_id,now(),'F11.2 SQL Editor',
-         'ROOT_INCIDENT_MERGE_RETRACTED','INCIDENT',e.primary_id::text,
+         'ROOT_INCIDENT_MERGE_RETRACTED','INCIDENT',e.primary_id,
          'Reparación exacta de absorción histórica. '||v_reason,
          jsonb_build_object('secondaryIncidentId',e.secondary_id,'syntheticFollowupId',e.synthetic_id,
            'restoredFileId',e.file_id,'logicalDossierLinkId',v_link_id,
