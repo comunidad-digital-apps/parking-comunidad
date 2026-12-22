@@ -112,6 +112,10 @@ select throws_ok($$select public.parking_assign_unregistered_incident_dwelling(
  'f1100000-0000-4000-8000-000000000002','f1100000-0000-4000-8000-000000000006',
  'f1100000-0000-4000-8000-000000000004','Motivo válido')$$,
  'Solo se puede asignar una incidencia sin vivienda que no esté absorbida.','second assignment rejected');
+-- Restore the SQL test harness database-owner role for inspecting the private
+-- notification outbox. The 20 authorization assertions above run as authenticated;
+-- production users must NOT receive SELECT on parking_notification_dispatch.
+reset role;
 -- F11.3: tests formerly isolated during #235 debugging. These run
 -- against pgTAP's transaction and exercise the real AFTER UPDATE trigger.
 select is((select count(*)::integer from public.parking_notification_dispatch
