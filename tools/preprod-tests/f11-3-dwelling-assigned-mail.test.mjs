@@ -128,3 +128,24 @@ test('F11.3 trigger never sends and Edge mail lane remains independently OFF by 
  assert.match(resend,/'incident\.dwelling_assigned':\['REFERENCE','INCIDENT_TYPE','PLATE','DWELLING','CREATED_AT','CASE_URL'\]/);
  assert.match(resend,/'incident\.dwelling_assigned':'Nueva incidencia registrada'/);
 });
+
+test('22 December Madrid exceptional replay uses audited exact IDs; defaults to fail closed',()=>{
+ const preview=read('tools/f11_3/preview_assigned_2026_12_22_READONLY.sql');
+ const script=read('tools/f11_3/queue_assigned_2026_12_22_EXACT_IDS_APPROVAL.sql');
+ for(const code of [preview,script]){
+   assert.match(code,/2026-12-21 23:00:00\+00/);
+   assert.match(code,/2026-12-22 23:00:00\+00/);
+   assert.match(code,/INCIDENT_DWELLING_ASSIGNMENT/);
+   assert.match(code,/incident\.dwelling_assigned/);
+ }
+ assert.match(preview,/YA_ENVIADO_NO_REPETIR/);
+ assert.match(preview,/LISTO_PARA_PREPARAR_CON_APROBACION/);
+ assert.match(script,/v_ids uuid\[\] := array\[\]::uuid\[\]/);
+ assert.match(script,/v_expected integer := -1/);
+ assert.match(script,/v_expected<1/);
+ assert.match(script,/on conflict\(community_id,event_type,entity_id\) do nothing/i);
+ assert.match(script,/state_label,event_snapshot,origin,release_state,last_error/);
+ assert.match(script,/INCIDENT_DWELLING_NOTICE_REPLAY_QUEUED/);
+ assert.doesNotMatch(script,/net\.http_post|pg_net|resend\.com|curl |set_config\([^,]*DRY_RUN/i);
+ assert.doesNotMatch(script,/update\s+public\.incidents\s+set|delete\s+from\s+public\.parking_notification_dispatch/i);
+});
