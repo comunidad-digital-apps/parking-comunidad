@@ -761,7 +761,9 @@ async function incidents(openId='',options={}){
         applied:uiText('Corrección / unificación ROOT aplicada.')
       };
       const principalDate=Date.parse(r.FechaHora||'')||0;
+      // F11.2 temporal protection: do not offer unsafe mixed-state merges.
       const candidates=rows.filter(x=>x.ID_Incidencia!==r.ID_Incidencia&&
+        x.Estado===r.Estado&&
         (!principalDate||(Date.parse(x.FechaHora||'')||0)>=principalDate));
       const option=x=>{
         const label=[shortDateTime(x.FechaHora),incidentPlate(x),x.Tipo||'',x.Estado||'',
@@ -777,7 +779,7 @@ async function incidents(openId='',options={}){
         '<div class="message">'+esc(c.sealed)+'</div>'+
         '<form class="form" id="root-maint-form">'+
         '<div class="field wide"><label>'+esc(c.primary)+'</label><input value="'+esc(shortDateTime(r.FechaHora)+' · '+incidentPlate(r)+' · '+r.Tipo)+'" disabled></div>'+
-        '<div class="field wide"><label>'+esc(c.secondary)+'</label><select name="SecondaryId"><option value="">'+esc(c.noMerge)+'</option>'+candidates.map(option).join('')+'</select></div>'+
+        '<div class="field wide"><label>'+esc(c.secondary)+'</label><select name="SecondaryId"><option value="">'+esc(c.noMerge)+'</option>'+candidates.map(option).join('')+'</select><small class="muted">Temporalmente solo se pueden unificar incidencias con el mismo estado. Abierta + Cerrada estará disponible cuando F11.2 preserve los cierres históricos.</small></div>'+
         '<div class="field"><label>'+esc(c.observed)+'</label><input name="ObservedPlate" value="'+esc(r.MatriculaObservada||'')+'"></div>'+
         '<div class="field"><label>'+esc(c.infraction)+'</label><input name="InfractionPlate" value="'+esc(r.MatriculaInfraccion||'')+'"></div>'+
         '<div class="field"><label>'+esc(c.authorized)+'</label><input name="AuthorizedPlate" value="'+esc(r.MatriculaAutorizada||'')+'"></div>'+

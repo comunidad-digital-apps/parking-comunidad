@@ -9,6 +9,7 @@ const router=fs.readFileSync(new URL('../../assets/js/supabase/router.js',import
 const edge=fs.readFileSync(new URL('../../supabase/functions/parking-notifications/index.ts',import.meta.url),'utf8');
 const mail=fs.readFileSync(new URL('../../supabase/functions/parking-notifications/admin-mail-test.ts',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../../supabase/migrations/20261210204000_root_incident_maintenance.sql',import.meta.url),'utf8');
+const f112=fs.readFileSync(new URL('../../supabase/migrations/20261222200000_f11_2_block_mixed_state_root_merge.sql',import.meta.url),'utf8');
 
 test('ROOT incident maintenance is gated at UI, router and PostgreSQL',()=>{
   assert.match(admin,/state\.user\?\.IsRoot===true/);
@@ -91,4 +92,16 @@ test('ROOT form has linked selectors, optional custom inputs and audited preview
   assert.match(form,/form\.addEventListener\('change',invalidateReview\)/);
   assert.match(form,/form\.addEventListener\('input',invalidateReview\)/);
   assert.match(form,/if\(ownerMode\|\|state\.user\?\.IsRoot!==true\)return/);
+});
+
+test('F11.2 temporary protection blocks mixed-state merges in UI and SQL, not same-state merges',()=>{
+  assert.match(admin,/const candidates=rows\.filter\(x=>x\.ID_Incidencia!==r\.ID_Incidencia&&\s*x\.Estado===r\.Estado&&/);
+  assert.match(admin,/Temporalmente solo se pueden unificar incidencias con el mismo estado/);
+  const guard=f112.match(/if v_primary\.state is distinct from v_secondary\.state then[\s\S]*?end if;/)?.[0];
+  assert.ok(guard,'server-side mixed-state rejection');
+  assert.match(guard,/Unificación temporalmente bloqueada/);
+  assert.ok(f112.indexOf('if v_primary.state is distinct from v_secondary.state')
+    <f112.indexOf('insert into public.incident_followups('),'reject before transferring followups');
+  assert.doesNotMatch(f112,/delete\s+from\s+public\.incidents/i);
+  assert.doesNotMatch(f112,/update\s+public\.incidents\s+set\s+state='Abierta'/i);
 });
