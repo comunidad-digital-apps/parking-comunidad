@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import ExcelJS from 'npm:exceljs@4.4.0';
+import { inspect1713MstOfficialPdf, DOC01_REVIEW_INCIDENT } from './official-pdf-readonly-inspector.ts';
 import { isAllowedOrigin, jsonResponse, optionsResponse, corsHeaders } from '../_shared/http.ts';
 
 type RecordRow = Record<string, any>;
@@ -660,6 +661,20 @@ Deno.serve(async (req:Request)=>{
       }
       const outbox=await processOutbox(appUrl);
       return jsonResponse(200,{ok:true,local,reports,outbox,dryRun:OPERATIONAL_EMAILS_DISABLED||Deno.env.get('PARKING_EMAIL_DRY_RUN')!=='false'},origin);
+    }
+    if(action==='inspect-doc01-1713mst-readonly'){
+      // ROOT-only forensic inspection. Fixed incident allowlist, no writes,
+      // provider access, upload or mutation of held/sent dispatches.
+      if(String(body.incident_id||'')!==DOC01_REVIEW_INCIDENT)
+        return jsonResponse(400,{ok:false,code:'DOC01_TARGET_NOT_ALLOWED'},origin);
+      const incident=assertData<RecordRow>(await service.from('incidents')
+        .select('id,community_id').eq('id',DOC01_REVIEW_INCIDENT).single(),'incident');
+      const actor=await authenticatedAdmin(req,incident.community_id);
+      const profile=assertData<RecordRow>(await service.from('profiles')
+        .select('is_root,state').eq('user_id',actor).single(),'DOC01 reviewer');
+      if(profile.is_root!==true||profile.state!=='Activo')
+        return jsonResponse(403,{ok:false,code:'DOC01_ROOT_REQUIRED'},origin);
+      return jsonResponse(200,{ok:true,...await inspect1713MstOfficialPdf(service)},origin);
     }
     // The official PDF is authorized by the incident and stored privately.
     // Historic incidents may legitimately have no notification recipients.
