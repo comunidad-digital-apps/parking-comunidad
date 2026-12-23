@@ -34,7 +34,8 @@ SELECT public.test_bind_failure('DOC01_BIND_FORBIDDEN');
 SELECT set_config('request.jwt.claim.role','service_role',false);
 SELECT public.test_bind_failure('DOC01_BIND_REVIEW_EVIDENCE_REQUIRED',
  '11111111-1111-4111-8111-111111111111/incidents/bfbabee0-8795-410b-b934-af9264896cf3/closing-b55f9540-50a6-4278-89b1-ce69739b6164.pdf',NULL);
-SELECT public.test_bind_failure('DOC01_BIND_REVIEW_EVIDENCE_REQUIRED',DEFAULT,'short');
+SELECT public.test_bind_failure('DOC01_BIND_REVIEW_EVIDENCE_REQUIRED',
+ '11111111-1111-4111-8111-111111111111/incidents/bfbabee0-8795-410b-b934-af9264896cf3/closing-b55f9540-50a6-4278-89b1-ce69739b6164.pdf','short');
 SELECT public.test_bind_failure('DOC01_BIND_EVENT_PATH_MISMATCH','wrong/path.pdf');
 BEGIN;
  UPDATE public.incidents SET state='Abierta';
