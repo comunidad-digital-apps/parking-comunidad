@@ -100,10 +100,15 @@ select is((select state from public.incidents where id='f0710000-0000-4000-8000-
 set local role authenticated;
 select set_config('request.jwt.claims',
  '{"sub":"f0710000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select lives_ok(
- $$select public.resolve_parking_control('QR','f071-qr-token')$$,
- 'CONTROL QR scan succeeds within seven-day window'
-);
+do $diagnose_f071_scan$
+begin
+  perform public.resolve_parking_control('QR','f071-qr-token');
+exception when others then
+  raise exception 'F07.1 CONTROL QR LIVE SCAN FAILED: SQLSTATE %, SQLERRM %',
+    SQLSTATE,SQLERRM;
+end;
+$diagnose_f071_scan$;
+select pass('CONTROL QR scan succeeds within seven-day window');
 reset role;
 select is((select state from public.incidents where id='f0710000-0000-4000-8000-000000000007'),
  'Cerrada'::text,'QR valid within 7 days closes incident');
