@@ -1,0 +1,28 @@
+name: PRE F06.2 Revisión de datos parity
+on:
+  pull_request:
+    branches:
+      - supabase-poc
+    paths:
+      - 'assets/js/admin/advanced.js'
+      - 'assets/js/supabase/incidents.js'
+      - 'assets/js/app.bundle.js'
+      - 'tools/preprod-tests/f06-2-review-data-pre-parity.test.mjs'
+      - '.github/workflows/f06-2-review-data-pre-parity.yml'
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate PRE F06.2 review parity and fail-closed eligibility
+        run: node --test tools/preprod-tests/f06-2-review-data-pre-parity.test.mjs
+      - name: Check JavaScript syntax for adapted modules and PRE bundle
+        run: |
+          node --check assets/js/admin/advanced.js
+          node --check assets/js/supabase/incidents.js
+          node --check assets/js/app.bundle.js

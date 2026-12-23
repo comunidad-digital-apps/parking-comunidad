@@ -499,12 +499,17 @@
             const match = verified.get(String(item.ID_Incidencia));
             item.RegularizacionDisponible = !!match;
             item.RegularizacionMotivo = match?.reason || '';
+            item.RegularizacionEstadoConsulta = 'VERIFICADO';
             if (match && !item.AccionesDisponibles.includes('Regularización')) {
               item.AccionesDisponibles.push('Regularización');
             }
           }
         } catch (_error) {
-          // A missing/unavailable remote RPC is never a reason to suggest closure.
+          // Fail closed on RPC failures; unknown eligibility never creates a proposal.
+          for(const item of eligibleCases.slice(offset,offset+100)){
+            item.RegularizacionDisponible=false;
+            item.RegularizacionEstadoConsulta='NO_DISPONIBLE';
+          }
           console.warn('[Incidencias] Elegibilidad de regularización no disponible');
         }
       }

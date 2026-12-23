@@ -370,6 +370,44 @@ Object.assign(PARKING_I18N.en,{
 });
 
 
+
+// F06.2 — reviewed regularization proposals in Administración → Revisión de datos.
+Object.assign(PARKING_I18N.es,{
+  f062Review:{
+    accessDenied:"Revisión de datos solo disponible para ADMIN/ROOT.",
+    missingIncidents:"Datos de incidencias no disponibles",
+    partialFailure:"Algunas evidencias no pudieron verificarse; esos casos están excluidos.",
+    unavailable:"No se pudo consultar la elegibilidad de regularización. No se mostrarán propuestas.",
+    count:"{count} propuesta(s) acreditada(s) para revisión individual.",
+    noPlate:"Sin matrícula",
+    verifiedMatch:"Coincidencia validada en PostgreSQL",
+    openCase:"Revisar expediente",
+    noCases:"No hay incidencias acreditadas para revisar.",
+    disabled:"Desactivado en Configuración → Identidad. Los automatismos de cierre siguen siendo independientes.",
+    title:"Propuestas de regularización",
+    description:"Revisión manual de incidencias con evidencia acreditada. No modifica ni cierra expedientes.",
+    staffOnly:"ADMIN / ROOT"
+  }
+});
+
+Object.assign(PARKING_I18N.en,{
+  f062Review:{
+    accessDenied:"Data review is available to ADMIN/ROOT only.",
+    missingIncidents:"Incident data is unavailable",
+    partialFailure:"Some evidence could not be verified; those cases have been excluded.",
+    unavailable:"Regularization eligibility could not be checked. No proposals will be shown.",
+    count:"{count} verified proposal(s) for individual review.",
+    noPlate:"No plate",
+    verifiedMatch:"Match verified in PostgreSQL",
+    openCase:"Review case",
+    noCases:"There are no verified incidents to review.",
+    disabled:"Disabled under Settings → Identity. Automatic closure controls remain independent.",
+    title:"Regularization proposals",
+    description:"Manual review of incidents with verified evidence. No cases are changed or closed.",
+    staffOnly:"ADMIN and ROOT"
+  }
+});
+
 const PARKING_UI_EN_EXACT={
   // DOC-01 V2 immutable historical correction (ADMIN-only controls).
   "Rectificación de presentación V2": "Presentation correction V2",
@@ -4431,9 +4469,50 @@ async function runBulkVehicleAction(action){
 function exportRowsFromCurrent(kind,rows,format='xlsx'){const filtered=state.cache.currentFilteredRows||rows||[],date=new Date().toISOString().slice(0,10);if(format==='csv')downloadCsv(`parking_${kind}_${date}.csv`,filtered);else return downloadXlsx(`parking_${kind}_${date}.xlsx`,filtered,null,kind).catch(err)}
 
 
+// F06.2: suggestions are sourced exclusively from PostgreSQL-verified eligibility.
+function parkingVerifiedRegularizationProposals(rows=[]){
+  return rows.filter(r=>r.Estado==='Abierta'&&r.Tipo==='Matrícula no registrada'&&
+    r.RegularizacionDisponible===true&&r.RegularizacionEstadoConsulta==='VERIFICADO'&&
+    !r.FechaCierre&&!r.MergedIntoIncidentId);
+}
+
 async function consistencyReviewView(){
-  renderLoading('dataReview');try{const d=await call('consistencyReport'),items=d.items||[];
-  $('#main').innerHTML=`<div class="head"><div><h1>Revisión de datos</h1><div class="muted">Solo muestra incoherencias de datos. Los pendientes operativos se gestionan desde Resumen.</div></div><button class="secondary" id="review-refresh">Revisar nuevamente</button></div><div class="summary-grid"><article class="summary-card ${d.errors?'alert':''}"><b>${esc(d.errors)}</b><span>Errores de integridad</span></article><article class="summary-card ${d.warnings?'alert':''}"><b>${esc(d.warnings)}</b><span>Inconsistencias</span></article><article class="summary-card"><b>${esc(items.length)}</b><span>Total detectado</span></article></div><section class="card" style="margin-top:1rem"><div class="tablebox compact-table"><table class="table responsive-data-table"><thead><tr><th>Nivel</th><th>Comprobación</th><th>Detalle</th><th>Acción</th></tr></thead><tbody>${items.map((x,i)=>{const fix=['MOTO_CON_SLOT','MOTO_QR_ACTIVO','TEMPORAL_NO_ACTIVO','MATRICULA_DUPLICADA'].includes(x.code);return `<tr><td><span class="status ${x.severity==='Error'?'bad':''}">${esc(x.severity)}</span></td><td><b>${esc(x.label)}</b><span class="subtle">${esc(x.code)}</span></td><td>${esc(x.detail||'—')}</td><td><div class="actions"><button class="secondary review-open" data-i="${i}">Ir al registro</button>${fix?`<button class="review-fix" data-i="${i}">Corregir</button>`:''}</div></td></tr>`}).join('')}</tbody></table>${items.length?'':'<div class="empty">No se detectaron inconsistencias.</div>'}</div></section>`;
+  renderLoading('dataReview');try{
+    if(!hasUiRole('ADMIN'))throw new Error(t('f062Review.accessDenied'));
+    const d=await call('consistencyReport'),items=d.items||[];
+    const proposalSettings=state.cache.bootstrap?.settings||{};
+    const proposalsEnabled=String(proposalSettings.IncidenciaPlazoPropuestaActiva)==='true';
+    let proposals=[],proposalFailure='';
+    if(proposalsEnabled){
+      try{
+        const response=await call('listIncidentsPayload');
+        const rows=Array.isArray(response)?response:response?.rows;
+        if(!Array.isArray(rows))throw new Error(t('f062Review.missingIncidents'));
+        if(rows.some(r=>r.RegularizacionEstadoConsulta==='NO_DISPONIBLE'))
+          proposalFailure=t('f062Review.partialFailure');
+        proposals=parkingVerifiedRegularizationProposals(rows);
+      }catch(error){
+        proposalFailure=t('f062Review.unavailable');
+        console.warn('[F06.2] Propuestas no disponibles',error);
+      }
+    }
+    const proposalHtml=proposalsEnabled
+      ? '<div id="review-regularization-status" role="status">'+esc(proposalFailure||t('f062Review.count',{count:proposals.length}))+'</div>'+
+        (proposals.length?'<div style="display:grid;gap:.5rem">'+proposals.map(r=>
+          '<div class="message" style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">'+
+          '<div><b>'+esc(r.MatriculaInfraccion||r.MatriculaObservada||t('f062Review.noPlate'))+'</b>'+
+          '<div class="subtle">'+esc(r.RegularizacionMotivo||t('f062Review.verifiedMatch'))+'</div></div>'+
+          '<button type="button" class="secondary review-regularization-case" data-id="'+esc(r.ID_Incidencia)+'">'+esc(t('f062Review.openCase'))+'</button></div>'
+        ).join('')+'</div>':'<p class="muted">'+esc(t('f062Review.noCases'))+'</p>')
+      : '<p class="muted">'+esc(t('f062Review.disabled'))+'</p>';
+
+  $('#main').innerHTML=`<div class="head"><div><h1>Revisión de datos</h1><div class="muted">Solo muestra incoherencias de datos. Los pendientes operativos se gestionan desde Resumen.</div></div><button class="secondary" id="review-refresh">Revisar nuevamente</button></div><div class="summary-grid"><article class="summary-card ${d.errors?'alert':''}"><b>${esc(d.errors)}</b><span>Errores de integridad</span></article><article class="summary-card ${d.warnings?'alert':''}"><b>${esc(d.warnings)}</b><span>Inconsistencias</span></article><article class="summary-card"><b>${esc(items.length)}</b><span>Total detectado</span></article></div><section class="card" id="review-regularization" style="margin-top:1rem" aria-label="Propuestas de regularización"><div class="head"><div><h2>${esc(t('f062Review.title'))}</h2><p class="muted">${esc(t('f062Review.description'))}</p></div><span class="subtle">${esc(t('f062Review.staffOnly'))}</span></div>${proposalHtml}</section><section class="card" style="margin-top:1rem"><div class="tablebox compact-table"><table class="table responsive-data-table"><thead><tr><th>Nivel</th><th>Comprobación</th><th>Detalle</th><th>Acción</th></tr></thead><tbody>${items.map((x,i)=>{const fix=['MOTO_CON_SLOT','MOTO_QR_ACTIVO','TEMPORAL_NO_ACTIVO','MATRICULA_DUPLICADA'].includes(x.code);return `<tr><td><span class="status ${x.severity==='Error'?'bad':''}">${esc(x.severity)}</span></td><td><b>${esc(x.label)}</b><span class="subtle">${esc(x.code)}</span></td><td>${esc(x.detail||'—')}</td><td><div class="actions"><button class="secondary review-open" data-i="${i}">Ir al registro</button>${fix?`<button class="review-fix" data-i="${i}">Corregir</button>`:''}</div></td></tr>`}).join('')}</tbody></table>${items.length?'':'<div class="empty">No se detectaron inconsistencias.</div>'}</div></section>`;
+  document.querySelectorAll('.review-regularization-case').forEach(button=>button.onclick=()=>{
+    const row=proposals.find(item=>item.ID_Incidencia===button.dataset.id);
+    if(!row||parkingVerifiedRegularizationProposals([row]).length!==1)return;
+    state.cache.incidentFocus=row.ID_Incidencia;
+    go('incidents'); // Existing detail and audited manual close workflow, no direct mutation.
+  });
   $('#review-refresh').onclick=consistencyReviewView;document.querySelectorAll('.review-open').forEach(b=>b.onclick=()=>openConsistencyItem(items[Number(b.dataset.i)]));document.querySelectorAll('.review-fix').forEach(b=>b.onclick=async()=>{const x=items[Number(b.dataset.i)],msg={MOTO_CON_SLOT:'Quitar el slot asignado a esta moto',MOTO_QR_ACTIVO:'Revocar el QR de esta moto',TEMPORAL_NO_ACTIVO:'Anular el temporal vigente',MATRICULA_DUPLICADA:'Consolidar los registros duplicados de esta matrícula (se creará backup)'}[x.code]||'Aplicar corrección';if(!confirm(`${msg}.\n\nSe registrará en Auditoría. ¿Continuar?`))return;busy(b);try{const out=await call('consistencyFix',{code:x.code,vehicleId:x.vehicleId});invalidateClientParkingData();toast(out.message||'Corrección aplicada.');consistencyReviewView()}catch(e){err(e);busy(b,false)}});
   }catch(e){err(e)}
 }
