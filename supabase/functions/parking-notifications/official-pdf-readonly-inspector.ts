@@ -17,7 +17,7 @@ type InspectorResult={
   mode:'READ_ONLY';canonical_exists:boolean;event_exists:boolean;
   snapshot_boundary_valid:boolean;
   canonical_bytes?:number;rendered_bytes?:number;
-  binary_comparison:'MATCH'|'NOT_BYTE_IDENTICAL_INCONCLUSIVE'|'NOT_PERFORMED';
+  binary_comparison:'MATCH'|'METADATA_ONLY_MATCH'|'NOT_BYTE_IDENTICAL_INCONCLUSIVE'|'NOT_PERFORMED';
   code:string;
 };
 function result(code:string,overrides:Partial<InspectorResult>={}):InspectorResult{
@@ -28,6 +28,52 @@ function result(code:string,overrides:Partial<InspectorResult>={}):InspectorResu
 function bytesEqual(a:Uint8Array,b:Uint8Array):boolean{
   return a.length===b.length&&a.every((byte,i)=>byte===b[i]);
 }
+// Conservative jsPDF metadata probe: never discard streams or rewrite PDFs.
+// Mask only recognized CreationDate and trailer ID spans of IDENTICAL length
+// at IDENTICAL byte offsets. Any other difference remains INCONCLUSIVE.
+// Deliberately refuse metadata-only classification if no matching spans exist.
+export function comparePdfMetadataOnly(original:Uint8Array,rendered:Uint8Array):
+  'EXACT'|'ONLY_CREATION_DATE_OR_TRAILER_ID'|'INCONCLUSIVE'{
+  if(bytesEqual(original,rendered))return 'EXACT';
+  if(original.length!==rendered.length)return 'INCONCLUSIVE';
+  // A binary string retains every original byte, including images and streams.
+  const binary=(bytes:Uint8Array)=>{
+    const parts:string[]=[];
+    for(let i=0;i<bytes.length;i+=8192)
+      parts.push(String.fromCharCode(...bytes.subarray(i,i+8192)));
+    return parts.join('');
+  };
+  const old=binary(original),now=binary(rendered);
+  // jsPDF creation date is stored as D:YYYYMMDDHHmmSS+HH'mm' (or Z).
+  // Trailer File ID is a pair of angle-bracketed hexadecimal identifiers.
+  const allowed=[
+    /\/CreationDate\s*\(D:\d{14}(?:Z|[+-]\d{2}'\d{2}')?\)/g,
+    /\/ID\s*\[\s*<[0-9a-fA-F]{32}>\s*<[0-9a-fA-F]{32}>\s*\]/g
+  ];
+  const spans:{start:number;end:number}[]=[];
+  for(const pattern of allowed){
+    const from=[...old.matchAll(pattern)],to=[...now.matchAll(pattern)];
+    if(from.length!==to.length||from.length>1)return 'INCONCLUSIVE';
+    for(let i=0;i<from.length;i++){
+      const left=from[i],right=to[i];
+      if(left.index!==right.index||left[0].length!==right[0].length)
+        return 'INCONCLUSIVE';
+      spans.push({start:left.index,end:left.index+left[0].length});
+    }
+  }
+  if(!spans.length)return 'INCONCLUSIVE';
+  // Check byte differences directly, so no change outside the exact recognized
+  // metadata spans can ever be classified as metadata-only.
+  let sawDifference=false;
+  for(let i=0;i<original.length;i++){
+    if(original[i]===rendered[i])continue;
+    sawDifference=true;
+    if(!spans.some(span=>i>=span.start&&i<span.end))
+      return 'INCONCLUSIVE';
+  }
+  return sawDifference?'ONLY_CREATION_DATE_OR_TRAILER_ID':'EXACT';
+}
+
 export async function inspect1713MstOfficialPdf(
   client:Client,
   renderer:typeof renderOfficialEventDocument=renderOfficialEventDocument
@@ -75,12 +121,17 @@ export async function inspect1713MstOfficialPdf(
     // Same renderer and SHA-verified photograph reader as DOC-01 production,
     // but no upload, no update and no ability to release an email.
     const expected=await renderer(snapshot,client);
-    return result(bytesEqual(canonicalBytes,expected)
-      ?'CANONICAL_BYTES_MATCH':'BINARY_DIFFERENCE_REQUIRES_DOCUMENT_REVIEW',{
-        ...base,rendered_bytes:expected.length,
-        binary_comparison:bytesEqual(canonicalBytes,expected)
-          ?'MATCH':'NOT_BYTE_IDENTICAL_INCONCLUSIVE'
-      });
+    const comparison=comparePdfMetadataOnly(canonicalBytes,expected);
+    const code=comparison==='EXACT'?'CANONICAL_BYTES_MATCH':
+      comparison==='ONLY_CREATION_DATE_OR_TRAILER_ID'
+        ?'ONLY_VOLATILE_PDF_METADATA_DIFFERS'
+        :'BINARY_DIFFERENCE_REQUIRES_DOCUMENT_REVIEW';
+    return result(code,{
+      ...base,rendered_bytes:expected.length,
+      binary_comparison:comparison==='EXACT'?'MATCH':
+        comparison==='ONLY_CREATION_DATE_OR_TRAILER_ID'
+          ?'METADATA_ONLY_MATCH':'NOT_BYTE_IDENTICAL_INCONCLUSIVE'
+    });
   }catch(error){
     const stable=String(error).match(/OFFICIAL_(?:PDF|EVENT)_[A-Z_]+/)?.[0]
       ||'RENDER_OR_EVIDENCE_CHECK_FAILED';
