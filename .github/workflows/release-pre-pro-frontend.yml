@@ -25,6 +25,8 @@ jobs:
         run: node --test tools/preprod-tests/pro-f09-f11-dossier-release.test.mjs
       - name: Validate 27 remotely recorded migration sources and exclude 16 unrecorded versions
         run: node --test tools/preprod-tests/pro-remote-applied-migrations-inventory.test.mjs
+      - name: Prevent PRO ADMIN/CONTROL and OWNER incident runtime ReferenceErrors
+        run: node --test tools/preprod-tests/pro-incident-owner-runtime-errors.test.mjs
       - name: Validate selective F07.1 PRO safety and F11 selector preservation
         run: node --test tools/preprod-tests/pro-f07-1-selective-off-promotion.test.mjs tools/preprod-tests/pro-f11-maintenance-situation-cause-selectors.test.mjs
       - run: npm test
