@@ -47,13 +47,15 @@ function bytesFrom(result){
  *
  * The private RPC must be separately installed and reviewed. Do not expose
  * the service client to browsers, owners, CONTROL or ADMIN.
+ * Do NOT expose private through PostgREST for one repair. An independent
+ * direct-PostgreSQL executor must be injected; no public wrapper is provided.
  */
 export function create1713MstStagedSupabaseAdapter({
- service,readOnlyEvidence,reviewerReference
+ service,readOnlyEvidence,reviewerReference,atomicDbExecutor
 }={}) {
  if(typeof readOnlyEvidence!=='function')failure('EVIDENCE_SOURCE_MISSING');
- if(!service?.storage?.from||typeof service?.schema!=='function')
-   failure('SERVICE_CLIENT_MISSING');
+ if(!service?.storage?.from)failure('SERVICE_CLIENT_MISSING');
+ if(typeof atomicDbExecutor!=='function')failure('PRIVATE_DB_EXECUTOR_MISSING');
  if(typeof reviewerReference!=='string'||!REVIEW.test(reviewerReference))
    failure('REVIEWER_REFERENCE_MISSING');
  const storage=service.storage.from(BUCKET);
@@ -86,16 +88,17 @@ export function create1713MstStagedSupabaseAdapter({
   bindAndAuditAtomic:async input=>{
     assertOneTarget(input);
     // Exactly one RPC. No separate update/insert, no state or mail writes.
-    const response=await service.schema('private').rpc(RPC_NAME,{
+    // Must execute via a trusted direct PostgreSQL connection. The RPC
+    // remains in private and is not exposed as an HTTP API.
+    const response=await atomicDbExecutor(RPC_NAME,{
       p_community_id:input.communityId,
       p_event_path:input.eventPath,
       p_canonical_sha256:input.expectedCanonicalSha256,
       p_reviewer_reference:reviewerReference
     });
-    if(response?.error)failure('ATOMIC_RPC_ERROR');
-    if(response?.data?.linked!==true||response?.data?.audited!==true)
+    if(response?.linked!==true||response?.audited!==true)
       failure('ATOMIC_RPC_UNCONFIRMED');
-    return response.data;
+    return response;
   }
  };
 }

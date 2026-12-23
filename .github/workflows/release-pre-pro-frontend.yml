@@ -41,6 +41,8 @@ jobs:
         run: node --test tools/preprod-tests/doc01-1713mst-supabase-adapter-staged.test.mjs
       - name: Validate integrated DOC-01 1713MST read-only preflight against source-of-truth fixtures
         run: node --test tools/preprod-tests/doc01-1713mst-readonly-preflight.test.mjs
+      - name: Guard final DOC-01 private-schema non-exposure and direct DB contract
+        run: node --test tools/preprod-tests/doc01-1713mst-final-security-gate.test.mjs
       - name: Validate staged DOC-01 atomic bind RPC is not a migration
         run: node --test tools/preprod-tests/doc01-1713mst-atomic-binding-staged.test.mjs
       - name: Prevent PRO ADMIN/CONTROL and OWNER incident runtime ReferenceErrors
