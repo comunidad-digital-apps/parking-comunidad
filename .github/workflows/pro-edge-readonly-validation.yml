@@ -6,6 +6,7 @@ on:
     paths:
       - 'supabase/functions/parking-notifications/**'
       - 'tools/preprod-tests/pro-edge-doc01-readonly-entry.test.mjs'
+      - 'tools/preprod-tests/pro-mail-operational-preflight-readonly.test.mjs'
       - '.github/workflows/pro-edge-readonly-validation.yml'
 permissions:
   contents: read
@@ -22,5 +23,7 @@ jobs:
         run: node --test tools/preprod-tests/pro-edge-doc01-readonly-entry.test.mjs
       - name: Validate DOC-01 immediate PDF parity and retained PRO mail guard
         run: node --test tools/preprod-tests/pro-edge-doc01-immediate-pdf-parity.test.mjs
+      - name: Validate ROOT-only mail preflight and PRO kill switch
+        run: node --test tools/preprod-tests/pro-mail-operational-preflight-readonly.test.mjs
       - name: Type check full PRO notifications function and inspector
         run: deno check --node-modules-dir=auto supabase/functions/parking-notifications/index.ts
