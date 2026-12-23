@@ -10,7 +10,12 @@ test('F07.1 advisory settings use existing settings writer and default OFF',()=>
  assert.match(s,/IncidenciaPlazoPropuestaDias/);
  assert.match(s,/value < 1 \|\| value > 90/);
  assert.match(ui,/Desactivado inicialmente/);
- assert.match(source,/F07\.1 · Revisión por plazo/);
+ assert.match(source,/t\('common\.deadlineConfigTitle'\)/);
+ assert.match(source,/t\('common\.deadlineConfigEnabled'\)/);
+ assert.match(source,/t\('common\.deadlineConfigDays'\)/);
+ const dictionary=read('assets/js/i18n.js');
+ assert.match(dictionary,/deadlineConfigTitle:'F07\.1 · Revisión por plazo'/);
+ assert.match(dictionary,/deadlineConfigTitle:'F07\.1 · Time-based review'/);
  assert.match(source,/IncidenciaPlazoPropuestaActiva/);
  assert.match(source,/IncidenciaPlazoPropuestaDias/);
  assert.match(ui,/Solo muestra propuestas orientativas/);
