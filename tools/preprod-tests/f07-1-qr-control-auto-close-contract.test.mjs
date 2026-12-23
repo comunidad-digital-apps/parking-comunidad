@@ -15,3 +15,10 @@ test('OFF until explicitly configured, reuse existing scanner RPC',()=>{
  assert.doesNotMatch(sql,/create or replace function/i);
  assert.match(read('assets/js/supabase/settings.js'),/IncidenciaAutoRegularizacionQRActiva/);
 });
+
+test('F07.1 UUID selection uses supported PostgreSQL aggregate, without modifying original historical migrations',()=>{
+  const patch=read('supabase/migrations/20261223180000_f07_1_qr_unique_uuid_selection.sql');
+  assert.match(patch,/count\(\*\),\(array_agg\(i\.id\)\)\[1\]/);
+  assert.match(patch,/F07_1_QR_VALID_CONTROL_AUTO_CLOSE/);
+  assert.match(patch,/pg_get_functiondef/);
+});
