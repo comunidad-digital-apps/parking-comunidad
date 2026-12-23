@@ -51,7 +51,8 @@ async function call(role,path,body,method='POST'){
   const response=await fetch(endpoint+path,{
     method,headers:{apikey:cfg.ANON_KEY,
       authorization:'Bearer '+(role==='anon'?cfg.ANON_KEY:tokens[role]),
-      'content-type':'application/json',prefer:'return=minimal'},
+      'content-type':'application/json',
+      ...(path.startsWith('/rpc/')?{}:{prefer:'return=minimal'})},
     ...(body===undefined?{}:{body:JSON.stringify(body)}),
     redirect:'error',signal:AbortSignal.timeout(12000)
   });
