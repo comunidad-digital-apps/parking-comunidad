@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const migration=readFileSync('supabase/migrations/20261223220000_fix_consistency_report_permanent_qr.sql','utf8');
+const migration=readFileSync('tools/release/proposals/f06_qr_consistency_PERMANENT_QR_INSTALL_ONLY_AFTER_APPROVAL.sql','utf8');
 const readonly=readFileSync('tools/release/audit_consistency_permanent_qr_READONLY.sql','utf8');
 
 test('F06-QR-01 modifies only the installed consistency RPC under strict guards',()=>{
@@ -13,6 +13,7 @@ test('F06-QR-01 modifies only the installed consistency RPC under strict guards'
   assert.match(migration,/SECURITY DEFINER contract differs/);
   assert.match(migration,/ADMIN\/ROOT authorization contract differs/);
   assert.match(migration,/NO_ACTIVO_CON_ACCESO/);
+  assert.match(readFileSync('tools/release/test-consistency-qr-isolated.mjs','utf8'),/ROLLBACK;/);
   assert.doesNotMatch(migration,/\b(update|delete from|insert into|truncate|drop table|alter table)\s+public\.(vehicles|incidents)\b/i);
   assert.doesNotMatch(readonly,/\b(update|delete from|insert into|truncate|drop|alter)\b/i);
 });

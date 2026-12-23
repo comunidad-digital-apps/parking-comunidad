@@ -23,7 +23,7 @@ Estas dos filas son falsos positivos de la regla antigua. **No editar vehículos
 
 ## Implementación propuesta
 
-`supabase/migrations/20261223220000_fix_consistency_report_permanent_qr.sql` reemplaza únicamente el predicado antiguo dentro de la definición actualmente instalada por `pg_get_functiondef`. Si el texto exacto no coincide, se repite, o no se encuentra el contrato ADMIN/ROOT/SECURITY DEFINER, **aborta** sin cambiar la función. Utiliza `CREATE OR REPLACE FUNCTION` del propio texto existente: evita sobrescribir comprobaciones posteriores ajenas.
+`tools/release/proposals/f06_qr_consistency_PERMANENT_QR_INSTALL_ONLY_AFTER_APPROVAL.sql` reemplaza únicamente el predicado antiguo dentro de la definición actualmente instalada por `pg_get_functiondef`. Si el texto exacto no coincide, se repite, o no se encuentra el contrato ADMIN/ROOT/SECURITY DEFINER, **aborta** sin cambiar la función. Utiliza `CREATE OR REPLACE FUNCTION` del propio texto existente: evita sobrescribir comprobaciones posteriores ajenas.
 
 **No aplicar mediante `supabase db push` ni con reparación masiva del historial de migraciones.** Ejecutar solo tras aprobación específica de SQL y verificación previa de `tools/release/audit_consistency_permanent_qr_READONLY.sql`; gestionar el registro de la migración de manera explícita según el plan de auditoría de las 16 migraciones exclusivas de PRE.
 
@@ -34,3 +34,6 @@ Estas dos filas son falsos positivos de la regla antigua. **No editar vehículos
 3. Ejecutar el script READONLY sobre Supabase compartido, revisar huella y número de anomalías.
 4. Solicitar aprobación separada para ejecutar la migración única, nunca como efecto automático del merge.
 5. Tras instalación aprobada, comprobar Revisión de datos PRE y PRO, 1272HVX y 7127NNN ausentes del diagnóstico, sin cambio en ninguno de sus registros.
+
+
+**CI**: Propuesta fuera de supabase/migrations. Se prueba en PostgreSQL local 127.0.0.1:54322 mediante transacción BEGIN/ROLLBACK desde tools/release/test-consistency-qr-isolated.mjs. El merge no instala SQL remoto.

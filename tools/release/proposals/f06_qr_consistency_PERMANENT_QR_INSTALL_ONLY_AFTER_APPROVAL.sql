@@ -1,6 +1,6 @@
 -- F06-QR-01: Align the read-only consistency diagnostic with permanent QR rules.
--- PRE and PRO share one Supabase database. Do NOT deploy automatically or run
--- supabase db push. A separate, explicit installation approval is required.
+-- PRE and PRO share one Supabase database. Do NOT execute without independent approval.
+-- This proposal is OUTSIDE supabase/migrations to avoid automatic installation.
 --
 -- This changes only the NO_ACTIVO_CON_ACCESO predicate inside the existing RPC.
 -- The live definition confirmed on 2026-12-23 has MD5:

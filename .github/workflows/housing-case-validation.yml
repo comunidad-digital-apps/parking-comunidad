@@ -157,6 +157,8 @@ jobs:
         run: supabase --version
       - name: Start isolated Supabase
         run: supabase start
+      - name: Test proposed QR consistency patch in isolated PostgreSQL with rollback
+        run: node tools/release/test-consistency-qr-isolated.mjs
       - name: Validate F07.1 production-installation preflight in isolated PostgreSQL
         run: node tools/f07_1/test-install-preflight-isolated.mjs
 
