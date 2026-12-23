@@ -37,6 +37,8 @@ jobs:
         run: node --test tools/preprod-tests/doc01-1713mst-repair-decision.test.mjs
       - name: Test DOC-01 exact-byte staged repair in isolated mocks (no PROD adapter)
         run: node --test tools/preprod-tests/doc01-1713mst-exact-copy-staged.test.mjs
+      - name: Validate staged DOC-01 atomic bind RPC is not a migration
+        run: node --test tools/preprod-tests/doc01-1713mst-atomic-binding-staged.test.mjs
       - name: Prevent PRO ADMIN/CONTROL and OWNER incident runtime ReferenceErrors
         run: node --test tools/preprod-tests/pro-incident-owner-runtime-errors.test.mjs
       - name: Validate PRE shared owner incident UI, PDFs and scoped history
