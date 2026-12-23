@@ -72,3 +72,55 @@ Deno.test('evidence mismatch: fail closed without changes',async()=>{
  assert(r.code==='OFFICIAL_PDF_IMAGE_HASH_MISMATCH','no document modification');
  assert(f.counts().writes===0,'no writes');
 });
+
+Deno.test('metadata-only mismatch: allows ONLY jsPDF CreationDate and trailer ID',async()=>{
+ const example=(date:string,id:string)=>pdf(
+   'body=unchanged /CreationDate (D:'+date+
+   "+02'00') trailer /ID [<"+id+"><"+id+">]  "
+ );
+ const a=example('20261217095337','a'.repeat(32));
+ const b=example('20261223174705','b'.repeat(32));
+ const f=fake({stored:a});
+ const r=await inspect1713MstOfficialPdf(f.client as never,
+   (async()=>b) as never);
+ assert(r.code==='ONLY_VOLATILE_PDF_METADATA_DIFFERS','recognized metadata only');
+ assert(r.binary_comparison==='METADATA_ONLY_MATCH','metadata-only result');
+ assert(f.counts().writes===0,'no writes');
+});
+
+Deno.test('PDF body difference with matching metadata remains inconclusive',async()=>{
+ const withBody=(text:string)=>pdf(
+   'body='+text.padEnd(12,'_')+
+   " /CreationDate (D:20261217095337+02'00') /ID [<"+
+   'a'.repeat(32)+'><'+'a'.repeat(32)+'>]'
+ );
+ const stored=withBody('ORIGINAL');
+ const rendered=withBody('MODIFIED');
+ const f=fake({stored});
+ const r=await inspect1713MstOfficialPdf(f.client as never,
+   (async()=>rendered) as never);
+ assert(r.code==='BINARY_DIFFERENCE_REQUIRES_DOCUMENT_REVIEW',
+   'content must not be hidden by metadata probe');
+ assert(r.binary_comparison==='NOT_BYTE_IDENTICAL_INCONCLUSIVE','inconclusive');
+ assert(f.counts().writes===0,'no writes');
+});
+
+Deno.test('different sizes, missing metadata, and malformed metadata cannot pass',async()=>{
+ const valid=pdf(
+   "body /CreationDate (D:20261217095337+02'00') /ID [<"+
+   'a'.repeat(32)+'><'+'a'.repeat(32)+'>]'
+ );
+ const cases=[
+   pdf('same body but shorter'),
+   pdf('body without recognized metadata'),
+   pdf("body /CreationDate (D:invalid) /ID [<nothex><nothex>]")
+ ];
+ for(const candidate of cases){
+   const f=fake({stored:valid});
+   const r=await inspect1713MstOfficialPdf(f.client as never,
+     (async()=>candidate) as never);
+   assert(r.binary_comparison==='NOT_BYTE_IDENTICAL_INCONCLUSIVE',
+     'must not claim metadata-only');
+   assert(f.counts().writes===0,'no writes');
+ }
+});

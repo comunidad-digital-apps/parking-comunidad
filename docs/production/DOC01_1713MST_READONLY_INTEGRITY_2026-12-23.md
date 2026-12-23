@@ -25,3 +25,11 @@ El inspector lee el snapshot sellado, descarga el canónico y las fotografías p
 - `SNAPSHOT_OR_DISPATCH_BOUNDARY_MISMATCH` o `CANONICAL_MISSING_OR_UNREADABLE`: bloqueo documental.
 
 **Seguridad operativa:** integrar código en PRE no equivale a desplegar Edge. La publicación y posterior invocación sobre la base compartida requieren autorización expresa y comprobación de permisos; ninguna se realiza mediante este PR. No activar correos, automáticos F07.1 ni el preparador general. Ningún código altera o «repara» el PDF histórico. Tras el diagnóstico, resolver documentalmente de forma separada.
+
+## Seguimiento de bytes iguales en tamaño pero no idénticos
+
+El 23/12/2026 la inspección ROOT de 1713MST devolvió `BINARY_DIFFERENCE_REQUIRES_DOCUMENT_REVIEW` con **533548 bytes** tanto para canónico como para renderizado en memoria. No significa que el documento sea incorrecto.
+
+Esta ampliación añade una clasificación conservadora: `ONLY_VOLATILE_PDF_METADATA_DIFFERS` / `METADATA_ONLY_MATCH` únicamente si **cada byte distinto** cae dentro de campos reconocidos, de igual longitud y posición, `/CreationDate` o `/ID` del PDF de jsPDF. Cualquier otro cambio, ausencia de esos campos, longitud diferente o formato inesperado conserva `BINARY_DIFFERENCE_REQUIRES_DOCUMENT_REVIEW`.
+
+La clasificación de metadatos **no sustituye la revisión jurídica/documental** y no autoriza crear el PDF del evento, enlazar el despacho, sobrescribir Storage, reenviar emails o cerrar incidencias. Requiere desplegar una nueva Edge bajo aprobación específica y repetir la inspección solo lectura con ROOT. No se hacen cambios en Supabase con este PR.
