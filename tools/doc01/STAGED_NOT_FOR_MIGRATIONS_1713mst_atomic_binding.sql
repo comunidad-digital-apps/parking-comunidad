@@ -29,7 +29,7 @@ BEGIN
     RAISE EXCEPTION 'DOC01_BIND_FORBIDDEN';
   END IF;
   IF p_community_id IS NULL OR
-     (p_canonical_sha256 IS NULL OR p_canonical_sha256 !~ '^[0-9a-f]{64}
+     (p_canonical_sha256 IS NULL OR p_canonical_sha256 !~ '^[0-9a-f]{64}$') OR
      length(btrim(coalesce(p_reviewer_reference,'')))<12 THEN
     RAISE EXCEPTION 'DOC01_BIND_REVIEW_EVIDENCE_REQUIRED';
   END IF;
@@ -88,8 +88,20 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'DOC01_BIND_STORAGE_OBJECTS_NOT_VERIFIED';
   END IF;
-  -- Safe retry: an existing correct link is a no-op, never an audit duplicate.
+  -- A correct pre-existing attachment is idempotent ONLY if a matching
+  -- audit record is present, otherwise fail closed on unaudited external links.
   IF v_dispatch.attachment_path=v_expected_path THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.audit_log a
+      WHERE a.community_id=p_community_id
+        AND a.action='DOC01_EVENT_PDF_BINDING'
+        AND a.entity='parking_notification_dispatch'
+        AND a.entity_id=v_dispatch.id::text
+        AND a.field='attachment_path' AND a.new_value=v_expected_path
+        AND a.metadata->>'canonical_sha256'=p_canonical_sha256
+    ) THEN
+      RAISE EXCEPTION 'DOC01_BIND_MISSING_PRIOR_AUDIT';
+    END IF;
     RETURN jsonb_build_object('linked',true,'audited',true,'already_linked',true);
   END IF;
   IF v_dispatch.attachment_path IS NOT NULL THEN
