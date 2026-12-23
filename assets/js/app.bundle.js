@@ -6013,10 +6013,12 @@ async function incidents(openId=''){
         '<div class="field"><label>'+esc(c.infraction)+'</label><input name="InfractionPlate" value="'+esc(r.MatriculaInfraccion||'')+'"></div>'+
         '<div class="field"><label>'+esc(c.authorized)+'</label><input name="AuthorizedPlate" value="'+esc(r.MatriculaAutorizada||'')+'"></div>'+
         '<div class="field"><label>'+esc(c.related)+'</label><input name="RelatedPlate" value="'+esc(r.MatriculaRelacionada||'')+'"></div>'+
-        '<div class="field"><label>'+esc(c.type)+'</label><select name="Type">'+typeOptions+'</select></div>'+
+        '<div class="field"><label>'+esc(c.type)+'</label><select name="Type" id="root-maint-type">'+typeOptions+'</select></div>'+
         '<div class="field"><label>'+esc(c.priority)+'</label><select name="Priority">'+priorityOptions+'</select></div>'+
-        '<div class="field"><label>'+esc(c.situation)+'</label><input name="Situation" value="'+esc(r.Situacion||'')+'"></div>'+
-        '<div class="field"><label>'+esc(c.cause)+'</label><input name="Cause" value="'+esc(r.Causa||'')+'"></div>'+
+        '<div class="field"><label>'+esc(c.situation)+'</label><select name="Situation" id="root-maint-situation"></select></div>'+
+        `<div class="field hide" id="root-maint-situation-custom-field" hidden><label>${esc(uiText('Otra situación'))}</label><input id="root-maint-situation-custom" autocomplete="off"></div>`+
+        '<div class="field"><label>'+esc(c.cause)+'</label><select name="Cause" id="root-maint-cause"></select></div>'+
+        `<div class="field hide" id="root-maint-cause-custom-field" hidden><label>${esc(uiText('Otra causa'))}</label><input id="root-maint-cause-custom" autocomplete="off"></div>`+
         '<div class="field wide"><label>'+esc(c.description)+'</label><textarea name="Description">'+esc(r.Descripcion||'')+'</textarea></div>'+
         '<div class="field wide"><label>'+esc(c.reason)+'</label><textarea name="Reason" required placeholder="'+esc(c.reasonHint)+'"></textarea></div>'+
         '<div class="wide actions"><button type="button" class="secondary" id="root-maint-preview">'+esc(c.preview)+'</button>'+
@@ -6025,6 +6027,46 @@ async function incidents(openId=''){
       bindAssignment(r);
       const form=$('#root-maint-form'),previewButton=$('#root-maint-preview'),applyButton=$('#root-maint-apply'),resultBox=$('#root-maint-result');
       let reviewed=null;
+      const rootType=$('#root-maint-type');
+      const correctionFields=[
+        {name:'Situation',label:c.situation,select:$('#root-maint-situation'),
+          custom:$('#root-maint-situation-custom'),wrapper:$('#root-maint-situation-custom-field'),
+          initial:r.Situacion||''},
+        {name:'Cause',label:c.cause,select:$('#root-maint-cause'),
+          custom:$('#root-maint-cause-custom'),wrapper:$('#root-maint-cause-custom-field'),
+          initial:r.Causa||''}
+      ];
+      const rootCustomMarker='__root_custom__';
+      let optionsReady=false;
+      const updateCustomVisibility=item=>{
+        const active=item.select.value===rootCustomMarker;
+        item.wrapper.hidden=!active;
+        item.wrapper.classList.toggle('hide',!active);
+      };
+      const refreshRootChoices=()=>{
+        for(const item of correctionFields){
+          const wasCustom=optionsReady&&item.select.value===rootCustomMarker;
+          const current=optionsReady
+            ? (wasCustom?item.custom.value:item.select.value)
+            : item.initial;
+          const values=incidentRootCorrectionOptionsClient(rootType.value,item.name,rows,current);
+          item.select.innerHTML='<option value="">'+esc(uiText('Sin especificar'))+'</option>'+
+            values.map(value=>'<option value="'+esc(value)+'">'+esc(uiText(value))+'</option>').join('')+
+            `<option value="${rootCustomMarker}">${esc(uiText('Otra opción (escribir)'))}</option>`;
+          item.select.value=wasCustom?rootCustomMarker:(values.includes(current)?current:'');
+          updateCustomVisibility(item);
+        }
+        optionsReady=true;
+      };
+      const correctionValue=item=>{
+        if(item.select.value!==rootCustomMarker)return String(item.select.value||'').trim();
+        const value=String(item.custom.value||'').trim();
+        if(!value)throw new Error(uiText('Escribe un valor para la opción personalizada.')+' ('+item.label+')');
+        return value;
+      };
+      rootType.addEventListener('change',refreshRootChoices);
+      for(const item of correctionFields)item.select.addEventListener('change',()=>updateCustomVisibility(item));
+      refreshRootChoices();
       const same=(a,b)=>String(a??'').trim()===String(b??'').trim();
       const samePlate=(a,b)=>normalizePlateClient(a||'')===normalizePlateClient(b||'');
       const payload=()=>{
@@ -6035,8 +6077,10 @@ async function incidents(openId=''){
         if(!samePlate(data.AuthorizedPlate,r.MatriculaAutorizada))patch.authorized_plate=normalizePlateClient(data.AuthorizedPlate||'');
         if(!samePlate(data.RelatedPlate,r.MatriculaRelacionada))patch.related_plate=normalizePlateClient(data.RelatedPlate||'');
         if(!same(data.Type,r.Tipo))patch.type=String(data.Type||'').trim();
-        if(!same(data.Situation,r.Situacion))patch.situation=String(data.Situation||'').trim();
-        if(!same(data.Cause,r.Causa))patch.cause=String(data.Cause||'').trim();
+        const situation=correctionValue(correctionFields[0]);
+        const cause=correctionValue(correctionFields[1]);
+        if(!same(situation,r.Situacion))patch.situation=situation;
+        if(!same(cause,r.Causa))patch.cause=cause;
         if(!same(data.Description,r.Descripcion))patch.description=String(data.Description||'').trim();
         if(!same(data.Priority,r.Prioridad))patch.priority=String(data.Priority||'').trim();
         const secondaryId=String(data.SecondaryId||'').trim();
@@ -6613,6 +6657,26 @@ async function incidents(openId=''){
 function incidentTypeFromStatus(status){const map={'MATRICULA NO REGISTRADA':'Matrícula no registrada','QR REVOCADO':'Acceso no autorizado','NO AUTORIZADO':'Acceso no autorizado','MATRICULA TEMPORAL NO VIGENTE':'Acceso no autorizado','MATRICULA HABITUAL NO VIGENTE':'Acceso no autorizado','VEHICULO DESASIGNADO':'Acceso no autorizado','VEHICULO INACTIVO':'Acceso no autorizado','VEHICULO SUSPENDIDO':'Acceso no autorizado','VEHICULO DE BAJA':'Acceso no autorizado'};return map[status]||''}
 function incidentSituationFromStatus(status){const map={'MATRICULA NO REGISTRADA':'Matrícula no registrada','QR REVOCADO':'QR revocado','NO AUTORIZADO':'Otra condición de autorización','MATRICULA TEMPORAL NO VIGENTE':'Matrícula no vigente','MATRICULA HABITUAL NO VIGENTE':'Matrícula no vigente','VEHICULO DESASIGNADO':'Vehículo desasignado','VEHICULO INACTIVO':'Vehículo desasignado','VEHICULO SUSPENDIDO':'Vehículo suspendido','VEHICULO DE BAJA':'Vehículo de baja'};return map[status]||''}
 function incidentSituationOptionsClient(type){const map={'Acceso no autorizado':['Vehículo suspendido','Vehículo de baja','QR revocado','Matrícula no vigente','Otra condición de autorización'],'QR no disponible':['QR no presentado','QR ilegible'],'Uso indebido':['Cesión de QR','Uso de QR ajeno'],'Vehículo inmovilizado / posible abandono':['Posible abandono','Vehículo inmovilizado','Avería prolongada'],'Estacionamiento o ubicación indebida':['Bloquea acceso / vías','Moto fuera de zona autorizada','Plaza incorrecta','Zona común'],'Fuga / pérdida de líquidos':['Aceite','Refrigerante','Combustible','Otro líquido']};return map[type]||[]}
+/* ROOT correction suggestions reuse known categories plus historic values.
+ * A choice remains unchanged unless ROOT explicitly confirms a correction. */
+function incidentCauseOptionsClient(type){
+  const map={
+    'Matrícula no registrada':['Matrícula no registrada','Vehículo observado usando QR ajeno'],
+    'Acceso no autorizado':['Vehículo desasignado','Vehículo suspendido','Vehículo de baja','QR revocado',
+      'Matrícula temporal no vigente','Matrícula habitual no vigente','No autorizado',
+      'Vehículo o vivienda no activa','Vehículo sin slot autorizado'],
+    'QR no presentado':['Identificación realizada por matrícula'],
+    'QR no corresponde con matrícula':['Se utilizó el QR de otro vehículo del mismo propietario'],
+    'Uso indebido':['QR utilizado por otro vehículo','QR perteneciente a otro propietario']
+  };
+  return map[type]||[];
+}
+function incidentRootCorrectionOptionsClient(type,field,records=[],current=''){
+  const property=field==='Situation'?'Situacion':'Causa';
+  const defined=field==='Situation'?incidentSituationOptionsClient(type):incidentCauseOptionsClient(type);
+  const historical=(records||[]).filter(row=>row.Tipo===type).map(row=>row[property]);
+  return [...new Set([...defined,...historical,current].map(x=>String(x||'').trim()).filter(Boolean))];
+}
 function incidentTypesForContext(p){
   const observational=['Vehículo inmovilizado / posible abandono','Estacionamiento o ubicación indebida','Fuga / pérdida de líquidos'],v=p.vehicle||{},status=p.status||'',source=p.source||'Manual',contextual=incidentTypeFromStatus(status);
   if(source==='Manual'&&!status)return ['Otro',...observational];
