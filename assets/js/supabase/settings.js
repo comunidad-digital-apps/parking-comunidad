@@ -17,6 +17,10 @@
       'IncidenciaAtencionDesde',
       'IncidenciaAltaDesde',
       'IncidenciaCriticaDesde',
+      'IncidenciaPlazoPropuestaActiva',
+      'IncidenciaAutoRegularizacionQRActiva',
+      'IncidenciaAutoRegularizacionVehiculoActiva',
+      'IncidenciaPlazoPropuestaDias',
       'ColorPrincipal',
       'ColorSecundario',
       'ColorAcento'
@@ -25,7 +29,8 @@
     const NUMERIC_KEYS = new Set([
       'IncidenciaAtencionDesde',
       'IncidenciaAltaDesde',
-      'IncidenciaCriticaDesde'
+      'IncidenciaCriticaDesde',
+      'IncidenciaPlazoPropuestaDias'
     ]);
 
     function normalizeSettingsPayload(payload = {}) {
@@ -41,10 +46,18 @@
             throw new Error(`El valor de ${key} no es válido.`);
           }
 
+          if (key === 'IncidenciaPlazoPropuestaDias' &&
+              (!Number.isInteger(value) || value < 1 || value > 90)) {
+            throw new Error('El plazo de propuesta debe estar entre 1 y 90 días.');
+          }
           out[key] = Math.trunc(value);
           continue;
         }
 
+        if (['IncidenciaPlazoPropuestaActiva','IncidenciaAutoRegularizacionQRActiva','IncidenciaAutoRegularizacionVehiculoActiva'].includes(key) &&
+            !['true','false'].includes(String(payload[key]))) {
+          throw new Error('El indicador debe ser true o false.');
+        }
         out[key] = String(payload[key] ?? '').trim();
       }
 
