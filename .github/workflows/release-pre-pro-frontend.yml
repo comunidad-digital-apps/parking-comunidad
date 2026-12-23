@@ -31,6 +31,8 @@ jobs:
         run: node --test tools/preprod-tests/pro-effective-sql-audit-readonly.test.mjs
       - name: Validate targeted DOC-01 1713MST forensic read-only query
         run: node --test tools/preprod-tests/doc01-1713mst-binding-readonly.test.mjs
+      - name: Verify DOC-01 original Storage SHA256 proof remains ROOT-only and read-only
+        run: node --test tools/preprod-tests/doc01-1713mst-storage-sha256-readonly.test.mjs
       - name: Verify DOC-01 immutable repair decision is offline and fail-closed
         run: node --test tools/preprod-tests/doc01-1713mst-repair-decision.test.mjs
       - name: Prevent PRO ADMIN/CONTROL and OWNER incident runtime ReferenceErrors
