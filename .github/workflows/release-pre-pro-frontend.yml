@@ -27,6 +27,8 @@ jobs:
         run: node --test tools/preprod-tests/pro-remote-applied-migrations-inventory.test.mjs
       - name: Prevent PRO ADMIN/CONTROL and OWNER incident runtime ReferenceErrors
         run: node --test tools/preprod-tests/pro-incident-owner-runtime-errors.test.mjs
+      - name: Validate PRE shared owner incident UI, PDFs and scoped history
+        run: node --test tools/preprod-tests/pro-owner-pre-shared-ui-parity.test.mjs tools/preprod-tests/pro-owner-authorized-incident-history.test.mjs tools/preprod-tests/pro-owner-incident-detail-readonly.test.mjs
       - name: Validate selective F07.1 PRO safety and F11 selector preservation
         run: node --test tools/preprod-tests/pro-f07-1-selective-off-promotion.test.mjs tools/preprod-tests/pro-f11-maintenance-situation-cause-selectors.test.mjs
       - run: npm test
