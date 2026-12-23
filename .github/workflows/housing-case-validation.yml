@@ -130,7 +130,7 @@ jobs:
           deno test --allow-read --node-modules-dir=auto tools/preprod-tests/f07-real-official-pdf-render.test.ts > f07-pdf-real.log 2>&1
           result=$?
           cat f07-pdf-real.log
-          summary=$(node -e 'const fs=require("fs");const t=fs.readFileSync("f07-pdf-real.log","utf8").replace(/\\x1b\\[[0-9;]*m/g,"");const lines=t.split("\\n");const hit=lines.find(x=>x.includes("F07_ROOT_CAUSE:"))||lines.find(x=>/TypeError:|RangeError:|AssertionError:|OFFICIAL_PDF_|OFFICIAL_EVENT_|error: Uncaught/.test(x))||lines.find(x=>x.includes("FAILED"))||"Unknown";process.stdout.write(hit.trim().slice(0,125))')
+          summary=$(node -e 'const fs=require("fs");const t=fs.readFileSync("f07-pdf-real.log","utf8");const lines=t.split(String.fromCharCode(10));const hit=lines.find(x=>x.includes("F07_ROOT_CAUSE:"))||lines.find(x=>/TypeError:|RangeError:|AssertionError:|OFFICIAL_PDF_|OFFICIAL_EVENT_/.test(x))||lines.find(x=>x.includes("FAILED"))||"Unknown";process.stdout.write(hit.trim().slice(0,125))')
           if [ -z "$summary" ]; then summary=$(tail -n 3 f07-pdf-real.log | head -c 125); fi
           export RESULT="$result" SUMMARY="$summary"
           node -e 'const fs=require("fs");fs.writeFileSync("f07-pdf-status.json",JSON.stringify({state:process.env.RESULT==="0"?"success":"failure",description:(process.env.SUMMARY||"unknown").slice(0,140),context:"parking-official-real-pdf"}))'
