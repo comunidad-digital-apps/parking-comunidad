@@ -21,7 +21,7 @@ CREATE TABLE public.parking_notification_dispatch(
 );
 CREATE TABLE public.audit_log(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),community_id uuid NOT NULL,
- action text NOT NULL,entity text NOT NULL,entity_id text,
+ action text NOT NULL,entity text NOT NULL,entity_id uuid,
  field text,previous_value text,new_value text,observations text,
  metadata jsonb NOT NULL DEFAULT '{}'::jsonb
 );

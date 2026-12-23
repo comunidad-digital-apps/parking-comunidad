@@ -96,7 +96,7 @@ BEGIN
       WHERE a.community_id=p_community_id
         AND a.action='DOC01_EVENT_PDF_BINDING'
         AND a.entity='parking_notification_dispatch'
-        AND a.entity_id=v_dispatch.id::text
+        AND a.entity_id=v_dispatch.id
         AND a.field='attachment_path' AND a.new_value=v_expected_path
         AND a.metadata->>'canonical_sha256'=p_canonical_sha256
     ) THEN
@@ -120,7 +120,7 @@ BEGIN
     previous_value,new_value,observations,metadata
   ) VALUES (
     p_community_id,'DOC01_EVENT_PDF_BINDING','parking_notification_dispatch',
-    v_dispatch.id::text,'attachment_path',NULL,v_expected_path,
+    v_dispatch.id,'attachment_path',NULL,v_expected_path,
     '1713MST: immutable canonical exact-byte event binding after independent review',
     jsonb_build_object('incident_id',v_incident.id,
       'dispatch_id',v_dispatch.id,'canonical_sha256',p_canonical_sha256,
