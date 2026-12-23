@@ -17,6 +17,11 @@ type InspectorResult={
   mode:'READ_ONLY';canonical_exists:boolean;event_exists:boolean;
   snapshot_boundary_valid:boolean;
   canonical_bytes?:number;rendered_bytes?:number;
+  // SHA-256 is computed from the exact PDF bytes downloaded directly from private Storage.
+  canonical_sha256?:string;
+  // Counts snapshot references; hashes are verified by the production renderer.
+  evidence_reference_count?:number;
+  evidence_sha256_verified?:boolean;
   binary_comparison:'MATCH'|'METADATA_ONLY_MATCH'|'NOT_BYTE_IDENTICAL_INCONCLUSIVE'|'NOT_PERFORMED';
   code:string;
 };
@@ -117,6 +122,18 @@ export async function inspect1713MstOfficialPdf(
   const tail=new TextDecoder().decode(canonicalBytes.slice(-4096));
   if(canonicalBytes.length<100||prefix!=='%PDF-'||!tail.includes('%%EOF'))
     return result('CANONICAL_INVALID_PDF_SIGNATURE',base);
+  // Calculate over the original Storage download, never the transient jsPDF render.
+  // Copy to a dedicated ArrayBuffer for consistent WebCrypto typing in Deno.
+  const hashBuffer=new Uint8Array(canonicalBytes.length);
+  hashBuffer.set(canonicalBytes);
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',hashBuffer.buffer as ArrayBuffer));
+  const canonicalSha256=[...digest].map(n=>n.toString(16).padStart(2,'0')).join('');
+  const evidenceRefs=[
+    ...snapshot.case.Fotos,
+    ...snapshot.case.Seguimientos.flatMap((f:{Fotos:Array<{path:string;sha256:string}>})=>f.Fotos)
+  ];
+  const provenance={...base,canonical_sha256:canonicalSha256,
+    evidence_reference_count:evidenceRefs.length};
   try{
     // Same renderer and SHA-verified photograph reader as DOC-01 production,
     // but no upload, no update and no ability to release an email.
@@ -127,7 +144,9 @@ export async function inspect1713MstOfficialPdf(
         ?'ONLY_VOLATILE_PDF_METADATA_DIFFERS'
         :'BINARY_DIFFERENCE_REQUIRES_DOCUMENT_REVIEW';
     return result(code,{
-      ...base,rendered_bytes:expected.length,
+      ...provenance,rendered_bytes:expected.length,
+      // Dependency-injected test renderers do not prove private photo integrity.
+      evidence_sha256_verified:renderer===renderOfficialEventDocument,
       binary_comparison:comparison==='EXACT'?'MATCH':
         comparison==='ONLY_CREATION_DATE_OR_TRAILER_ID'
           ?'METADATA_ONLY_MATCH':'NOT_BYTE_IDENTICAL_INCONCLUSIVE'
@@ -135,6 +154,6 @@ export async function inspect1713MstOfficialPdf(
   }catch(error){
     const stable=String(error).match(/OFFICIAL_(?:PDF|EVENT)_[A-Z_]+/)?.[0]
       ||'RENDER_OR_EVIDENCE_CHECK_FAILED';
-    return result(stable,base);
+    return result(stable,{...provenance,evidence_sha256_verified:false});
   }
 }
