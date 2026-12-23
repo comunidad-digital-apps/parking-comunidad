@@ -944,7 +944,7 @@ async function incidents(openId='',options={}){
         &&Number.isFinite(proposalAge)&&proposalAge>=proposalDays*86400000
         &&!(r.Seguimientos||[]).length&&!protectedF114.includes(String(r.ID_Incidencia||''));
       const deadlineNote=deadlineProposal
-        ?'<div class="message"><b>Propuesta de revisión por plazo:</b> '+proposalDays+' días desde el hecho, sin seguimientos registrados. No implica regularización ni cierre; ADMIN/ROOT debe revisar evidencia e historial antes de actuar.</div>'
+        ?'<div class="message"><b>'+esc(t('common.deadlineProposalTitle'))+'</b> '+proposalDays+' '+esc(t('common.deadlineProposalText'))+'</div>'
         :'';
       const regularizationNote=!ownerMode&&r.RegularizacionDisponible
         ? '<div class="message"><b>'+esc(t('common.ownerRegularizationTitle'))+'</b> '+esc(t('common.ownerRegularizationInfo'))+'</div>'

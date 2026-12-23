@@ -44,6 +44,8 @@ const PARKING_I18N={
       pdfServerClosed:'Incidencia cerrada. Supabase preparará el PDF oficial automáticamente.',
       ownerRegularizationTitle:'Regularización acreditada por el propietario.',
       ownerRegularizationInfo:'Se puede resolver manualmente con la acción Regularización. No se ha cerrado automáticamente.',
+      deadlineProposalTitle:'Propuesta de revisión por plazo:',
+      deadlineProposalText:'días desde el hecho, sin seguimientos registrados. No implica regularización ni cierre; ADMIN/ROOT debe revisar evidencia e historial antes de actuar.',
       pdfPrepared:'PDF preparado correctamente',
       pdfExists:'PDF ya existe',
       pdfDisabled:'Preparación de documentos deshabilitada',
@@ -170,6 +172,8 @@ const PARKING_I18N={
       pdfServerClosed:'Incident closed. Supabase will prepare the official PDF automatically.',
       ownerRegularizationTitle:'Owner-verified regularization.',
       ownerRegularizationInfo:'This case may be manually closed with the Regularization action. It has not been closed automatically.',
+      deadlineProposalTitle:'Time-based review suggestion:',
+      deadlineProposalText:'days since the event, with no recorded follow-ups. This is neither regularization nor closure; ADMIN/ROOT must review the evidence and history before taking action.',
       pdfServerOpenFailed:'Could not open the official PDF.',
       currentPlateHouseHeading:'Current plate and property match.',
       currentPlateHouseNote:'The property is shown as a reference for reviewing this case. This does not change the property, owner at the time, or historical scores.',
@@ -6660,7 +6664,7 @@ async function incidents(openId='',options={}){
         &&Number.isFinite(proposalAge)&&proposalAge>=proposalDays*86400000
         &&!(r.Seguimientos||[]).length&&!protectedF114.includes(String(r.ID_Incidencia||''));
       const deadlineNote=deadlineProposal
-        ?'<div class="message"><b>Propuesta de revisión por plazo:</b> '+proposalDays+' días desde el hecho, sin seguimientos registrados. No implica regularización ni cierre; ADMIN/ROOT debe revisar evidencia e historial antes de actuar.</div>'
+        ?'<div class="message"><b>'+esc(t('common.deadlineProposalTitle'))+'</b> '+proposalDays+' '+esc(t('common.deadlineProposalText'))+'</div>'
         :'';
       const regularizationNote=!ownerMode&&r.RegularizacionDisponible
         ? '<div class="message"><b>'+esc(t('common.ownerRegularizationTitle'))+'</b> '+esc(t('common.ownerRegularizationInfo'))+'</div>'
