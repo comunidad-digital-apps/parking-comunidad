@@ -57,7 +57,7 @@ function refs(snapshot,community){
 export async function inspect1713MstRepairEvidenceReadOnly({
  service,expectedCanonicalSha256,inspectorReadOnly
 }={}){
- if(!service?.from||!service?.schema||!service?.storage?.from||
+ if(!service?.from||!service?.rpc||!service?.storage?.from||
     typeof inspectorReadOnly!=='function')stop('SOURCE_OR_INSPECTOR_MISSING');
  if(typeof expectedCanonicalSha256!=='string'||!SHA.test(expectedCanonicalSha256))
    stop('EXPECTED_SHA_INVALID');
@@ -90,9 +90,12 @@ export async function inspect1713MstRepairEvidenceReadOnly({
  if(dispatches.error||!Array.isArray(dispatches.data)||
     dispatches.data.length!==1||dispatches.data[0]?.id!==DISPATCH_ID)
    stop('DUPLICATE_OR_UNKNOWN_EVENT');
- const history=await service.schema('private').from('parking_f11_4_historical_close_archive')
-  .select('incident_id').eq('incident_id',INCIDENT_ID);
- if(history.error||!Array.isArray(history.data)||history.data.length!==0)
+ // Reuse the existing service_role-only public RPC. Never expose the private
+ // PostgreSQL schema via PostgREST for a single documentary repair.
+ const history=await service.rpc('parking_f11_4_has_archived_closure',{
+  target_incident:INCIDENT_ID
+ });
+ if(history.error||history.data!==false)
    stop('HISTORICAL_CLOSE_PRESENT_OR_UNKNOWN');
  const base=i.community_id+'/incidents/'+INCIDENT_ID+'/';
  const storage=service.storage.from(BUCKET);

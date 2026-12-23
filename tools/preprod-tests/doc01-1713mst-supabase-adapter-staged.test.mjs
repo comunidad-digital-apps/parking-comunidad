@@ -30,22 +30,22 @@ function mock(){
      upload:async(path,bytes,opts)=>{calls.push('upload:'+path);assert.equal(opts.upsert,false);if(objects.has(path))return {error:{message:'duplicate'}};objects.set(path,new Uint8Array(bytes));return {error:null};}
     };
   }},
-  schema:which=>{assert.equal(which,'private');return {rpc:async(name,args)=>{
+ };
+ const atomicDbExecutor=async(name,args)=>{
     assert.equal(name,RPC_NAME);calls.push('rpc:'+name);
     assert.deepEqual(Object.keys(args).sort(),['p_canonical_sha256','p_community_id','p_event_path','p_reviewer_reference']);
     assert.equal(args.p_event_path,event);assert.equal(args.p_reviewer_reference,reviewerReference);
-    return {data:{linked:true,audited:true},error:null};
-  }}}
+    return {linked:true,audited:true};
  };
  return {service,state,calls,objects,adapter:create1713MstStagedSupabaseAdapter({
-   service,readOnlyEvidence:async()=>({...state}),reviewerReference})};
+   service,readOnlyEvidence:async()=>({...state}),reviewerReference,atomicDbExecutor})};
 }
 test('missing client, provenance or independent review are rejected before any action',()=>{
  assert.throws(()=>create1713MstStagedSupabaseAdapter(),/EVIDENCE_SOURCE_MISSING/);
  assert.throws(()=>create1713MstStagedSupabaseAdapter({readOnlyEvidence:async()=>({})}),/SERVICE_CLIENT_MISSING/);
  const m=mock();
  assert.throws(()=>create1713MstStagedSupabaseAdapter({service:m.service,readOnlyEvidence:async()=>m.state,
- reviewerReference:'short'}),/REVIEWER_REFERENCE_MISSING/);
+ reviewerReference:'short',atomicDbExecutor:async()=>({})}),/REVIEWER_REFERENCE_MISSING/);
  assert.deepEqual(m.calls,[]);
 });
 test('staged adapter + orchestrator require approval, and then do one immutable upload and one atomic RPC',async()=>{
@@ -68,9 +68,12 @@ test('when immutable event path already exists with different bytes, no upload o
 });
 test('failed remote write is not reported as a successful atomic bind',async()=>{
  const x=mock(),digest=await hash(pdf);
- x.service.schema=()=>({rpc:async()=>({data:null,error:{message:'fail'}})});
+ x.adapter=create1713MstStagedSupabaseAdapter({
+   service:x.service,readOnlyEvidence:async()=>({...x.state}),reviewerReference,
+   atomicDbExecutor:async()=>{throw new Error('DB_CONNECTION_FAILED');}
+ });
  await assert.rejects(stage1713MstExactCopy(x.adapter,{approved:true,expectedSha256:digest}),
- /DOC01_ADAPTER_ATOMIC_RPC_ERROR/);
+ /DB_CONNECTION_FAILED/);
  assert.deepEqual(x.objects.get(canonical),pdf);
  assert.ok(x.objects.has(event),'orphan may remain; never delete or overwrite');
 });

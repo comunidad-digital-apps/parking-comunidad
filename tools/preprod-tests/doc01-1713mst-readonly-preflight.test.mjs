@@ -36,7 +36,8 @@ async function fixture(){
  };
  const service={from:table=>{if(table==='incidents')return builder(incident);
     if(table==='parking_notification_dispatch')return builder([dispatch]);throw Error('wrong table');},
-  schema:name=>{assert.equal(name,'private');return {from:table=>{assert.equal(table,'parking_f11_4_historical_close_archive');return builder([]);}}},
+  rpc:async(name,args)=>{assert.equal(name,'parking_f11_4_has_archived_closure');
+     assert.equal(args.target_incident,INCIDENT_ID);return {data:false,error:null};},
   storage:{from:bucket=>{assert.ok(['parking-private','parking-private-reports'].includes(bucket));return store;}}
  };
  const inspector={incident_id:INCIDENT_ID,dispatch_id:DISPATCH_ID,mode:'READ_ONLY',
@@ -84,8 +85,9 @@ test('no deployed entrypoint, no remote env, no writes, and no unauthorised stag
   assert.ok(!source.includes(prohibited),prohibited);
  const x=await fixture();const evidence=await x.run();
  const adapter=create1713MstStagedSupabaseAdapter({
-  service:{storage:{from:()=>({download:async()=>({data:null,error:{status:404}}),upload:async()=>({error:null})})},schema:()=>({rpc:async()=>({data:null,error:{message:'not installed'}})})},
-  readOnlyEvidence:async()=>evidence,reviewerReference:'independent-review-20261223'
+  service:{storage:{from:()=>({download:async()=>({data:null,error:{status:404}}),upload:async()=>({error:null})})}},
+  readOnlyEvidence:async()=>evidence,reviewerReference:'independent-review-20261223',
+  atomicDbExecutor:async()=>{throw Error('NOT_INSTALLED');}
  });
  const result=await stage1713MstExactCopy(adapter,{expectedSha256:x.digest});
  assert.equal(result.code,'EXPLICIT_APPROVAL_REQUIRED');
