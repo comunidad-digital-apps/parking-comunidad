@@ -47,7 +47,9 @@ async function onePixelPng():Promise<Uint8Array>{
   );
 }
 async function sha256(bytes:Uint8Array):Promise<string>{
-  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  const exact=new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(exact).set(bytes);
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',exact));
   return [...hash].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
 const community='11111111-1111-4111-8111-111111111111';
@@ -155,7 +157,7 @@ Deno.test('actual jsPDF creates a complete closed official PDF with SHA-verifiab
   const hash=await sha256(png);
   const doc=closedDocument(hash);
   const f=fixture(doc,png);
-  const pdf=await renderOfficialEventDocument(doc,f.service);
+  const pdf=await renderOfficialEventDocument(doc,f.service as unknown as Parameters<typeof renderOfficialEventDocument>[1]);
   validatePdf(pdf);
   assert(pdf.length>3000,'PDF contains real incident layout and evidence');
 });
@@ -164,7 +166,7 @@ Deno.test('real renderer and preparer store byte-identical private canonical and
   const png=await onePixelPng();
   const doc=closedDocument(await sha256(png));
   const f=fixture(doc,png);
-  const result=await prepareGroupedOfficialPdfs(f.service,{enabled:true,limit:1,incidentId:incident});
+  const result=await prepareGroupedOfficialPdfs(f.service as unknown as Parameters<typeof prepareGroupedOfficialPdfs>[0],{enabled:true,limit:1,incidentId:incident});
   equal(result.ready,1,'real PDF prepared');
   equal(result.blocked,0,'no failed event');
   const canonical=f.files.get(canonicalPath);
@@ -185,7 +187,7 @@ Deno.test('tampered photographic bytes fail closed: no official PDF, link or ema
   const png=await onePixelPng();
   const doc=closedDocument('f'.repeat(64));
   const f=fixture(doc,png);
-  const result=await prepareGroupedOfficialPdfs(f.service,{enabled:true,limit:1,incidentId:incident});
+  const result=await prepareGroupedOfficialPdfs(f.service as unknown as Parameters<typeof prepareGroupedOfficialPdfs>[0],{enabled:true,limit:1,incidentId:incident});
   equal(result.ready,0,'tampered evidence never creates PDF');
   equal(result.blocked,1,'tampered evidence blocks prepare');
   assert(!f.files.has(pdfPath)&&!f.files.has(canonicalPath),'no PDF uploaded');
