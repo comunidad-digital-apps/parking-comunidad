@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const script=readFileSync('tools/release/pro-final-readiness.mjs','utf8');
 const wf=readFileSync('.github/workflows/pro-final-readiness-manual.yml','utf8');
 test('PRO readiness inventory cannot mutate remote DB or auth',()=>{
- assert.ok(script.includes("git','ls-tree'"));
+ assert.ok(script.includes("execFileSync('git',['ls-tree'"));
  for(const token of ['supabase db push','migration repair','supabase functions deploy','service_role','SUPABASE_SERVICE_ROLE_KEY'])
   assert.ok(!script.includes(token),'unsafe script content '+token);
  assert.ok(wf.includes('workflow_dispatch'));

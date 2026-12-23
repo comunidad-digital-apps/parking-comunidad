@@ -17,6 +17,8 @@ jobs:
           cache: npm
       - name: Fetch PRE and PRO refs read-only
         run: git fetch --no-tags origin main supabase-poc
+      - name: Validate release-gate workflow contains no remote writes
+        run: node --test tools/preprod-tests/pro-final-readiness-gate.test.mjs
       - name: Enumerate migration source divergence without touching Supabase
         run: node tools/release/pro-final-readiness.mjs
       - run: npm ci
