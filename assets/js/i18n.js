@@ -370,6 +370,44 @@ Object.assign(PARKING_I18N.en,{
 });
 
 
+
+// F06.2 — reviewed regularization proposals in Administración → Revisión de datos.
+Object.assign(PARKING_I18N.es,{
+  f062Review:{
+    accessDenied:"Revisión de datos solo disponible para ADMIN/ROOT.",
+    missingIncidents:"Datos de incidencias no disponibles",
+    partialFailure:"Algunas evidencias no pudieron verificarse; esos casos están excluidos.",
+    unavailable:"No se pudo consultar la elegibilidad de regularización. No se mostrarán propuestas.",
+    count:"{count} propuesta(s) acreditada(s) para revisión individual.",
+    noPlate:"Sin matrícula",
+    verifiedMatch:"Coincidencia validada en PostgreSQL",
+    openCase:"Revisar expediente",
+    noCases:"No hay incidencias acreditadas para revisar.",
+    disabled:"Desactivado en Configuración → Identidad. Los automatismos de cierre siguen siendo independientes.",
+    title:"Propuestas de regularización",
+    description:"Revisión manual de incidencias con evidencia acreditada. No modifica ni cierra expedientes.",
+    staffOnly:"ADMIN / ROOT"
+  }
+});
+
+Object.assign(PARKING_I18N.en,{
+  f062Review:{
+    accessDenied:"Data review is available to ADMIN/ROOT only.",
+    missingIncidents:"Incident data is unavailable",
+    partialFailure:"Some evidence could not be verified; those cases have been excluded.",
+    unavailable:"Regularization eligibility could not be checked. No proposals will be shown.",
+    count:"{count} verified proposal(s) for individual review.",
+    noPlate:"No plate",
+    verifiedMatch:"Match verified in PostgreSQL",
+    openCase:"Review case",
+    noCases:"There are no verified incidents to review.",
+    disabled:"Disabled under Settings → Identity. Automatic closure controls remain independent.",
+    title:"Regularization proposals",
+    description:"Manual review of incidents with verified evidence. No cases are changed or closed.",
+    staffOnly:"ADMIN / ROOT"
+  }
+});
+
 const PARKING_UI_EN_EXACT={
   // DOC-01 V2 immutable historical correction (ADMIN-only controls).
   "Rectificación de presentación V2": "Presentation correction V2",
