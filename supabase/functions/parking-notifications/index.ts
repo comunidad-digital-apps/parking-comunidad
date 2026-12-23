@@ -3,6 +3,7 @@ import ExcelJS from 'npm:exceljs@4.4.0';
 import { inspect1713MstOfficialPdf, DOC01_REVIEW_INCIDENT } from './official-pdf-readonly-inspector.ts';
 import { prepareGroupedOfficialPdfs, officialPdfFailureCode } from './grouped-official-document-preparer.ts';
 import { inspectResendTemplates } from './template-preflight.ts';
+import { inspectHistoricalPdfReissue, inspectHistoricalPdfCorrection } from './historical-pdf-reissue.ts';
 import { isAllowedOrigin, jsonResponse, optionsResponse, corsHeaders } from '../_shared/http.ts';
 
 type RecordRow = Record<string, any>;
@@ -723,6 +724,46 @@ Deno.serve(async (req:Request)=>{
       }
       const outbox=await processOutbox(appUrl);
       return jsonResponse(200,{ok:true,local,reports,outbox,dryRun:OPERATIONAL_EMAILS_DISABLED||Deno.env.get('PARKING_EMAIL_DRY_RUN')!=='false'},origin);
+    }
+
+    // PRE historical-document eligibility checks ported as READ-ONLY routes only.
+    // No issue/correction actions and no storage writes are exposed here.
+    if(action==='historical-pdf-preflight'||action==='historical-pdf-correction-preflight') {
+      const incidentId=String(body.incident_id||'').trim().toLowerCase();
+      if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(incidentId))
+        throw new Error('Invalid incident id');
+      const incident=assertData<RecordRow>(await service.from('incidents')
+        .select('id,community_id,state').eq('id',incidentId).single(),'incident');
+      await authenticatedAdmin(req,incident.community_id);
+      // The three F11.4 archived close records are excluded from new historical
+      // eligibility flows; their immutable evidence must remain untouched.
+      const protectedIds=new Set([
+        '2014a6da-6004-4356-ae14-49387033ef93',
+        'e4a07773-41f3-4c97-98bf-685db20057cf',
+        '82e98a03-9a8f-4a96-bb6f-b3233b769272'
+      ]);
+      if(protectedIds.has(incidentId))
+        return jsonResponse(200,{ok:true,eligible:false,reason:'ARCHIVED_F11_4'},origin);
+      const isCorrection=action==='historical-pdf-correction-preflight';
+      const flag=isCorrection?'PARKING_HISTORICAL_PDF_CORRECTION_ENABLED':
+        'PARKING_HISTORICAL_PDF_REISSUE_ENABLED';
+      if(Deno.env.get(flag)!=='true')
+        return jsonResponse(200,{ok:true,eligible:false,reason:'DISABLED'},origin);
+      const allowed=(Deno.env.get('PARKING_HISTORICAL_PDF_ALLOWED_IDS')||'')
+        .toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
+      if(!allowed.includes(incidentId))
+        return jsonResponse(200,{ok:true,eligible:false,reason:'NOT_ALLOWLISTED'},origin);
+      try {
+        const inspection=isCorrection
+          ? await inspectHistoricalPdfCorrection(service,incidentId)
+          : await inspectHistoricalPdfReissue(service,incidentId);
+        return jsonResponse(200,{ok:true,...inspection},origin);
+      } catch(error) {
+        const prefix=isCorrection?'HISTORICAL_PDF_CORRECTION_':'HISTORICAL_PDF_';
+        const reason=String(error).match(/HISTORICAL_PDF_[A-Z_]+/)?.[0]||
+          prefix+'PREFLIGHT_FAILED';
+        return jsonResponse(200,{ok:true,eligible:false,reason},origin);
+      }
     }
     if(action==='inspect-doc01-1713mst-readonly'){
       // ROOT-only forensic inspection. Fixed incident allowlist, no writes,
