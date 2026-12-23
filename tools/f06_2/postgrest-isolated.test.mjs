@@ -99,7 +99,7 @@ before(()=>{
     "INSERT INTO public.incidents(id,community_id,dwelling_id,type,observed_plate,infraction_plate,occurred_at) VALUES ('"+ID.habit+"','"+ID.community+"','"+ID.dwelling+"','Matrícula no registrada','F064HAB','F064HAB',now()-interval '2 days');\n"+
     // False flags in a synthetic community: seed bypasses application audit trigger.
     "SET LOCAL session_replication_role=replica;\n"+
-    "INSERT INTO public.community_settings(community_id,key,value) VALUES ('"+ID.community+"','IncidenciaAutoRegularizacionQRActiva','\"false\"'::jsonb), ('"+ID.community+"','IncidenciaAutoRegularizacionVehiculoActiva','\"false\"'::jsonb) ON CONFLICT (community_id,key) DO NOTHING;\n"+
+    "INSERT INTO public.community_settings(community_id,key,value) VALUES ('"+ID.community+"','IncidenciaPlazoPropuestaActiva','\"true\"'::jsonb), ('"+ID.community+"','IncidenciaAutoRegularizacionQRActiva','\"false\"'::jsonb), ('"+ID.community+"','IncidenciaAutoRegularizacionVehiculoActiva','\"false\"'::jsonb) ON CONFLICT (community_id,key) DO NOTHING;\n"+
     "SET LOCAL session_replication_role=origin;\nCOMMIT;");
 });
 test('ADMIN baseline returns no accredited candidates',async()=>{
