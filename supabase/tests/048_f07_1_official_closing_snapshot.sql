@@ -18,15 +18,19 @@ insert into public.vehicles(id,community_id,dwelling_id,habitual_plate,type,stat
 ('f0720000-0000-4000-8000-000000000005','f0720000-0000-4000-8000-000000000003',
 'f0720000-0000-4000-8000-000000000004','F072QR','Particular','Activo',1,'f072-qr-token','Activo');
 
-insert into public.incidents(id,community_id,dwelling_id,vehicle_id,type,observed_plate,infraction_plate,description,photo_url) values
+-- Simulate genuinely earlier creation while preserving the 20-minute official
+-- opening cutover window. This modification exists ONLY in the rollback test.
+update private.parking_official_document_cutover
+ set enabled_since=now()-interval '2 minutes' where singleton=true;
+insert into public.incidents(id,community_id,dwelling_id,vehicle_id,type,observed_plate,infraction_plate,description,photo_url,occurred_at,created_at) values
 ('f0720000-0000-4000-8000-000000000006','f0720000-0000-4000-8000-000000000003',
 'f0720000-0000-4000-8000-000000000004','f0720000-0000-4000-8000-000000000005',
 'QR no disponible','F072QR','F072QR','QR evidence',
-'storage:f0720000-0000-4000-8000-000000000003/pending/f072-qr.jpg'),
+'storage:f0720000-0000-4000-8000-000000000003/pending/f072-qr.jpg', now()-interval '1 minute', now()-interval '1 minute'),
 ('f0720000-0000-4000-8000-000000000007','f0720000-0000-4000-8000-000000000003',
 'f0720000-0000-4000-8000-000000000004',null,
 'Matrícula no registrada','F072OWN','F072OWN','Owner evidence',
-'storage:f0720000-0000-4000-8000-000000000003/pending/f072-owner.jpg');
+'storage:f0720000-0000-4000-8000-000000000003/pending/f072-owner.jpg', now()-interval '1 minute', now()-interval '1 minute');
 
 -- The actual file_objects INSERT trigger seals opening; hashes are synthetic.
 insert into public.file_objects(community_id,incident_id,bucket_id,object_path,sha256,metadata) values
