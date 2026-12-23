@@ -48,7 +48,7 @@ BEGIN
  ('Desasignado', 'Particular', NULL::smallint, 'token-id'::text, 'Activo'::text, false),
  ('Desasignado', 'Particular', NULL::smallint, NULL::text, NULL::text, true)
  ) s(state,type,slot,qr_token,qr_state,expected)
- WHERE (
+ WHERE COALESCE((
    slot IS NOT NULL
    OR (state IN ('Suspendido','Baja') AND
       (qr_token IS NOT NULL OR qr_state = 'Activo'))
@@ -56,7 +56,7 @@ BEGIN
       ((qr_state = 'Activo' AND nullif(btrim(qr_token),'') IS NULL)
         OR (qr_state = 'Revocado' AND qr_token IS NOT NULL)
         OR qr_state IS NULL))
- ) IS DISTINCT FROM expected;
+ ), false) IS DISTINCT FROM expected;
  IF n_failed > 0 THEN
    RAISE EXCEPTION 'F06-QR-02 matrix failed for % row(s)',n_failed;
  END IF;
