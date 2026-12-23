@@ -58,7 +58,7 @@ async function consistencyReviewView(){
           '<div class="message" style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">'+
           '<div><b>'+esc(r.MatriculaInfraccion||r.MatriculaObservada||t('f062Review.noPlate'))+'</b>'+
           '<div class="subtle">'+esc(r.RegularizacionMotivo||t('f062Review.verifiedMatch'))+'</div></div>'+
-          '<button type="button" class="secondary review-regularization-case" data-id="'+esc(r.ID_Incidencia)+'">${esc(t('f062Review.openCase'))}</button></div>'
+          '<button type="button" class="secondary review-regularization-case" data-id="'+esc(r.ID_Incidencia)+'">'+esc(t('f062Review.openCase'))+'</button></div>'
         ).join('')+'</div>':'<p class="muted">'+esc(t('f062Review.noCases'))+'</p>')
       : '<p class="muted">'+esc(t('f062Review.disabled'))+'</p>';
 
