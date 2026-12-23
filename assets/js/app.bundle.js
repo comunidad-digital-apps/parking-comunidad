@@ -404,7 +404,7 @@ Object.assign(PARKING_I18N.en,{
     disabled:"Disabled under Settings → Identity. Automatic closure controls remain independent.",
     title:"Regularization proposals",
     description:"Manual review of incidents with verified evidence. No cases are changed or closed.",
-    staffOnly:"ADMIN / ROOT"
+    staffOnly:"ADMIN and ROOT"
   }
 });
 
