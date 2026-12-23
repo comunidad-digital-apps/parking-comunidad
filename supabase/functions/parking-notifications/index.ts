@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import ExcelJS from 'npm:exceljs@4.4.0';
 import { inspect1713MstOfficialPdf, DOC01_REVIEW_INCIDENT } from './official-pdf-readonly-inspector.ts';
+import { prepareGroupedOfficialPdfs, officialPdfFailureCode } from './grouped-official-document-preparer.ts';
 import { isAllowedOrigin, jsonResponse, optionsResponse, corsHeaders } from '../_shared/http.ts';
 
 type RecordRow = Record<string, any>;
@@ -678,6 +679,95 @@ Deno.serve(async (req:Request)=>{
     }
     // The official PDF is authorized by the incident and stored privately.
     // Historic incidents may legitimately have no notification recipients.
+    if(action==='prepare-official-pdf') {
+      // Prepare the official closed-incident PDF immediately after close confirmation.
+      // Requires ADMIN/ROOT, verifies closed state, sealed snapshot, and prepares PDF.
+      // Never sends mail; PDF availability is independent of email notifications.
+      const incidentId=String(body.incident_id||'');
+      if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(incidentId))throw new Error('Invalid incident id');
+      const incident=assertData<RecordRow>(await service.from('incidents')
+        .select('id,community_id,dwelling_id,state,closed_at').eq('id',incidentId).single(),'incident');
+      const actor=await authenticatedAdmin(req,incident.community_id);
+      // ADMIN/ROOT only: immediate preparation is always enabled for a valid
+      // closed incident with a frozen event snapshot. This does not enable cron.
+      if(incident.state!=='Cerrada')throw new Error('Official PDF requires a closed case');
+
+      // Verify a sealed closing event snapshot exists and corresponds to this closure.
+      const dispatch=await service.from('parking_notification_dispatch')
+        .select('id,event_snapshot,attachment_path,state,event_at')
+        .eq('community_id',incident.community_id)
+        .eq('entity_id',incident.id)
+        .eq('event_type','incident.closed')
+        .eq('origin','live')
+        .in('release_state',['approved','held'])
+        .maybeSingle();
+      if(dispatch.error||!dispatch.data)throw dispatch.error||new Error('No closing dispatch found');
+      const eventPath=incident.community_id+'/incidents/'+incident.id+
+        '/closing-'+dispatch.data.id+'.pdf';
+      if(dispatch.data.attachment_path &&
+         dispatch.data.attachment_path!==eventPath)
+        throw new Error('Unexpected closing document path');
+      if(dispatch.data.event_snapshot?.official_document?.schema!=='parking-official-document-v1')
+        throw new Error('Missing sealed closing snapshot');
+
+      // Verify the closure timestamp matches the dispatch event time.
+      if(dispatch.data.event_at && incident.closed_at){
+        const dispatchAt=new Date(dispatch.data.event_at).getTime();
+        const closedAt=new Date(incident.closed_at).getTime();
+        if(dispatchAt!==closedAt)throw new Error('Closing event timestamp mismatch');
+      }
+
+      const expected=incident.community_id+'/incidents/'+incident.id+'/informe-oficial.pdf';
+      if(dispatch.data.attachment_path===eventPath){
+        if(!await privateObjectExists(eventPath) ||
+           !await privateObjectExists(expected))
+          return jsonResponse(409,{
+            ok:false,error:'Linked official PDF is missing; document review required'
+          },origin);
+
+        return jsonResponse(200,{
+          ok:true,prepared:false,already_exists:true,path:expected
+        },origin);
+      }
+
+      // Prepare the PDF immediately using the existing renderer.
+      // This authenticated action is independent of the cron-wide flag.
+      // Never rebuild a PDF from mutable fields or overwrite a conflicting report.
+
+      try {
+        const result=await prepareGroupedOfficialPdfs(
+          service,{enabled:true,limit:1,incidentId:incident.id}
+        );
+        if(result.ready!==1 || result.blocked!==0){
+          const code=result.failureCode||'OFFICIAL_PDF_PREPARE_INCOMPLETE';
+          console.warn('DOC01 prepare result',dispatch.data.id,code);
+          return jsonResponse(409,{
+            ok:false,code,error:'Official PDF preparation blocked; review required'
+          },origin);
+        }
+
+        const linked=await service.from('parking_notification_dispatch')
+          .select('attachment_path')
+          .eq('id',dispatch.data.id)
+          .eq('community_id',incident.community_id)
+          .single();
+
+        if(linked.error || linked.data?.attachment_path!==eventPath)
+          throw new Error('Official PDF binding not confirmed');
+
+        if(!await privateObjectExists(eventPath) ||
+           !await privateObjectExists(expected)){
+          return jsonResponse(500,{ok:false,error:'PDF preparation failed: document not found after preparation'},origin);
+        }
+        return jsonResponse(200,{ok:true,prepared:true,path:expected},origin);
+      } catch(e){
+        const code=officialPdfFailureCode(e);
+        console.warn('DOC01 prepare failure',dispatch.data.id,code);
+        return jsonResponse(500,{
+          ok:false,code,error:'Official PDF preparation failed; review required'
+        },origin);
+      }
+    }
     if(action==='download-official-pdf') {
       const incidentId=String(body.incident_id||'');
       if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(incidentId))throw new Error('Invalid incident id');
