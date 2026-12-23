@@ -30,3 +30,9 @@ test('F07.1 audited closure records have UUID entity_id (not text)',()=>{
   assert.match(migration,/closed_id::text/);
   assert.match(migration,/execute replace\(def,original_expr,corrected_expr\)/);
 });
+
+test('F07.1 audit UUID migration uses PostgreSQL string literals rather than identifiers',()=>{
+  const migration=read('supabase/migrations/20261223181000_f07_1_audit_uuid_type_fix.sql');
+  assert.equal((migration.match(/\$pattern\$/g)||[]).length,8);
+  assert.doesNotMatch(migration,/(?:original_expr|corrected_expr)\s+text\s*:=\s*"/);
+});

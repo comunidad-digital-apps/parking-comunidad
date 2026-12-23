@@ -5,8 +5,8 @@ begin;
 do $fix$
 declare
   def text;
-  original_expr text := "'INCIDENT',v_closed::text,'F07.1: QR autorizado dentro de plazo'";
-  corrected_expr text := "'INCIDENT',v_closed,'F07.1: QR autorizado dentro de plazo'";
+  original_expr text := $pattern$1$pattern$;
+  corrected_expr text := $pattern$1$pattern$;
 begin
   select pg_get_functiondef('public.resolve_parking_control(text,text)'::regprocedure)
     into def;
@@ -24,8 +24,8 @@ $fix$;
 do $fix$
 declare
   def text;
-  original_expr text := "'INCIDENT',closed_id::text,'F07.1: alta acreditada dentro de plazo'";
-  corrected_expr text := "'INCIDENT',closed_id,'F07.1: alta acreditada dentro de plazo'";
+  original_expr text := $pattern$1$pattern$;
+  corrected_expr text := $pattern$1$pattern$;
 begin
   select pg_get_functiondef('private.parking_f07_auto_close_registration()'::regprocedure)
     into def;
