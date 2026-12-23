@@ -1,3 +1,9 @@
+> **ACTUALIZACIÓN VIGENTE — 23/12/2026, PRE/PRO en Supabase compartido.** Repositorio actual: `comunidad-digital-apps/parking-comunidad`, integración PRE `supabase-poc`, PRO `main`. El contenido de 2026-12-09/11 posterior es **histórico** y no debe prevalecer sobre evidencias posteriores. No inferir que un PR fusionado despliega Edge ni instala SQL.
+>
+> **F06-QR-01 y F06-QR-02:** PR #291 y #292 fusionados en PRE; sus parches SQL, separados de `supabase/migrations`, fueron aplicados manualmente en la base compartida con aprobación del operador. `pg_get_functiondef` posterior: MD5 `96c925f1ab9d824d0f60b1b4b471e121`, predicado obsoleto ausente. Auditoría SQL de vehículos reales: 0 filas; matriz de 10 casos: 10/10 OK. Captura de ADMIN/PRE: 0 errores, 0 inconsistencias, 0 detectados. **Pendiente**: aceptación visual de PRO y validación de roles CONTROL/PROPIETARIO. Sin cambios en vehículos, tokens, slots, incidencias, correos, puntos, Edge o automatismos. Fuentes: [F06-QR-01](features/F06_QR_CONSISTENCY_PERMANENT_QR_2026-12-23.md), [F06-QR-02](features/F06_QR_02_SUSPENDED_NULL_NO_ACCESS_2026-12-23.md).
+>
+> **F06.2:** #289 ya fusionado en PRO y #290 fusionado en PRE; PRE desplegado y apartado «Propuestas de regularización» visible con **0 propuestas** en captura. Esto **no demuestra** inexistencia de candidatos ni activación de automatismos: verificar configuración remota, el `incident_can_regularize` efectivo, recuento de expedientes elegibles y roles. [Documento específico](features/F06_2_REVIEW_DATA_PRE_PARITY_2026-12-23.md). F07.1 debe seguir OFF hasta autorización y QA independiente.
+
 > **Vigencia (11/12/2026):** conservar el registro historico; [estado operativo actual](ESTADO_OPERATIVO_2026-12-11.md) prevalece para decisiones de release.
 
 # QR Parking Comunidad — contexto técnico y continuidad
