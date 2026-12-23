@@ -121,6 +121,9 @@ jobs:
             --data @status.json || true
           exit "$result"
 
+      - name: DOC-01B read-only 1713MST integrity inspector (offline)
+        run: deno test --allow-read --node-modules-dir=auto tools/preprod-tests/official-pdf-readonly-inspector.test.ts
+
       - name: Real F07.1 official PDF render and private storage integration (offline)
         shell: bash
         env:
