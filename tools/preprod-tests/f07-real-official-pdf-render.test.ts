@@ -153,6 +153,7 @@ function fixture(document:Record<string,unknown>,image:Uint8Array){
 }
 
 Deno.test('actual jsPDF creates a complete closed official PDF with SHA-verifiable evidence',async()=>{
+  try {
   const png=await onePixelPng();
   const hash=await sha256(png);
   const doc=closedDocument(hash);
@@ -160,6 +161,10 @@ Deno.test('actual jsPDF creates a complete closed official PDF with SHA-verifiab
   const pdf=await renderOfficialEventDocument(doc,f.service as unknown as Parameters<typeof renderOfficialEventDocument>[1]);
   validatePdf(pdf);
   assert(pdf.length>3000,'PDF contains real incident layout and evidence');
+  } catch(e) {
+    console.error('F07_ROOT_CAUSE:',e instanceof Error?e.stack:String(e));
+    throw e;
+  }
 });
 
 Deno.test('real renderer and preparer store byte-identical private canonical and event PDFs; held email unchanged',async()=>{
