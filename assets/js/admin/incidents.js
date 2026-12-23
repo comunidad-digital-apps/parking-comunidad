@@ -622,7 +622,7 @@ async function incidents(openId=''){
       const protectedF114=['2014a6da-6004-4356-ae14-49387033ef93',
         'e4a07773-41f3-4c97-98bf-685db20057cf',
         '82e98a03-9a8f-4a96-bb6f-b3233b769272'];
-      const deadlineProposal=!ownerMode&&String(proposalSettings.IncidenciaPlazoPropuestaActiva)==='true'
+      const deadlineProposal=hasUiRole('ADMIN')&&String(proposalSettings.IncidenciaPlazoPropuestaActiva)==='true'
         &&r.Estado==='Abierta'&&r.Tipo==='QR no disponible'
         &&Number.isInteger(proposalDays)&&proposalDays>=1&&proposalDays<=90
         &&Number.isFinite(proposalAge)&&proposalAge>=0&&proposalAge<=proposalDays*86400000
