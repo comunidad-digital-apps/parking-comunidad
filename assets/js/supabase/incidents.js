@@ -463,7 +463,7 @@
       );
     });
 
-    return activeRows.map((row) => mapIncident(
+    const items = activeRows.map((row) => mapIncident(
       row,
       refs,
       followupsByIncident.get(row.id) || [],
@@ -473,6 +473,34 @@
       qrByIncident.get(String(row.id)) || '',
       plateLookupByIncident.get(String(row.id)) || ''
     )).map(item => ({ ...item, UltimoControlError: lastControlLookupFailed }));
+
+    // F06.2: staff-only eligibility is decided by PostgreSQL, never by a
+    // current plate match or a frontend heuristic. Owner view is unchanged.
+    if (!scoped) {
+      const eligibleCases = items.filter(item =>
+        item.Estado === 'Abierta' && item.Tipo === 'Matrícula no registrada' &&
+        !item.FechaCierre && !item.MergedIntoIncidentId);
+      for (let offset = 0; offset < eligibleCases.length; offset += 100) {
+        try {
+          const ids = eligibleCases.slice(offset, offset + 100).map(item => item.ID_Incidencia);
+          const data = unwrap(await sb.rpc('incident_can_regularize', { p_incident_ids: ids })) || [];
+          const verified = new Map(data.filter(row => row?.can_regularize === true)
+            .map(row => [String(row.incident_id), row]));
+          for (const item of eligibleCases.slice(offset, offset + 100)) {
+            const match = verified.get(String(item.ID_Incidencia));
+            item.RegularizacionDisponible = !!match;
+            item.RegularizacionMotivo = match?.reason || '';
+            if (match && !item.AccionesDisponibles.includes('Regularización')) {
+              item.AccionesDisponibles.push('Regularización');
+            }
+          }
+        } catch (_error) {
+          // A missing/unavailable remote RPC is never a reason to suggest closure.
+          console.warn('[Incidencias] Elegibilidad de regularización no disponible');
+        }
+      }
+    }
+    return items;
   }
 
   async function listControlOpenIncidents(vehicle, plate) {
@@ -1021,8 +1049,8 @@
 
   async function rootIncidentMaintenance(payload = {}, apply = false) {
     const boot = await appBootstrap();
-    if (boot?.user?.IsRoot !== true) {
-      throw new Error('ROOT requerido.');
+    if (boot?.user?.IsRoot !== true && !boot?.roles?.includes('ADMIN')) {
+      throw new Error('ADMIN o ROOT requerido.');
     }
     const primaryId = String(payload.primaryId || payload.ID_Incidencia || '').trim();
     if (!primaryId) throw new Error('Incidencia principal obligatoria.');
@@ -1048,7 +1076,7 @@
 
   async function applyRootIncidentMaintenance(payload = {}) {
     if (!String(payload.fingerprint || '').trim()) {
-      throw new Error('Previsualización ROOT obligatoria antes de aplicar.');
+      throw new Error('Previsualización obligatoria antes de aplicar.');
     }
     const result = await rootIncidentMaintenance(payload, true);
     invalidate();

@@ -232,13 +232,13 @@ export function createRouter({
 
         case 'rootIncidentMaintenancePreview': {
           const boot = await appBootstrap();
-          if (boot?.user?.IsRoot !== true) throw new Error('ROOT requerido.');
+          if (boot?.user?.IsRoot !== true && !boot?.roles?.includes('ADMIN')) throw new Error('ADMIN o ROOT requerido.');
           return previewRootIncidentMaintenance(payload);
         }
 
         case 'rootIncidentMaintenanceApply': {
           const boot = await appBootstrap();
-          if (boot?.user?.IsRoot !== true) throw new Error('ROOT requerido.');
+          if (boot?.user?.IsRoot !== true && !boot?.roles?.includes('ADMIN')) throw new Error('ADMIN o ROOT requerido.');
           return applyRootIncidentMaintenance(payload);
         }
 
