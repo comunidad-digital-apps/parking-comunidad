@@ -128,16 +128,14 @@ export async function inspect1713MstOfficialPdf(
   hashBuffer.set(canonicalBytes);
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',hashBuffer.buffer as ArrayBuffer));
   const canonicalSha256=[...digest].map(n=>n.toString(16).padStart(2,'0')).join('');
-  const evidenceRefs=[
-    ...snapshot.case.Fotos,
-    ...snapshot.case.Seguimientos.flatMap((f:{Fotos:Array<{path:string;sha256:string}>})=>f.Fotos)
-  ];
-  const provenance={...base,canonical_sha256:canonicalSha256,
-    evidence_reference_count:evidenceRefs.length};
+  const provenance={...base,canonical_sha256:canonicalSha256};
   try{
     // Same renderer and SHA-verified photograph reader as DOC-01 production,
     // but no upload, no update and no ability to release an email.
     const expected=await renderer(snapshot,client);
+    // Only inspect photo manifest after the renderer validated the snapshot.
+    const evidenceReferenceCount=snapshot.case.Fotos.length+
+      snapshot.case.Seguimientos.reduce((sum:number,f:{Fotos:unknown[]})=>sum+f.Fotos.length,0);
     const comparison=comparePdfMetadataOnly(canonicalBytes,expected);
     const code=comparison==='EXACT'?'CANONICAL_BYTES_MATCH':
       comparison==='ONLY_CREATION_DATE_OR_TRAILER_ID'
@@ -145,6 +143,7 @@ export async function inspect1713MstOfficialPdf(
         :'BINARY_DIFFERENCE_REQUIRES_DOCUMENT_REVIEW';
     return result(code,{
       ...provenance,rendered_bytes:expected.length,
+      evidence_reference_count:evidenceReferenceCount,
       // Dependency-injected test renderers do not prove private photo integrity.
       evidence_sha256_verified:renderer===renderOfficialEventDocument,
       binary_comparison:comparison==='EXACT'?'MATCH':

@@ -13,7 +13,8 @@ test('Inspector SHA256 is computed from the downloaded original, not the re-rend
  assert.ok(!inspector.includes("crypto.subtle.digest('SHA-256',expected)"));
 });
 test('Photo integrity is only asserted after real production renderer completes',()=>{
- assert.ok(inspector.includes('evidence_reference_count:evidenceRefs.length'));
+ assert.ok(inspector.includes('evidence_reference_count:evidenceReferenceCount'));
+ assert.ok(inspector.indexOf('const evidenceReferenceCount=')>inspector.indexOf('const expected=await renderer(snapshot,client)'));
  assert.ok(inspector.includes('renderer===renderOfficialEventDocument'));
  assert.ok(renderer.includes("if(sha!==ref.sha256.toLowerCase())throw new Error('OFFICIAL_PDF_IMAGE_HASH_MISMATCH')"));
  assert.ok(renderer.includes('...snapshot.case.Seguimientos.flatMap(f=>f.Fotos)'));
