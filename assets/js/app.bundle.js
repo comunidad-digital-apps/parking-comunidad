@@ -5955,12 +5955,12 @@ async function incidents(openId=''){
       };
     };
     const openRootMaintenance=(r)=>{
-      if(state.user?.IsRoot!==true)return;
+      if(!(state.user?.IsRoot===true||hasUiRole('ADMIN')))return;
       const host=$('#incident-editor');
       const c={
-        title:uiText('Mantenimiento ROOT de incidencia'),
-        auditEyebrow:uiText('ROOT · AUDITORÍA'),
-        warning:uiText('Solo ROOT. Primero previsualiza; aplicar exige el mismo fingerprint y confirmación explícita.'),
+        title:uiText('Mantenimiento de incidencia'),
+        auditEyebrow:uiText('ADMIN/ROOT · AUDITORÍA'),
+        warning:uiText('Solo ADMIN/ROOT. Primero previsualiza; aplicar exige el mismo fingerprint y confirmación explícita.'),
         primary:uiText('Incidencia principal'),
         secondary:uiText('Incidencia secundaria a absorber (opcional)'),
         noMerge:uiText('No unificar; solo corregir'),
@@ -5976,20 +5976,20 @@ async function incidents(openId=''){
         reason:uiText('Motivo de corrección / unificación'),
         reasonHint:uiText('Explica por qué se corrige o unifica. Quedará en auditoría.'),
         preview:uiText('Previsualizar cambios'),
-        apply:uiText('Aplicar cambios ROOT'),
+        apply:uiText('Aplicar cambios'),
         cancel:uiText('Cancelar'),
-        reviewed:uiText('Plan ROOT revisado'),
+        reviewed:uiText('Plan revisado'),
         attempts:uiText('Intentos finales'),
         obsolete:uiText('Notificaciones pendientes/fallidas que quedarán obsoletas'),
         preserved:uiText('Notificaciones ya enviadas preservadas'),
         sealed:uiText('Los PDF y snapshots históricos ya sellados se conservan y no se regeneran.'),
         noChanges:uiText('Debes introducir una corrección o seleccionar una incidencia secundaria.'),
-        shortReason:uiText('El motivo ROOT debe tener al menos 8 caracteres.'),
-        badPreview:uiText('La previsualización ROOT no devolvió un fingerprint válido.'),
+        shortReason:uiText('El motivo debe tener al menos 8 caracteres.'),
+        badPreview:uiText('La previsualización no devolvió un fingerprint válido.'),
         stale:uiText('Previsualiza de nuevo antes de aplicar.'),
-        confirm:uiText('Vas a aplicar una corrección ROOT auditada. Los artefactos históricos sellados no se reescriben. ¿Continuar?'),
-        prompt:uiText('Escribe exactamente APLICAR ROOT para confirmar.'),
-        applied:uiText('Corrección / unificación ROOT aplicada.')
+        confirm:uiText('Vas a aplicar una corrección auditada. Los artefactos históricos sellados no se reescriben. ¿Continuar?'),
+        prompt:uiText('Escribe exactamente APLICAR para confirmar.'),
+        applied:uiText('Corrección / unificación aplicada.')
       };
       const principalDate=Date.parse(r.FechaHora||'')||0;
       const candidates=rows.filter(x=>x.ID_Incidencia!==r.ID_Incidencia&&
@@ -6054,7 +6054,7 @@ async function incidents(openId=''){
         try{
           const request=payload();
           const plan=await call('rootIncidentMaintenancePreview',request);
-          if(plan?.readOnly!==true||plan?.rootOnly!==true||!/^[0-9a-f]{32}$/i.test(String(plan?.fingerprint||'')))
+          if(plan?.readOnly!==true||!/^[0-9a-f]{32}$/i.test(String(plan?.fingerprint||'')))
             throw new Error(c.badPreview);
           reviewed={request,plan};
           applyButton.disabled=false;
@@ -6070,7 +6070,7 @@ async function incidents(openId=''){
       applyButton.onclick=async()=>{
         if(!reviewed){toast(c.stale,true);return}
         if(!confirm(c.confirm))return;
-        if(prompt(c.prompt)!=='APLICAR ROOT')return;
+        if(prompt(c.prompt)!=='APLICAR')return;
         busy(applyButton,true);
         try{
           const answer=await call('rootIncidentMaintenanceApply',{
@@ -6097,11 +6097,14 @@ async function incidents(openId=''){
       const eventParticipants=event=>{const participants=event?rows.filter(row=>row.ID_Evento===event||(row.Seguimientos||[]).some(s=>s.ID_EventoSeguimiento===event)):[];return qrLinked?participants.filter(incidentIsQrLinkedCase):participants};
       const eventFollowupCount=x=>eventParticipants(x.ID_EventoSeguimiento||'').length||1;
       const eventFollowupRelated=x=>eventParticipants(x.ID_EventoSeguimiento||'').filter(row=>row.ID_Incidencia!==r.ID_Incidencia).map(linkedLabel);
-      const rootActionLabel=esc(uiText('Corrección / unificación ROOT'));
-      const topActions=`<div class="actions">${state.user?.IsRoot===true?'<button class="secondary" id="inc-root-maintenance">'+rootActionLabel+'</button>':canAssignDwelling(r)?'<button class="secondary" id="inc-root-maintenance">'+esc(uiText('Asignar vivienda'))+'</button>':''}${hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
+      const rootActionLabel=esc(uiText('Corregir / Unificar'));
+      const topActions=`<div class="actions">${state.user?.IsRoot===true||hasUiRole('ADMIN')?'<button class="secondary" id="inc-root-maintenance">'+rootActionLabel+'</button>':''}${hasUiRole('ADMIN')&&r.Estado==='Abierta'?`<button class="secondary" id="inc-detail-pdf">Generar PDF provisional</button><button id="inc-detail-close-case">Resolver incidencia</button>`:''}${hasUiRole('ADMIN')&&r.Estado==='Cerrada'?'<button class="secondary" id="inc-detail-official-pdf">Ver / descargar PDF</button>':''}<button class="secondary" id="inc-detail-close">Cerrar detalle</button></div>`;
       const relationHtml=qrLinked&&relatedPlates.length?`<div class="message"><b>Vehículos relacionados (${relatedPlates.length}):</b><div>${relatedPlates.map(x=>`<span class="subtle"><b>${esc(x)}</b></span>`).join(' · ')}</div></div>`:(!qrLinked&&r.MatriculaRelacionada?`<div class="message"><b>Relacionado con:</b> ${esc(r.MatriculaRelacionada)}${r.ID_Evento?` · Evento ${esc(r.ID_Evento)}`:''}</div>`:'');
       const linkedHtml=relatedCases.length?`<div class="message"><b>${qrLinked?'Incidencias vinculadas por uso de QR':'Incidencias vinculadas'}:</b><div class="actions">${relatedCases.map(x=>`<button type="button" class="secondary inc-linked" data-id="${esc(x.ID_Incidencia)}">${esc(linkedLabel(x))}</button>`).join('')}</div></div>`:'';
       const meaningful=v=>{const x=String(v??'').trim();return x&&!['—','-','No aplica'].includes(x)};
+      const regularizationNote=r.RegularizacionDisponible
+        ? '<div class="message"><b>Regularización acreditada por el propietario.</b> Se puede resolver manualmente con la acción Regularización. No se ha cerrado automáticamente.</div>'
+        : '';
       const attributionNote=r.ViviendaAtribuidaManualmente
         ? '<div class="message"><b>Vivienda atribuida manualmente con posterioridad.</b> La incidencia cuenta en el índice de esta vivienda y en el índice conjunto de su propietario actual. No identifica al responsable en la fecha del hecho.</div>'
         : r.ViviendaAtribuidaPosteriormente
@@ -6213,7 +6216,7 @@ async function incidents(openId=''){
               <section class="parking-case-section">        <section class="incident-detail-section">
           <div class="incident-section-title"><div><span class="eyebrow">REGISTRO INICIAL</span><h4>Hechos registrados</h4></div></div>
           <div class="incident-narrative">${esc(r.Descripcion||'Sin descripción.')}</div>
-          ${attributionNote}${relationHtml}${linkedHtml}
+          ${regularizationNote}${attributionNote}${relationHtml}${linkedHtml}
           ${r.MatriculaAutorizada&&['QR no corresponde con matrícula','Uso indebido','Acceso no autorizado'].includes(r.Tipo)&&r.OrigenControl==='QR'?`<div class="subtle"><b>Matrícula asociada al QR:</b> ${esc(r.MatriculaAutorizada)}</div>`:''}
           <div class="incident-evidence-section">
             <div class="incident-section-title compact"><h4>Evidencias iniciales</h4></div>
@@ -6253,11 +6256,7 @@ async function incidents(openId=''){
       </section>`;
       const rootMaintenance=$('#inc-root-maintenance');
       if(rootMaintenance)rootMaintenance.onclick=()=>{
-        if(state.user?.IsRoot===true)openRootMaintenance(r);
-        else if(canAssignDwelling(r)){
-          $('#incident-editor').innerHTML=assignmentHtml(r);
-          bindAssignment(r);
-        }
+        if(state.user?.IsRoot===true||hasUiRole('ADMIN'))openRootMaintenance(r);
       };
       $('#inc-detail-close').onclick=()=>{host.innerHTML='';const editor=$('#incident-editor');if(editor)editor.innerHTML='';};const pdfBtn=$('#inc-detail-pdf');if(pdfBtn)pdfBtn.onclick=async()=>{busy(pdfBtn);try{await openIncidentPdfForRow(r,recordHousingLabel(r,h));toast(r.Estado==='Cerrada'?'PDF oficial descargado.':'PDF generado.')}catch(e){toast(e.message||'No se pudo generar el PDF.',true)}finally{busy(pdfBtn,false)}};document.querySelectorAll('.inc-linked').forEach(b=>b.onclick=()=>detail(rows.find(x=>x.ID_Incidencia===b.dataset.id)));
       // DOC-01: official closed reports are only prepared from sealed server snapshots.
@@ -6279,13 +6278,13 @@ async function incidents(openId=''){
       };
       const close=$('#inc-detail-close-case');
       if(close)close.onclick=()=>{
-        $('#incident-close-editor').innerHTML=`<form class="form" id="incident-close-form" style="margin-top:1rem"><div class="field"><label>Acción realizada</label><select name="AccionCierre" id="incident-close-action" required><option value="">Selecciona una acción</option>${actions.map(x=>`<option value="${esc(x)}">${esc(actionLabel(x))}</option>`).join('')}</select></div><div class="field wide"><label>Comentario de cierre (opcional)</label><textarea name="ComentarioCierre" placeholder="Qué se hizo, contacto con propietario, observaciones..."></textarea></div><div class="message wide" id="incident-action-help"></div><div class="wide actions"><button>CONFIRMAR Y CERRAR</button><button type="button" class="secondary" id="cancel-close-inc">Cancelar</button></div></form>`;
+        $('#incident-close-editor').innerHTML=`<form class="form" id="incident-close-form" style="margin-top:1rem"><div class="field"><label>Acción realizada</label><select name="AccionCierre" id="incident-close-action" required><option value="">Selecciona una acción</option>${actions.map(x=>`<option value="${esc(x)}">${esc(actionLabel(x))}</option>`).join('')}</select></div><div class="field wide"><label>Comentario de cierre</label><textarea name="ComentarioCierre" placeholder="Qué se hizo, contacto con propietario, observaciones..." required></textarea></div><div class="message wide" id="incident-action-help"></div><div class="wide actions"><button>CONFIRMAR Y CERRAR</button><button type="button" class="secondary" id="cancel-close-inc">Cancelar</button></div></form>`;
         const actionSel=$('#incident-close-action'),help=$('#incident-action-help');
         const refreshAction=()=>{const a=actionSel.value;const mismatch=r.Tipo==='QR no corresponde con matrícula';const messages={'Revocar QR':mismatch?`Se revocará el QR presentado, perteneciente a ${qrOwnerPlate}. El vehículo observado ${observedPlate} no cambia de estado.`:'El QR quedará revocado. El vehículo seguirá activo.','Renovar QR':'El QR anterior quedará invalidado y se generará uno nuevo.','Suspender vehículo':mismatch?`Se suspenderá el vehículo observado ${observedPlate}. El QR presentado de ${qrOwnerPlate} no se modifica.`:(isMoto?'La moto quedará suspendida.':'El vehículo quedará suspendido, liberará su slot y quedará sin QR asignado.'),'Dar de baja':isMoto?'La moto quedará dada de baja.':'El vehículo quedará dado de baja, liberará el slot y quedará sin QR asignado.','Mantener suspensión':mismatch?`La incidencia se cerrará manteniendo suspendido el vehículo observado ${observedPlate}.`:'La incidencia se cerrará manteniendo el vehículo suspendido.','Aviso al propietario':'Se registrará que se realizó un aviso. Esta acción no envía automáticamente un email ni una notificación.','Datos corregidos':'Se registrará que los datos fueron corregidos. Esta acción no modifica automáticamente la ficha del vehículo o vivienda.'};help.textContent=messages[a]||'La incidencia se cerrará con la acción seleccionada.'};
         const updateCompliancePreview=action=>{const panel=$('#incident-compliance-detail-panel');if(panel)panel.outerHTML=parkingCompliancePanel(r,rows,action?{action}:{}).replace('id="incident-compliance-panel"','id="incident-compliance-detail-panel"')};
         actionSel.onchange=()=>{refreshAction();updateCompliancePreview(actionSel.value)};refreshAction();
         $('#cancel-close-inc').onclick=()=>{$('#incident-close-editor').innerHTML='';updateCompliancePreview('')};
-        $('#incident-close-form').onsubmit=async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target)),action=data.AccionCierre;if(!action){toast('Selecciona la acción realizada.',true);return}const mutating=['Revocar QR','Renovar QR','Suspender vehículo','Dar de baja'].includes(action),mismatch=r.Tipo==='QR no corresponde con matrícula',effects={'Revocar QR':mismatch?`Se revocará únicamente el QR presentado de ${qrOwnerPlate}.`:'El vehículo seguirá activo y su QR quedará revocado.','Renovar QR':'Se invalidará el QR anterior y se generará uno nuevo.','Suspender vehículo':mismatch?`Se suspenderá únicamente el vehículo observado ${observedPlate}.`:(isMoto?'La moto quedará suspendida.':'El vehículo quedará suspendido, liberará su slot y quedará sin QR asignado.'),'Dar de baja':isMoto?'La moto quedará de baja.':'El vehículo quedará de baja, liberará el slot y quedará sin QR asignado.'},target=action==='Revocar QR'&&mismatch?qrOwnerPlate:observedPlate;if(mutating&&!confirm(`${actionLabel(action)}.\n\n${effects[action]||''}\n\nObjetivo: ${target}.\n\n¿Confirmar y cerrar la incidencia?`))return;const b=e.submitter;busy(b);try{await call('closeIncident',Object.assign({id:r.ID_Incidencia},data));
+        $('#incident-close-form').onsubmit=async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target)),action=data.AccionCierre;if(!action){toast('Selecciona la acción realizada.',true);return}if(!data.ComentarioCierre?.trim()){toast('El comentario de cierre es obligatorio.',true);return}const mutating=['Revocar QR','Suspender vehículo'].includes(action),mismatch=r.Tipo==='QR no corresponde con matrícula',effects={'Revocar QR':mismatch?`Se revocará únicamente el QR presentado de ${qrOwnerPlate}.`:'El vehículo seguirá activo y su QR quedará revocado.','Renovar QR':'Se invalidará el QR anterior y se generará uno nuevo.','Suspender vehículo':mismatch?`Se suspenderá únicamente el vehículo observado ${observedPlate}.`:(isMoto?'La moto quedará suspendida.':'El vehículo quedará suspendido, liberará su slot y quedará sin QR asignado.'),'Dar de baja':isMoto?'La moto quedará de baja.':'El vehículo quedará de baja, liberará el slot y quedará sin QR asignado.'},target=action==='Revocar QR'&&mismatch?qrOwnerPlate:observedPlate;if(mutating&&!confirm(`${actionLabel(action)}.\n\n${effects[action]||''}\n\nObjetivo: ${target}.\n\n¿Confirmar y cerrar la incidencia?`))return;const b=e.submitter;busy(b);try{await call('closeIncident',Object.assign({id:r.ID_Incidencia},data));
       // DOC-01: render the frozen official PDF on the server, not from mutable browser state.
       toast('Incidencia cerrada. Preparando informe oficial.');
       try{
