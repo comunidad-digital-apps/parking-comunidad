@@ -13,7 +13,7 @@
 - `missing_migrations=0` y los cuatro elementos `migration_versions[].installed=true`, **si lo que se pretende es dar F07.1 por instalado**. Si faltan, se debe preparar un despliegue controlado específico; no inferir que el SQL local se ha ejecutado remotamente.
 - `settings.qr_enabled=0` y `settings.vehicle_enabled=0`, sin valores inesperados; los interruptores siguen OFF.
 - Funciones/triggers F07.1 presentes y sin la selección inválida `min(uuid)` ni el cast a texto del identificador de auditoría.
-- Las tres incidencias F11.4 identificadas por UUID tienen `exists=true`, `state=Abierta`, `archived=true`, y `closed_at_is_null=true`. No intentar cerrarlas ni reabrirlas.
+- Las tres incidencias F11.4 identificadas por UUID tienen `exists=true`, `state=Abierta`, `historical_close_archived=true` y `closed_at_is_null=true`. El indicador histórico consulta la tabla `private.parking_f11_4_historical_close_archive`; **no existe** una columna `incidents.archived`. No intentar cerrarlas ni reabrirlas.
 - `document_counts` y `automatic_closure_audit` sirven para investigar, no para activar correos ni cerrar casos. `official_closing_snapshots_without_pdf_link>0` requiere diagnóstico documental; no reconstruir documentos históricos no oficiales.
 
 **Advertencias:** un valor ausente en `community_settings` se interpreta como OFF (y 7 días por defecto) exclusivamente en este informe. Las comprobaciones documentales son conteos de metadatos: no prueban la existencia física ni integridad de archivos Storage. La consulta puede fallar por permisos insuficientes o por discrepancias del esquema remoto; en tal caso no se deben aplicar migraciones para «arreglar el informe» sin revisar previamente ese fallo.

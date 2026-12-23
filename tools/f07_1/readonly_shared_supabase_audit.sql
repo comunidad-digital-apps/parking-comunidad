@@ -106,11 +106,12 @@ historical_report AS (
     'reference_plate',e.plate,
     'exists',i.id IS NOT NULL,
     'state',i.state,
-    'archived',i.archived,
+    'historical_close_archived',a.incident_id IS NOT NULL,
     'closed_at_is_null',i.closed_at IS NULL
   ) ORDER BY e.plate) AS result
   FROM expected_historical e
   LEFT JOIN public.incidents i ON i.id=e.id
+  LEFT JOIN private.parking_f11_4_historical_close_archive a ON a.incident_id=e.id
 ),
 document_report AS (
   SELECT jsonb_build_object(

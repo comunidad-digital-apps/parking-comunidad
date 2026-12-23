@@ -22,3 +22,9 @@ test('F07.1 audit covers migrations, OFF switches and three historical safeguard
     assert.ok(sql.includes(s),s);
   }
 });
+
+test('F11.4 archival is read from private append-only history, never an incidents.archived column',()=>{
+  assert.match(sql,/LEFT JOIN private\.parking_f11_4_historical_close_archive a ON a\.incident_id=e\.id/);
+  assert.match(sql,/'historical_close_archived',a\.incident_id IS NOT NULL/);
+  assert.doesNotMatch(sql,/\bi\.archived\b/);
+});
