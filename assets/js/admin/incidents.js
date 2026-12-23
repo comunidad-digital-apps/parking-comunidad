@@ -614,6 +614,22 @@ async function incidents(openId=''){
       const relationHtml=qrLinked&&relatedPlates.length?`<div class="message"><b>Vehículos relacionados (${relatedPlates.length}):</b><div>${relatedPlates.map(x=>`<span class="subtle"><b>${esc(x)}</b></span>`).join(' · ')}</div></div>`:(!qrLinked&&r.MatriculaRelacionada?`<div class="message"><b>Relacionado con:</b> ${esc(r.MatriculaRelacionada)}${r.ID_Evento?` · Evento ${esc(r.ID_Evento)}`:''}</div>`:'');
       const linkedHtml=relatedCases.length?`<div class="message"><b>${qrLinked?'Incidencias vinculadas por uso de QR':'Incidencias vinculadas'}:</b><div class="actions">${relatedCases.map(x=>`<button type="button" class="secondary inc-linked" data-id="${esc(x.ID_Incidencia)}">${esc(linkedLabel(x))}</button>`).join('')}</div></div>`:'';
       const meaningful=v=>{const x=String(v??'').trim();return x&&!['—','-','No aplica'].includes(x)};
+      // F07.1 display only: the window starts at incident creation, never after expiry.
+      // Actual closing requires an authorized CONTROL QR scan on the backend.
+      const proposalSettings=state.cache.bootstrap?.settings||{};
+      const proposalDays=Number(proposalSettings.IncidenciaPlazoPropuestaDias||7);
+      const proposalAge=Date.now()-Date.parse(String(r.CreadaEn||''));
+      const protectedF114=['2014a6da-6004-4356-ae14-49387033ef93',
+        'e4a07773-41f3-4c97-98bf-685db20057cf',
+        '82e98a03-9a8f-4a96-bb6f-b3233b769272'];
+      const deadlineProposal=!ownerMode&&String(proposalSettings.IncidenciaPlazoPropuestaActiva)==='true'
+        &&r.Estado==='Abierta'&&r.Tipo==='QR no disponible'
+        &&Number.isInteger(proposalDays)&&proposalDays>=1&&proposalDays<=90
+        &&Number.isFinite(proposalAge)&&proposalAge>=0&&proposalAge<=proposalDays*86400000
+        &&!protectedF114.includes(String(r.ID_Incidencia||''));
+      const deadlineNote=deadlineProposal
+        ?'<div class="message"><b>'+esc(t('common.qrWindowTitle'))+'</b> '+proposalDays+' '+esc(t('common.qrWindowInfo'))+'</div>'
+        :'';
       const regularizationNote=r.RegularizacionDisponible
         ? '<div class="message"><b>Regularización acreditada por el propietario.</b> Se puede resolver manualmente con la acción Regularización. No se ha cerrado automáticamente.</div>'
         : '';
@@ -728,7 +744,7 @@ async function incidents(openId=''){
               <section class="parking-case-section">        <section class="incident-detail-section">
           <div class="incident-section-title"><div><span class="eyebrow">REGISTRO INICIAL</span><h4>Hechos registrados</h4></div></div>
           <div class="incident-narrative">${esc(r.Descripcion||'Sin descripción.')}</div>
-          ${regularizationNote}${attributionNote}${relationHtml}${linkedHtml}
+          ${deadlineNote}${regularizationNote}${attributionNote}${relationHtml}${linkedHtml}
           ${r.MatriculaAutorizada&&['QR no corresponde con matrícula','Uso indebido','Acceso no autorizado'].includes(r.Tipo)&&r.OrigenControl==='QR'?`<div class="subtle"><b>Matrícula asociada al QR:</b> ${esc(r.MatriculaAutorizada)}</div>`:''}
           <div class="incident-evidence-section">
             <div class="incident-section-title compact"><h4>Evidencias iniciales</h4></div>
