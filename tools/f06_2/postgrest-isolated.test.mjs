@@ -93,6 +93,9 @@ before(()=>{
     "('"+ID.control+"','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f064-control@example.invalid','',now(),'{}','{}',now(),now(),'','','','');\n"+
     // Only the disposable PostgreSQL seed may bypass the ROOT flag update guard.
     "SET LOCAL session_replication_role=replica;\n"+
+    // app_bootstrap() chooses the oldest active community for ROOT. Order
+    // this disposable fixture first so ROOT selects the same local tenant.
+    "UPDATE public.communities SET created_at='2000-01-01 00:00:00+00' WHERE id='"+ID.community+"';\n"+
     "UPDATE public.profiles SET is_root=true WHERE user_id='"+ID.root+"';\n"+
     "SET LOCAL session_replication_role=origin;\n"+
     "INSERT INTO public.community_members(community_id,user_id,roles,state) VALUES ('"+ID.community+"','"+ID.control+"',ARRAY['CONTROL'],'Activo');\n"+
