@@ -44,6 +44,14 @@ const PARKING_I18N={
       pdfServerClosed:'Incidencia cerrada. Supabase preparará el PDF oficial automáticamente.',
       ownerRegularizationTitle:'Regularización acreditada por el propietario.',
       ownerRegularizationInfo:'Se puede resolver manualmente con la acción Regularización. No se ha cerrado automáticamente.',
+      vehicleAutoRegularizationLabel:'Cierre automático por alta válida de vehículo',
+      vehicleAutoHelp:'Solo Matrícula no registrada: alta de vehículo por PROPIETARIO, ADMIN o ROOT dentro del plazo. Asignar vivienda desde Corregir nunca cierra.',
+      qrAutoRegularizationLabel:'Cierre automático por QR válido de CONTROL',
+      qrAutoDisabled:'Desactivado',
+      qrAutoEnabled:'Activado (requiere validación previa)',
+      qrAutoHelp:'Solo QR no disponible: escaneo autorizado de CONTROL para el mismo vehículo en los días posteriores a la creación. La asignación de vivienda y las búsquedas no cierran.',
+      qrWindowTitle:'Ventana de regularización QR:',
+      qrWindowInfo:'días desde la creación. El aviso no cierra la incidencia; el cierre automático exige un escaneo QR autorizado de CONTROL.',
       deadlineConfigTitle:'F07.1 · Revisión por plazo',
       deadlineConfigEnabled:'Mostrar propuestas de revisión',
       deadlineConfigDays:'Plazo de revisión (días)',
@@ -175,6 +183,14 @@ const PARKING_I18N={
       pdfServerClosed:'Incident closed. Supabase will prepare the official PDF automatically.',
       ownerRegularizationTitle:'Owner-verified regularization.',
       ownerRegularizationInfo:'This case may be manually closed with the Regularization action. It has not been closed automatically.',
+      vehicleAutoRegularizationLabel:'Automatic closure after valid vehicle registration',
+      vehicleAutoHelp:'Unregistered plate only: genuine vehicle registration by OWNER, ADMIN or ROOT within the window. Assigning a dwelling in Correct never closes.',
+      qrAutoRegularizationLabel:'Automatic closure after valid CONTROL QR scan',
+      qrAutoDisabled:'Disabled',
+      qrAutoEnabled:'Enabled (requires prior validation)',
+      qrAutoHelp:'QR unavailable only: authorized CONTROL scan for the same vehicle within the days following creation. Dwelling assignment and searches never close.',
+      qrWindowTitle:'QR regularization window:',
+      qrWindowInfo:'days from incident creation. This notice does not close the case; automatic closure requires an authorized CONTROL QR scan.',
       deadlineConfigTitle:'F07.1 · Time-based review',
       deadlineConfigEnabled:'Show review suggestions',
       deadlineConfigDays:'Review threshold (days)',
@@ -4635,7 +4651,7 @@ async function configurationView(initialTab='identity'){
           <div class="field"><label>Correo de contacto</label><input type="email" name="EmailContacto" value="${esc(s.EmailContacto||'')}"></div>
           <div class="field"><label>Dirección</label><input name="Direccion" value="${esc(s.Direccion||'')}"></div>
           <div class="field wide"><label>URL del logo <span class="muted">(opcional)</span></label><input name="LogoUrl" id="settings-logo-url" type="url" value="${esc(s.LogoUrl||'')}" placeholder="Puedes pegar una URL o subir un archivo desde el panel de Logo"></div>
-        </div><hr><h3>Incidencias</h3><p class="muted">La prioridad sube automáticamente según la cantidad de intentos diarios registrados. El intento inicial cuenta como 1.</p><div class="form incident-thresholds"><div class="field"><label>Atención desde</label><input type="number" min="2" name="IncidenciaAtencionDesde" value="${esc(s.IncidenciaAtencionDesde||3)}"></div><div class="field"><label>Alta desde</label><input type="number" min="3" name="IncidenciaAltaDesde" value="${esc(s.IncidenciaAltaDesde||5)}"></div><div class="field"><label>Crítica desde</label><input type="number" min="4" name="IncidenciaCriticaDesde" value="${esc(s.IncidenciaCriticaDesde||7)}"></div></div><hr><h3>${esc(t('common.deadlineConfigTitle'))}</h3><p class="muted">Solo muestra propuestas orientativas a ADMIN/ROOT. No cierra incidencias, no genera emails ni activa ninguna tarea automática. Desactivado inicialmente.</p><div class="form"><div class="field"><label>${esc(t('common.deadlineConfigEnabled'))}</label><select name="IncidenciaPlazoPropuestaActiva"><option value="false" ${String(s.IncidenciaPlazoPropuestaActiva||'false')!=='true'?'selected':''}>Desactivado</option><option value="true" ${String(s.IncidenciaPlazoPropuestaActiva)==='true'?'selected':''}>Activado (solo lectura)</option></select></div><div class="field"><label>${esc(t('common.deadlineConfigDays'))}</label><input type="number" name="IncidenciaPlazoPropuestaDias" min="1" max="90" step="1" required value="${esc(s.IncidenciaPlazoPropuestaDias||7)}"></div></div></section>
+        </div><hr><h3>Incidencias</h3><p class="muted">La prioridad sube automáticamente según la cantidad de intentos diarios registrados. El intento inicial cuenta como 1.</p><div class="form incident-thresholds"><div class="field"><label>Atención desde</label><input type="number" min="2" name="IncidenciaAtencionDesde" value="${esc(s.IncidenciaAtencionDesde||3)}"></div><div class="field"><label>Alta desde</label><input type="number" min="3" name="IncidenciaAltaDesde" value="${esc(s.IncidenciaAltaDesde||5)}"></div><div class="field"><label>Crítica desde</label><input type="number" min="4" name="IncidenciaCriticaDesde" value="${esc(s.IncidenciaCriticaDesde||7)}"></div></div><hr><h3>${esc(t('common.deadlineConfigTitle'))}</h3><p class="muted">Solo muestra propuestas orientativas a ADMIN/ROOT. No cierra incidencias, no genera emails ni activa ninguna tarea automática. Desactivado inicialmente.</p><div class="form"><div class="field"><label>${esc(t('common.deadlineConfigEnabled'))}</label><select name="IncidenciaPlazoPropuestaActiva"><option value="false" ${String(s.IncidenciaPlazoPropuestaActiva||'false')!=='true'?'selected':''}>Desactivado</option><option value="true" ${String(s.IncidenciaPlazoPropuestaActiva)==='true'?'selected':''}>Activado (solo lectura)</option></select></div><div class="field"><label>${esc(t('common.deadlineConfigDays'))}</label><input type="number" name="IncidenciaPlazoPropuestaDias" min="1" max="90" step="1" required value="${esc(s.IncidenciaPlazoPropuestaDias||7)}"></div><div class="field wide"><label>${esc(t('common.qrAutoRegularizationLabel'))}</label><select name="IncidenciaAutoRegularizacionQRActiva"><option value="false" ${String(s.IncidenciaAutoRegularizacionQRActiva||'false')!=='true'?'selected':''}>${esc(t('common.qrAutoDisabled'))}</option><option value="true" ${String(s.IncidenciaAutoRegularizacionQRActiva)==='true'?'selected':''}>${esc(t('common.qrAutoEnabled'))}</option></select><small>${esc(t('common.qrAutoHelp'))}</small></div><div class="field wide"><label>${esc(t('common.vehicleAutoRegularizationLabel'))}</label><select name="IncidenciaAutoRegularizacionVehiculoActiva"><option value="false" ${String(s.IncidenciaAutoRegularizacionVehiculoActiva||'false')!=='true'?'selected':''}>${esc(t('common.qrAutoDisabled'))}</option><option value="true" ${String(s.IncidenciaAutoRegularizacionVehiculoActiva)==='true'?'selected':''}>${esc(t('common.qrAutoEnabled'))}</option></select><small>${esc(t('common.vehicleAutoHelp'))}</small></div></div></section>
         <aside class="settings-side">
           <section class="card settings-logo"><h2>Logo</h2><p class="muted">Puedes subir una imagen desde tu equipo o utilizar una URL. Se usa en el login y en la cabecera.</p><div class="settings-logo-preview" id="settings-logo-preview">${s.LogoUrl?`<img src="${esc(s.LogoUrl)}" alt="Logo de la comunidad">`:'<span>Sin logo</span>'}</div><div class="settings-logo-actions"><label class="button-like secondary" for="settings-logo-file">Elegir logo</label><input id="settings-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button type="button" class="danger-link" id="settings-logo-remove">Quitar</button></div><div class="muted settings-logo-hint" id="settings-logo-hint">PNG, JPG, WEBP o GIF. Máximo 6 MB.</div></section>
           <section class="card settings-colors"><h2>Colores</h2><p class="muted">Puedes elegirlos manualmente o sugerirlos automáticamente a partir del logo.</p>${[['ColorPrincipal','Principal',s.ColorPrincipal||'#087f6b'],['ColorSecundario','Secundario',s.ColorSecundario||'#0d302f'],['ColorAcento','Acento',s.ColorAcento||'#e1f2ef']].map(([n,l,v])=>`<div class="color-setting"><label>${l}</label><div><input type="color" data-color-name="${n}" value="${esc(v)}"><input name="${n}" data-color-text="${n}" value="${esc(v)}" maxlength="7" pattern="#[0-9A-Fa-f]{6}"></div></div>`).join('')}<button type="button" class="secondary settings-color-suggest" id="settings-colors-suggest">Sugerir desde logo</button><div class="muted settings-color-hint" id="settings-color-hint">La sugerencia no se guarda hasta pulsar “Guardar configuración”.</div></section>
@@ -6657,20 +6673,21 @@ async function incidents(openId='',options={}){
       const relationHtml=qrLinked&&relatedPlates.length?`<div class="message"><b>Vehículos relacionados (${relatedPlates.length}):</b><div>${relatedPlates.map(x=>`<span class="subtle"><b>${esc(x)}</b></span>`).join(' · ')}</div></div>`:(!qrLinked&&r.MatriculaRelacionada?`<div class="message"><b>Relacionado con:</b> ${esc(r.MatriculaRelacionada)}${r.ID_Evento?` · Evento ${esc(r.ID_Evento)}`:''}</div>`:'');
       const linkedHtml=relatedCases.length?`<div class="message"><b>${qrLinked?'Incidencias vinculadas por uso de QR':'Incidencias vinculadas'}:</b><div class="actions">${relatedCases.map(x=>`<button type="button" class="secondary inc-linked" data-id="${esc(x.ID_Incidencia)}">${esc(linkedLabel(x))}</button>`).join('')}</div></div>`:'';
       const meaningful=v=>{const x=String(v??'').trim();return x&&!['—','-','No aplica'].includes(x)};
-      // F07.1 pilot: derived advisory only, no close, queue, email or backend mutation.
+      // F07.1 display only: the window starts at incident creation, never after expiry.
+      // Actual closing requires an authorized CONTROL QR scan on the backend.
       const proposalSettings=state.cache.bootstrap?.settings||{};
       const proposalDays=Number(proposalSettings.IncidenciaPlazoPropuestaDias||7);
-      const proposalAge=Date.now()-Date.parse(String(r.FechaHora||''));
+      const proposalAge=Date.now()-Date.parse(String(r.CreadaEn||''));
       const protectedF114=['2014a6da-6004-4356-ae14-49387033ef93',
         'e4a07773-41f3-4c97-98bf-685db20057cf',
         '82e98a03-9a8f-4a96-bb6f-b3233b769272'];
       const deadlineProposal=!ownerMode&&String(proposalSettings.IncidenciaPlazoPropuestaActiva)==='true'
-        &&r.Estado==='Abierta'&&['Matrícula no registrada','QR no presentado'].includes(r.Tipo)
+        &&r.Estado==='Abierta'&&r.Tipo==='QR no disponible'
         &&Number.isInteger(proposalDays)&&proposalDays>=1&&proposalDays<=90
-        &&Number.isFinite(proposalAge)&&proposalAge>=proposalDays*86400000
-        &&!(r.Seguimientos||[]).length&&!protectedF114.includes(String(r.ID_Incidencia||''));
+        &&Number.isFinite(proposalAge)&&proposalAge>=0&&proposalAge<=proposalDays*86400000
+        &&!protectedF114.includes(String(r.ID_Incidencia||''));
       const deadlineNote=deadlineProposal
-        ?'<div class="message"><b>'+esc(t('common.deadlineProposalTitle'))+'</b> '+proposalDays+' '+esc(t('common.deadlineProposalText'))+'</div>'
+        ?'<div class="message"><b>'+esc(t('common.qrWindowTitle'))+'</b> '+proposalDays+' '+esc(t('common.qrWindowInfo'))+'</div>'
         :'';
       const regularizationNote=!ownerMode&&r.RegularizacionDisponible
         ? '<div class="message"><b>'+esc(t('common.ownerRegularizationTitle'))+'</b> '+esc(t('common.ownerRegularizationInfo'))+'</div>'
