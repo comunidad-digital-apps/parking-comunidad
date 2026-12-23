@@ -25,8 +25,17 @@ function assertOneTarget(input) {
     !Number.isFinite(Date.parse(input.expectedEventAt)))failure('EVENT_TIMESTAMP_MISSING');
 }
 function bytesFrom(result){
- if(result?.error)failure('PRIVATE_STORAGE_READ_ERROR');
- if(!result?.data)return null;
+ if(result?.error){
+  // Supabase Storage reports a missing object as 404. Any other failure
+  // (including policy denials) must not be interpreted as a missing PDF.
+  const status=Number(result.error.status??result.error.statusCode??0);
+  const message=String(result.error.message||'');
+  if(status!==404&&!/^object not found$/i.test(message)&&!/^not found$/i.test(message))
+    failure('PRIVATE_STORAGE_READ_ERROR');
+  if(result.data)failure('CONFLICTING_STORAGE_RESPONSE');
+  return null;
+ }
+ if(!result?.data)failure('EMPTY_STORAGE_RESPONSE');
  if(typeof result.data.arrayBuffer!=='function')failure('INVALID_STORAGE_BLOB');
  return result.data.arrayBuffer().then(buffer=>new Uint8Array(buffer));
 }
