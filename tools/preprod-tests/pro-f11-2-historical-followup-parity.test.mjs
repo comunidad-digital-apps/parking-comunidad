@@ -27,3 +27,37 @@ for (const [name,source] of [['admin',admin],['bundle',bundle]]) {
     assert.match(source,/\+assignmentHtml\(r\)/);
   });
 }
+
+test('F11.2: Control open incidents also excludes retracted synthetic followups',()=>{
+  const text=api.match(/async function controlOpenIncidents[\\s\\S]*?followupRows\\.forEach\\(\\(row\\) => \\{([\\s\\S]*?)\\n    \\}\\);/)?.[1];
+  assert.ok(text,'expected Control open incident followup mapping loop');
+  assert.match(text,/if \\(row\\.root_merge_retracted_at\\) return;/);
+  assert.ok(text.indexOf('if (row.root_merge_retracted_at) return;')<text.indexOf('followupsByIncident.get(key).push('));
+  assert.doesNotMatch(text,/update\\(|delete\\(|insert\\(/);
+});
+test('PROPIETARIO: search uses explicit allowed fields, not Object.values',()=>{
+  const owner=read('assets/js/owner/owner.js');
+  const start=owner.indexOf('function ownerIncidentSearchText(');
+  const end=owner.indexOf('async function ownerIncidents()',start);
+  assert.ok(start>=0&&end>start,'expected standalone owner search helper');
+  assert.doesNotMatch(owner,/\\[\\.\\.\\.Object\\.values\\(r\\),house\\(r\\)\\]/);
+  assert.match(owner,/ownerIncidentSearchText\\(r,house\\(r\\)\\)\\.includes\\(q\\)/);
+  assert.match(bundle,/function ownerIncidentSearchText\\(/);
+  assert.match(bundle,/ownerIncidentSearchText\\(r,house\\(r\\)\\)\\.includes\\(q\\)/);
+  const vm=require('node:vm');
+  const search=vm.runInNewContext(owner.slice(start,end)+'; ownerIncidentSearchText');
+  const row={
+    ID_Incidencia:'inc-own-id',MatriculaObservada:'1234ABC',Tipo:'QR no presentado',
+    Descripcion:'Sin distintivo visible',AccionCierre:'Aviso al propietario',
+    NombreUsuario:'CONTROL-SECRET',UsuarioCierre:'ADMIN-SECRET',
+    UltimaBusquedaMatricula:'SCAN-SECRET',
+    Seguimientos:[{Observacion:'Nueva foto',NombreUsuario:'FOLLOWUP-SECRET'}]
+  };
+  const visible=search(row,'Bloque 2, 1A');
+  for(const allowed of ['1234abc','bloque 2','qr no presentado','sin distintivo','aviso al propietario','nueva foto','inc-own-id']){
+    assert.ok(visible.includes(allowed),'missing permitted field: '+allowed);
+  }
+  for(const hidden of ['control-secret','admin-secret','scan-secret','followup-secret']){
+    assert.ok(!visible.includes(hidden),'internal metadata leaked into search: '+hidden);
+  }
+});
