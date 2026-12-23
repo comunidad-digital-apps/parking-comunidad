@@ -163,6 +163,7 @@ Deno.test('actual jsPDF creates a complete closed official PDF with SHA-verifiab
   assert(pdf.length>3000,'PDF contains real incident layout and evidence');
   } catch(e) {
     console.error('F07_ROOT_CAUSE:',e instanceof Error?e.stack:String(e));
+    Deno.writeTextFileSync('f07-real-root.txt',e instanceof Error?(e.stack||e.message):String(e));
     throw e;
   }
 });
