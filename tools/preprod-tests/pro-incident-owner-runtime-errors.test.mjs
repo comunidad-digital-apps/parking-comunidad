@@ -8,7 +8,16 @@ const bundle=read('assets/js/app.bundle.js');
 test('PRO F07.1 proposal never references unbound ownerMode in ADMIN/CONTROL incident view',()=>{
  for(const src of [incid,bundle]){
   assert.ok(src.includes("const deadlineProposal=hasUiRole('ADMIN')&&String(proposalSettings.IncidenciaPlazoPropuestaActiva)==='true'"));
-  assert.ok(!src.includes('const deadlineProposal=!ownerMode'));
+  const adminStart=src.indexOf("async function incidents(openId='')");
+  const adminEnd=src.indexOf("\nfunction incidentTypeFromStatus(",adminStart);
+  assert.ok(adminStart>=0&&adminEnd>adminStart,'ADMIN view must be separately defined');
+  const admin=src.slice(adminStart,adminEnd);
+  assert.ok(!admin.includes('const deadlineProposal=!ownerMode'),
+    'Original ADMIN/CONTROL entrypoint must not use ownerMode');
+  assert.ok(src.includes("async function ownerSharedIncidents(openId='',options={owner:true})"),
+    'PRE owner view must be isolated from ADMIN');
+  assert.ok(src.includes("const ownerMode=options?.owner===true"),
+    'Owner-only view must define the variable it uses');
   assert.ok(src.includes("r.Estado==='Abierta'&&r.Tipo==='QR no disponible'"));
   for(const id of ['2014a6da-6004-4356-ae14-49387033ef93',
     'e4a07773-41f3-4c97-98bf-685db20057cf',
