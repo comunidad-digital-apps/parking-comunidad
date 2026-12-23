@@ -68,5 +68,5 @@ test('PRO: historical owner detail, F11.2 guard and ADMIN/ROOT maintenance are p
   assert.match(admin,/Vinculación lógica/);
   assert.match(admin,/plan\.mergeMode==='linked_dossier'/);
   assert.match(api,/if \(row\.root_merge_retracted_at\) return;/);
-  assert.ok(html.includes('pro-f09-f11-dossiers-20261222-v1'));
+  assert.ok(html.includes('pro-owner-pre-parity-20261223-v1'));
 });
