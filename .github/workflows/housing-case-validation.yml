@@ -121,6 +121,9 @@ jobs:
             --data @status.json || true
           exit "$result"
 
+      - name: Real F07.1 official PDF render and private storage integration (offline)
+        run: deno test --allow-read --node-modules-dir=auto tools/preprod-tests/f07-real-official-pdf-render.test.ts
+
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 18
