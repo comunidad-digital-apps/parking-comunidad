@@ -257,7 +257,7 @@ jobs:
           SUMMARY=$(node - <<'NODE'
           const fs=require('node:fs');
           const lines=fs.readFileSync('f062-browser-ci.log','utf8').split(/\r?\n/);
-          const line=lines.find(x=>/Error:|TimeoutError|AssertionError|Expected:|Received:|failed/i.test(x)) || lines.find(x=>x.trim()) || 'Unknown browser failure';
+          const line=lines.find(x=>x.includes('F062_BROWSER_DIAG=')) || lines.find(x=>/Error:|TimeoutError|AssertionError|Expected:|Received:|failed/i.test(x)) || lines.find(x=>x.trim()) || 'Unknown browser failure';
           process.stdout.write(line.trim().slice(0,125));
           NODE
           )

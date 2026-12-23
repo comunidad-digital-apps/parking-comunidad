@@ -117,6 +117,21 @@ async function mount(page,role){
     apikey:cfg.ANON_KEY,apiRoot:url.origin+'/rest/v1'
   });
 }
+test.afterEach(async({page},info)=>{
+  if(info.status===info.expectedStatus)return;
+  try{
+    const details=await page.evaluate(()=>({
+      role:window.__f062?.activeRole||'none',
+      calls:window.__f062?.calls||[],
+      errors:window.__f062?.errors||[],
+      message:document.querySelector('#review-regularization-status')?.textContent||'',
+      buttons:document.querySelectorAll('.review-regularization-case').length,
+      section:!!document.querySelector('#review-regularization'),
+      settings:String(window.__f062?.activeRole||'')
+    }));
+    console.log('F062_BROWSER_DIAG='+JSON.stringify({test:info.title,...details}).slice(0,750));
+  }catch(e){console.log('F062_BROWSER_DIAG='+JSON.stringify({test:info.title,error:String(e)}))}
+});
 test('ADMIN receives two accredited OWNER cases from real PostgREST',async({page})=>{
   await mount(page,'ADMIN');
   await page.evaluate(()=>window.__f062.render());
