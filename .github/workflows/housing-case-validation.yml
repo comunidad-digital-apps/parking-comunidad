@@ -26,6 +26,8 @@ jobs:
         # Avoid apt system package fetches in CI: Ubuntu mirror timeouts previously blocked all frontend checks.
         # The runner image provides browser system libraries; Playwright installs its pinned Chromium binary.
         run: npx playwright install chromium
+      - name: F06.2 verified proposal browser integration (synthetic only)
+        run: npx playwright test tools/preprod-tests/f06-2-verified-review-ui.spec.js --reporter=line
       - name: Syntax assets/js/admin/advanced.js
         run: node --check assets/js/admin/advanced.js
       - name: Syntax assets/js/admin/incidents.js
