@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - name: Validate selective F09/F11 promotion contracts
         run: node --test tools/preprod-tests/pro-f09-f11-dossier-release.test.mjs
+      - name: Validate selective F07.1 PRO safety and F11 selector preservation
+        run: node --test tools/preprod-tests/pro-f07-1-selective-off-promotion.test.mjs tools/preprod-tests/pro-f11-maintenance-situation-cause-selectors.test.mjs
       - run: npm test
       - run: node tools/preprod-tests/pro-owner-swap-stage1.test.mjs
       - run: npm run check:frontend
