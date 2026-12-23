@@ -1,7 +1,7 @@
 -- F06.2: true PostgreSQL regression for owner authored candidate capture.
 -- All fixtures are isolated and reverted by ROLLBACK.
 begin;
-select plan(10);
+select plan(12);
 
 insert into auth.users (
  id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -58,10 +58,17 @@ exception when others then
   raise exception 'F06.2 ADMIN save: SQLSTATE %, error %', SQLSTATE, SQLERRM;
 end;
 $f062_diag$;
-select pass('ADMIN can create a vehicle without owner candidacy');
+select pass('ADMIN can create a vehicle without OWNER candidacy');
 reset role;
-select is((select count(*) from private.parking_owner_regularization_candidates),0::bigint,
- 'ADMIN save does not create owner candidate');
+select is((select count(*) from private.parking_owner_regularization_candidates
+ where event_kind like 'OWNER_%'),0::bigint,
+ 'ADMIN save does not forge owner candidacy');
+select is((select event_kind from private.parking_owner_regularization_candidates
+ where incident_id='f0620000-0000-4000-8000-000000000007'),
+ 'ADMIN_VEHICLE_CREATED'::text,'ADMIN registration captured separately as F07 evidence');
+select is((select state from public.incidents
+ where id='f0620000-0000-4000-8000-000000000007'),
+ 'Abierta'::text,'ADMIN candidate cannot close with F07 automation OFF');
 
 set local role authenticated;
 select set_config('request.jwt.claims',
@@ -72,7 +79,8 @@ select lives_ok(
 );
 reset role;
 
-select is((select count(*) from private.parking_owner_regularization_candidates),1::bigint,
+select is((select count(*) from private.parking_owner_regularization_candidates
+ where event_kind like 'OWNER_%'),1::bigint,
  'exactly one owner-authored candidate');
 select is((select actor_user_id from private.parking_owner_regularization_candidates
  where incident_id='f0620000-0000-4000-8000-000000000005'),
@@ -85,9 +93,8 @@ select is((select state from public.incidents
  'Abierta'::text,'candidate does not close incident');
 select is((select count(*) from private.parking_owner_regularization_candidates
  where incident_id in ('f0620000-0000-4000-8000-000000000006'::uuid,
-                       'f0620000-0000-4000-8000-000000000007'::uuid,
                        'f0620000-0000-4000-8000-000000000008'::uuid)),
- 0::bigint,'no candidate for missing dwelling, admin registration or future incident');
+ 0::bigint,'no candidate for missing dwelling or future incident');
 select is((select count(*) from public.parking_notification_dispatch
  where entity_id='f0620000-0000-4000-8000-000000000005'
  and event_type='incident.closed'),0::bigint,'no close event generated');
