@@ -22,3 +22,11 @@ test('F07.1 UUID selection uses supported PostgreSQL aggregate, without modifyin
   assert.match(patch,/F07_1_QR_VALID_CONTROL_AUTO_CLOSE/);
   assert.match(patch,/pg_get_functiondef/);
 });
+
+test('F07.1 audited closure records have UUID entity_id (not text)',()=>{
+  const migration=read('supabase/migrations/20261223181000_f07_1_audit_uuid_type_fix.sql');
+  assert.match(migration,/public\.audit_log\.entity_id is UUID/);
+  assert.match(migration,/v_closed::text/);
+  assert.match(migration,/closed_id::text/);
+  assert.match(migration,/execute replace\(def,original_expr,corrected_expr\)/);
+});
