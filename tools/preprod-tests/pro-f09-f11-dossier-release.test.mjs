@@ -61,11 +61,12 @@ test('PRO: housing title clean and dossier contains own plate, bold type, and si
   assert.match(css,/\.incident-dossier-item-title\{[^}]*flex-direction:column/);
   assert.match(css,/\.incident-dossier-item-type\{[^}]*font-size:1rem/);
 });
-test('PRO: historical owner detail is preserved while ADMIN/ROOT maintenance is promoted',()=>{
+test('PRO: historical owner detail, F11.2 guard and ADMIN/ROOT maintenance are preserved',()=>{
   assert.match(owner,/function ownerIncidentReadonlyHtml\(/);
   assert.match(owner,/function ownerIncidentReadonlyEvidence\(/);
   assert.match(admin,/const openRootMaintenance=\(r\)=>\{\s*if\(!\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)\)return/);
-  assert.doesNotMatch(admin,/vinculaci[oó]n l[oó]gica/i);
-  assert.doesNotMatch(api,/root_merge_retracted_at/);
+  assert.match(admin,/Vinculación lógica/);
+  assert.match(admin,/plan\.mergeMode==='linked_dossier'/);
+  assert.match(api,/if \(row\.root_merge_retracted_at\) return;/);
   assert.ok(html.includes('pro-f09-f11-dossiers-20261222-v1'));
 });

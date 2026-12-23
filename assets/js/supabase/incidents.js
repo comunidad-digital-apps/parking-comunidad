@@ -446,6 +446,9 @@
     const followupsByIncident = new Map();
 
     followupRows.forEach((row) => {
+      // F11.2: preserve retracted synthetic merge evidence in the database;
+      // do not display or count it as an active incident follow-up.
+      if (row.root_merge_retracted_at) return;
       const key = row.incident_id || '';
       if (!key) return;
 
