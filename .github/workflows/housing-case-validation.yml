@@ -200,6 +200,26 @@ jobs:
           node -e 'const fs=require("fs");fs.writeFileSync("f09-isolated-status.json",JSON.stringify({state:process.env.RESULT==="0"?"success":"failure",description:(process.env.SUMMARY||"unknown").slice(0,140),context:"parking-f09-isolated-sql"}))'
           curl --silent --show-error --fail -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @f09-isolated-status.json || true
           exit "$result"
+      - name: Validate migrations and RLS with first error status
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          supabase test db > db-check.log 2>&1
+          result=$?
+          cat db-check.log
+          summary=$(sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' db-check.log | grep -m1 -Ei 'error:|not ok|failed|ERROR ' | sed -E 's#^psql:[^:]+:[0-9]+: ##' | head -c 130)
+          if [ -z "$summary" ]; then summary=$(tail -n 1 db-check.log | head -c 130); fi
+          export RESULT="$result" SUMMARY="$summary"
+          node -e 'const s=process.env.RESULT==="0"?"success":"failure"; const d=(process.env.SUMMARY||"Unknown").slice(0,140); require("fs").writeFileSync("db-status.json", JSON.stringify({state:s,description:d,context:"parking-db-test"}))'
+          curl --silent --show-error --fail --retry 2 -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            --data @db-status.json || true
+          exit "$result"
+      - name: Validate F11 concurrent assignment in isolated PostgreSQL
+        run: node tools/f11/test-concurrent-assignment.mjs
       - name: F06.2 local PostgREST and JWT role integration (no remote)
         shell: bash
         env:
@@ -222,23 +242,3 @@ jobs:
           node -e 'const fs=require("fs");fs.writeFileSync("f062-status.json",JSON.stringify({state:process.env.RESULT==="0"?"success":"failure",description:(process.env.SUMMARY||"unknown").slice(0,140),context:"parking-f062-postgrest"}))'
           curl --silent --show-error --fail -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @f062-status.json || true
           exit "$result"
-      - name: Validate migrations and RLS with first error status
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set +e
-          supabase test db > db-check.log 2>&1
-          result=$?
-          cat db-check.log
-          summary=$(sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' db-check.log | grep -m1 -Ei 'error:|not ok|failed|ERROR ' | sed -E 's#^psql:[^:]+:[0-9]+: ##' | head -c 130)
-          if [ -z "$summary" ]; then summary=$(tail -n 1 db-check.log | head -c 130); fi
-          export RESULT="$result" SUMMARY="$summary"
-          node -e 'const s=process.env.RESULT==="0"?"success":"failure"; const d=(process.env.SUMMARY||"Unknown").slice(0,140); require("fs").writeFileSync("db-status.json", JSON.stringify({state:s,description:d,context:"parking-db-test"}))'
-          curl --silent --show-error --fail --retry 2 -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
-            --data @db-status.json || true
-          exit "$result"
-      - name: Validate F11 concurrent assignment in isolated PostgreSQL
-        run: node tools/f11/test-concurrent-assignment.mjs

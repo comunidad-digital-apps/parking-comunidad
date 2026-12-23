@@ -91,10 +91,16 @@ before(()=>{
     "INSERT INTO auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,confirmation_token,email_change,email_change_token_new,recovery_token) VALUES "+
     "('"+ID.root+"','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f064-root@example.invalid','',now(),'{}','{}',now(),now(),'','','',''),"+
     "('"+ID.control+"','00000000-0000-0000-0000-000000000000','authenticated','authenticated','f064-control@example.invalid','',now(),'{}','{}',now(),now(),'','','','');\n"+
+    // Only the disposable PostgreSQL seed may bypass the ROOT flag update guard.
+    "SET LOCAL session_replication_role=replica;\n"+
     "UPDATE public.profiles SET is_root=true WHERE user_id='"+ID.root+"';\n"+
+    "SET LOCAL session_replication_role=origin;\n"+
     "INSERT INTO public.community_members(community_id,user_id,roles,state) VALUES ('"+ID.community+"','"+ID.control+"',ARRAY['CONTROL'],'Activo');\n"+
     "INSERT INTO public.incidents(id,community_id,dwelling_id,type,observed_plate,infraction_plate,occurred_at) VALUES ('"+ID.habit+"','"+ID.community+"','"+ID.dwelling+"','Matrícula no registrada','F064HAB','F064HAB',now()-interval '2 days');\n"+
-    "INSERT INTO public.community_settings(community_id,key,value) VALUES ('"+ID.community+"','IncidenciaAutoRegularizacionQRActiva','\"false\"'::jsonb), ('"+ID.community+"','IncidenciaAutoRegularizacionVehiculoActiva','\"false\"'::jsonb) ON CONFLICT (community_id,key) DO NOTHING;\nCOMMIT;");
+    // False flags in a synthetic community: seed bypasses application audit trigger.
+    "SET LOCAL session_replication_role=replica;\n"+
+    "INSERT INTO public.community_settings(community_id,key,value) VALUES ('"+ID.community+"','IncidenciaAutoRegularizacionQRActiva','\"false\"'::jsonb), ('"+ID.community+"','IncidenciaAutoRegularizacionVehiculoActiva','\"false\"'::jsonb) ON CONFLICT (community_id,key) DO NOTHING;\n"+
+    "SET LOCAL session_replication_role=origin;\nCOMMIT;");
 });
 test('ADMIN baseline returns no accredited candidates',async()=>{
   const r=await eligibility('admin');
