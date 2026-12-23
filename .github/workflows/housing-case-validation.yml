@@ -201,9 +201,27 @@ jobs:
           curl --silent --show-error --fail -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @f09-isolated-status.json || true
           exit "$result"
       - name: F06.2 local PostgREST and JWT role integration (no remote)
+        shell: bash
         env:
           CI: 'true'
-        run: node --test tools/f06_2/postgrest-isolated.test.mjs
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          node --test tools/f06_2/postgrest-isolated.test.mjs > f062-http-ci.log 2>&1
+          result=$?
+          cat f062-http-ci.log
+          export RESULT="$result"
+          SUMMARY=$(node - <<'NODE'
+          const fs=require('node:fs');
+          const lines=fs.readFileSync('f062-http-ci.log','utf8').split(/\r?\n/);
+          const line=lines.find(x=>/Error:|ERR_|error:|message:|not ok/i.test(x)) || lines.find(x=>x.trim()) || 'Unknown F06.2 failure';
+          process.stdout.write(line.trim().slice(0,125));
+          NODE
+          )
+          export SUMMARY
+          node -e 'const fs=require("fs");fs.writeFileSync("f062-status.json",JSON.stringify({state:process.env.RESULT==="0"?"success":"failure",description:(process.env.SUMMARY||"unknown").slice(0,140),context:"parking-f062-postgrest"}))'
+          curl --silent --show-error --fail -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @f062-status.json || true
+          exit "$result"
       - name: Validate migrations and RLS with first error status
         shell: bash
         env:
