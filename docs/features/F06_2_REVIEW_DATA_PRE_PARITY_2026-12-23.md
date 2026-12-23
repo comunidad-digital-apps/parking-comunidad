@@ -74,3 +74,11 @@ La auditoría devuelve configuración, recuentos y una huella, no matrículas, d
 **Pendiente de aceptación funcional E2E:** comprobar que una propuesta positiva aparece realmente en la pantalla ADMIN/ROOT y abre el expediente existente; validar el caso habitual y temporal en interfaz, el fallo de RPC sin propuestas y la segregación de roles CONTROL/PROPIETARIO. No crear registros ficticios ni cerrar expedientes reales. Verificar PRO sin inferir su UI por compartir base de datos. No insertar candidatos ficticios ni cerrar incidencias reales.
 
 **Separación F07.1:** el plazo de 7 días es una ventana desde la **creación de incidencia** para acreditar regularización, no un umbral de cierre por antigüedad. Ambos interruptores de autocierre siguen **OFF**. El interruptor de propuesta `true` no permite cierre automático.
+
+## QA de interfaz F06.2 — navegador aislado, 23/12/2026
+
+Se incorpora `tools/preprod-tests/f06-2-verified-review-ui.spec.js` y su ejecución obligatoria en el workflow PRE `housing-case-validation.yml`. Utiliza el **bundle real** `assets/js/app.bundle.js` con Chromium Playwright en `http://parking.test/` (interceptado localmente, sin autenticar contra Supabase ni visitar PRE/PRO reales). Simula exclusivamente respuestas de lectura `consistencyReport` y `listIncidentsPayload`. Cualquier acción distinta provoca un error en la fixture.
+
+Casos cubiertos: propuesta positiva acreditada para ADMIN y ROOT, visualización del expediente y click que fija el ID y navega a `incidents`; exclusión de no acreditados, absorbidos, cerrados y otros tipos; fallo RPC `NO_DISPONIBLE` y payload inválido sin falsos candidatos; interruptor de propuestas OFF; acceso denegado en vista para CONTROL/PROPIETARIO; escape de HTML y refresco con cambios. No se pulsa un cierre ni se generan datos remotos. `go('incidents')` se intercepta en el harness para verificar su argumento y el foco, por lo que la carga real del detalle dentro del navegador sigue fuera de este test.
+
+La cobertura positiva de backend ya existe por separado en `supabase/tests/046_owner_regularization_manual_close.sql` y se ejecuta con `supabase test db` aislado. **Aún pendiente**: E2E con aplicación + adaptador + PostgREST aislados y roles JWT reales, y aceptación visual de PRO. No activar F07.1 ni modificar las 13 incidencias reales.
