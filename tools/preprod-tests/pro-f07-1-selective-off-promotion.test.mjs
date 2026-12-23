@@ -23,7 +23,13 @@ test('F07.1 PRO settings preserve OFF defaults and 1-90 day validation',()=>{
 test('F07.1 PRO QR proposal is display-only, time-bound, admin-only and protected',()=>{
  for(const text of [incidents,bundle]){
   assert.ok(text.includes("const deadlineProposal=hasUiRole('ADMIN')"));
-  assert.ok(!text.includes('const deadlineProposal=!ownerMode'));
+  const adminStart=text.indexOf("async function incidents(openId='')");
+  const adminEnd=text.indexOf("\nfunction incidentTypeFromStatus(",adminStart);
+  assert.ok(adminStart>=0&&adminEnd>adminStart);
+  assert.ok(!text.slice(adminStart,adminEnd).includes('const deadlineProposal=!ownerMode'));
+  assert.ok(text.includes("const ownerMode=options?.owner===true"));
+  assert.ok(text.includes('const deadlineProposal=!ownerMode'),
+    'Shared PRE owner view may use ownerMode only because it is defined in that scope');
   assert.ok(text.includes("r.Tipo==='QR no disponible'"));
   assert.ok(text.includes('IncidenciaPlazoPropuestaActiva'));
   assert.ok(text.includes('${deadlineNote}${regularizationNote}'));
