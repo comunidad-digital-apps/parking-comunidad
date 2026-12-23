@@ -5,10 +5,14 @@ const read=path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 test('F07.1 advisory settings use existing settings writer and default OFF',()=>{
  const s=read('assets/js/supabase/settings.js');
  const ui=read('assets/js/app.bundle.js');
+ const source=read('assets/js/admin/advanced.js');
  assert.match(s,/IncidenciaPlazoPropuestaActiva/);
  assert.match(s,/IncidenciaPlazoPropuestaDias/);
  assert.match(s,/value < 1 \|\| value > 90/);
  assert.match(ui,/Desactivado inicialmente/);
+ assert.match(source,/F07\.1 · Revisión por plazo/);
+ assert.match(source,/IncidenciaPlazoPropuestaActiva/);
+ assert.match(source,/IncidenciaPlazoPropuestaDias/);
  assert.match(ui,/Solo muestra propuestas orientativas/);
  assert.match(ui,/value="false"/);
 });
