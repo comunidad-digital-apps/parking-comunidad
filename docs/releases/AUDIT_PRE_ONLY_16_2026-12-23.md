@@ -4,6 +4,12 @@
 **Resultado actual:** 65 archivos versionados en `main`; 81 en PRE (`supabase-poc`); 16 fuentes exclusivas de PRE.
 La consulta compartida por el operador en `supabase_migrations.schema_migrations` registró 64 versiones, **ninguna de estas 16**.
 
+## Diferencia inversa: una migración local de PRO sin registro remoto
+
+El cruce completo incluye **una versión existente en `main`, ausente del historial remoto aportado**: `20261216173000_root_incident_followup_actor_control.sql`. Su cabecera declara que la función ROOT fue instalada directamente por SQL Editor el 16/12 y que el archivo se preparó solo para conservar su fuente. Esto es **una afirmación histórica del archivo, no una prueba independiente del estado remoto**.
+
+Hay por tanto **17 discrepancias de registro/origen** a clasificar: 16 fuentes exclusivas de PRE y esta versión exclusiva de `main` sin registro. La consulta `tools/release/audit_pro_only_actor_READONLY.sql` comprueba esa versión y la existencia del actor funcional **sin instalarlo, registrarlo ni modificarlo**. No hacer `migration repair` automático.
+
 ## Advertencia fundamental
 Estas son **fuentes SQL históricas**, no 16 tareas pendientes de instalación. El SQL Editor permite aplicar funciones sin registrar una versión en `schema_migrations`; además, migraciones posteriores pueden sustituir el cuerpo de una función. Los tests offline y el smoke autenticado de PRO verificaron F10/F11, QR no disponible y DOC-01 en casos concretos, pero **no certifican por sí mismos que el SQL exacto de cada migración esté instalado**.
 
