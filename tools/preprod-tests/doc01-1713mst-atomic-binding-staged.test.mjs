@@ -11,7 +11,7 @@ test('staged only, never installed through automatic Supabase migrations',()=>{
 test('locked incident and dispatch with hardcoded incident and event IDs',()=>{
  for(const id of ['bfbabee0-8795-410b-b934-af9264896cf3','b55f9540-50a6-4278-89b1-ce69739b6164'])
    assert.ok(sql.includes(id));
- assert.equal((sql.match(/FOR UPDATE;/g)||[]).length,2);
+ assert.equal((sql.match(/^\s*FOR UPDATE;/gm)||[]).length,2);
  assert.ok(sql.includes('DOC01_BIND_DUPLICATE_CLOSING_EVENT'));
  assert.ok(sql.includes('parking_f11_4_historical_close_archive'));
  assert.ok(sql.includes("v_dispatch.attachment_path=v_expected_path"));
