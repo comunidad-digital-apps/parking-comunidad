@@ -35,8 +35,8 @@ test('PRO F11: ADMIN and ROOT can assign dwelling to any unassigned incident; CO
   assert.match(api,/ViviendaAtribuidaManualmente: !!row\.dwelling_attributed_manually/);
   assert.match(router,/case 'assignUnregisteredIncidentDwelling'/);
   assert.match(router,/boot\?\.user\?\.CanConfigure !== true/);
-  assert.match(admin,/if\(state\.user\?\.IsRoot===true\)openRootMaintenance\(r\)/);
-  assert.match(admin,/else if\(canAssignDwelling\(r\)\)/);
+  assert.match(admin,/if\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)openRootMaintenance\(r\)/);
+  assert.match(admin,/const canAssignDwelling=r=>\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)&&!r\.ID_Vivienda;/);
   assert.doesNotMatch(admin,/const canAssignDwelling=r=>[^;]+r\.Tipo==='Matrícula no registrada'/);
 });
 test('PRO: housing title clean and dossier contains own plate, bold type, and situation',()=>{
@@ -61,10 +61,10 @@ test('PRO: housing title clean and dossier contains own plate, bold type, and si
   assert.match(css,/\.incident-dossier-item-title\{[^}]*flex-direction:column/);
   assert.match(css,/\.incident-dossier-item-type\{[^}]*font-size:1rem/);
 });
-test('PRO: historical owner detail is preserved and F11.2 is not promoted',()=>{
+test('PRO: historical owner detail is preserved while ADMIN/ROOT maintenance is promoted',()=>{
   assert.match(owner,/function ownerIncidentReadonlyHtml\(/);
   assert.match(owner,/function ownerIncidentReadonlyEvidence\(/);
-  assert.match(admin,/const openRootMaintenance=\(r\)=>\{\s*if\(state\.user\?\.IsRoot!==true\)return/);
+  assert.match(admin,/const openRootMaintenance=\(r\)=>\{\s*if\(!\(state\.user\?\.IsRoot===true\|\|hasUiRole\('ADMIN'\)\)\)return/);
   assert.doesNotMatch(admin,/vinculaci[oó]n l[oó]gica/i);
   assert.doesNotMatch(api,/root_merge_retracted_at/);
   assert.ok(html.includes('pro-f09-f11-dossiers-20261222-v1'));
