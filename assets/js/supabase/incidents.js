@@ -131,6 +131,7 @@
       ID_EventoSeguimiento: row.followup_event_id || '',
       NumeroIntento: row.attempt_number,
       FechaHora: row.occurred_at,
+      CreadaEn: row.created_at,
       Usuario: creator.email || '',
       NombreUsuario: creator.name || creator.email || '',
       MatriculaObservada: row.observed_plate || '',
@@ -252,6 +253,7 @@
       AsociacionActualNoHistorica: !!laterHousing && !row.dwelling_id,
       EstadoVehiculoRegularizado: registeredLater?.Estado || '',
       FechaHora: row.occurred_at,
+      CreadaEn: row.created_at,
       Usuario: creator.email || '',
       NombreUsuario: creator.name || creator.email || '',
       Bloque: h.Bloque || '',
@@ -982,6 +984,7 @@
         Tipo: row.type,
         Situacion: row.situation || '',
         FechaHora: row.occurred_at,
+      CreadaEn: row.created_at,
         Intentos: row.attempts || 1,
         Prioridad: row.priority || 'Normal'
       })),
