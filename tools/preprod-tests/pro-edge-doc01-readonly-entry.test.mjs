@@ -17,5 +17,8 @@ test('existing PRO mail disable guard and weekly report behavior remain in sourc
  assert.ok(entry.includes("if(action==='download-current-weekly-report')"));
  assert.ok(entry.includes("if(action==='weekly-manual')"));
  assert.ok(entry.includes("if(action==='download-official-pdf')"));
- assert.ok(!entry.includes("if(action==='prepare-official-pdf')"));
+ // PR #270 promotes the existing PRE preparation endpoint into PRO.
+ // This action can write a PDF when invoked, but the ROOT inspector stays read-only.
+ assert.ok(entry.includes("if(action==='prepare-official-pdf')"));
+ assert.ok(entry.includes("if(action==='inspect-doc01-1713mst-readonly')"));
 });
