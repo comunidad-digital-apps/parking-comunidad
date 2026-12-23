@@ -39,6 +39,8 @@ jobs:
         run: node --test tools/preprod-tests/doc01-1713mst-exact-copy-staged.test.mjs
       - name: Validate staged DOC-01 Supabase adapter with in-memory SDK and no remote credentials
         run: node --test tools/preprod-tests/doc01-1713mst-supabase-adapter-staged.test.mjs
+      - name: Validate integrated DOC-01 1713MST read-only preflight against source-of-truth fixtures
+        run: node --test tools/preprod-tests/doc01-1713mst-readonly-preflight.test.mjs
       - name: Validate staged DOC-01 atomic bind RPC is not a migration
         run: node --test tools/preprod-tests/doc01-1713mst-atomic-binding-staged.test.mjs
       - name: Prevent PRO ADMIN/CONTROL and OWNER incident runtime ReferenceErrors
