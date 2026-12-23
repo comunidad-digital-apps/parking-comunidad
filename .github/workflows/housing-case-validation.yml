@@ -154,6 +154,8 @@ jobs:
         run: supabase --version
       - name: Start isolated Supabase
         run: supabase start
+      - name: Validate F07.1 shared-DB read-only audit on isolated PostgreSQL only
+        run: node tools/f07_1/test-readonly-audit-isolated.mjs
       - name: Test F09 backend prototype in isolated PostgreSQL with rollback
         shell: bash
         env:
