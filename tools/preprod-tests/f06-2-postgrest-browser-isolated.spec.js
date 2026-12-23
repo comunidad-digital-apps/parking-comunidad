@@ -46,7 +46,7 @@ async function mount(page,role){
     window.WEB_APP_URL='http://parking.test/';
     window.EXTERNAL_SCANNER_URL='http://parking.test/scanner/';
     localStorage.setItem('parking_language','es');
-    const init=async function(args){
+    const mountIsolatedF062Fixture=async function(args){
       const {token,apikey,apiRoot}=args;
       const rest=async(method,path,payload)=>{
         const response=await fetch(apiRoot+path,{
@@ -107,7 +107,7 @@ async function mount(page,role){
       go=view=>window.__f062.nav.push({view,focused:state.cache.incidentFocus});
       err=e=>window.__f062.errors.push(String(e?.message||e));
     };
-    await eval(bundle+'\n'+incidents+'\n('+init.toString()+')('+
+    await eval(bundle+'\n'+incidents+'\n('+mountIsolatedF062Fixture.toString()+')('+
       JSON.stringify({token,apikey,apiRoot})+');');
   },{
     bundle:BUNDLE,incidents:INCIDENTS,token:makeToken(USERS[role]),
