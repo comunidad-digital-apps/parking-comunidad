@@ -88,7 +88,7 @@ update public.parking_notification_dispatch d
 
 set local role authenticated;
 select set_config('request.jwt.claims',
- '{"sub":"f0710000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+ '{"sub":"f0710000-0000-4000-8000-000000000001","role":"authenticated","iat":2000000000}',true);
 select lives_ok(
  $$select public.resolve_parking_control('QR','f071-qr-token')$$,
  'CONTROL can scan QR before automation is enabled'
@@ -105,7 +105,7 @@ insert into public.community_settings(community_id,key,value) values
 
 set local role authenticated;
 select set_config('request.jwt.claims',
- '{"sub":"f0710000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+ '{"sub":"f0710000-0000-4000-8000-000000000001","role":"authenticated","iat":2000000000}',true);
 select lives_ok(
  $$select public.resolve_parking_control('MATRICULA','F071QR')$$,
  'CONTROL plate lookup is not QR regularization'
@@ -116,7 +116,7 @@ select is((select state from public.incidents where id='f0710000-0000-4000-8000-
 
 set local role authenticated;
 select set_config('request.jwt.claims',
- '{"sub":"f0710000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+ '{"sub":"f0710000-0000-4000-8000-000000000001","role":"authenticated","iat":2000000000}',true);
 do $diagnose_f071_scan$
 begin
   perform public.resolve_parking_control('QR','f071-qr-token');
@@ -204,7 +204,7 @@ update public.parking_notification_dispatch d
 
 set local role authenticated;
 select set_config('request.jwt.claims',
- '{"sub":"f0710000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+ '{"sub":"f0710000-0000-4000-8000-000000000003","role":"authenticated","iat":2000000000}',true);
 select lives_ok(
  $$select public.save_parking_vehicle(
  '{"ID_Vivienda":"f0710000-0000-4000-8000-000000000005",
@@ -217,7 +217,7 @@ select is((select state from public.incidents where id='f0710000-0000-4000-8000-
 
 set local role authenticated;
 select set_config('request.jwt.claims',
- '{"sub":"f0710000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+ '{"sub":"f0710000-0000-4000-8000-000000000002","role":"authenticated","iat":2000000000}',true);
 select lives_ok(
  $$select public.save_parking_vehicle(
  '{"ID_Vivienda":"f0710000-0000-4000-8000-000000000005",
