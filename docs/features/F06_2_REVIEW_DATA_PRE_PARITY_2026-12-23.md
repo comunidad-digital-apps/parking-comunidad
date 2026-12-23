@@ -11,3 +11,39 @@ Se incorpora exclusivamente la bandeja de propuestas acreditadas en **Administra
 - Los dos interruptores F07.1 siguen OFF y no se modifica Supabase.
 
 Smoke PRE tras fusionar: Revisión de datos con apartado de propuestas, cero si no hay evidencias acreditadas; revisar 2 errores de integridad separadamente; roles CONTROL y PROPIETARIO no ven la sección. Verificar que la pantalla PRO existente permanece idéntica.
+
+## Adenda operativa posterior al PR #290 — 23/12/2026
+
+- **GitHub:** #290 fusionado en `supabase-poc` (commit de merge `66572ab`), CI frontend y DB aislada OK; Pages PRE desplegado correctamente. #289 ya estaba integrado en `main`. No hubo cambios SQL ni activación de cierres por estas fusiones.
+- **Aceptación visual PRE:** la sección ADMIN «Propuestas de regularización» aparece y muestra **0 propuestas acreditadas**. La captura no acredita por sí sola el número de casos realmente elegibles. Los avisos de integridad detectados en el mismo panel se resolvieron separadamente mediante F06-QR-01/#291 y F06-QR-02/#292, cuya auditoría real cerró con 0 filas y PRE 0/0/0.
+- **Contrato vigente:** `assets/js/admin/advanced.js` solo muestra propuestas para casos Abierta + «Matrícula no registrada» con `RegularizacionDisponible===true` y `RegularizacionEstadoConsulta==='VERIFICADO'`, sin cierre automático; `NO_DISPONIBLE` se excluye. `assets/js/supabase/incidents.js` consulta `incident_can_regularize(uuid[])` en lotes para personal de administración. La versión posterior de la RPC aparece en la migración `20261222235900_f06_2_owner_habitual_temporary_manual_closure.sql`; **comprobar la definición instalada**, no inferirla del repositorio.
+- **Configuración pendiente de verificar:** el mensaje «0 propuestas» implica que la UI siguió la rama de propuestas habilitadas al renderizar (el interruptor `IncidenciaPlazoPropuestaActiva` parece verdadero en su bootstrap). Verificar el valor real; NO confundir con `IncidenciaAutoRegularizacionQRActiva` ni `IncidenciaAutoRegularizacionVehiculoActiva`, que deben mantenerse OFF. No cambiar ningún interruptor desde esta adenda.
+
+### Auditoría siguiente, estrictamente de lectura
+
+En el SQL Editor del proyecto compartido, **sin guardar ni modificar registros**, verificar:
+
+```sql
+SELECT key, value
+FROM public.community_settings
+WHERE key IN (
+  'IncidenciaPlazoPropuestaActiva',
+  'IncidenciaAutoRegularizacionQRActiva',
+  'IncidenciaAutoRegularizacionVehiculoActiva',
+  'IncidenciaPlazoPropuestaDias'
+)
+ORDER BY key;
+
+SELECT
+  count(*) FILTER (WHERE state='Abierta' AND type='Matrícula no registrada'
+    AND closed_at IS NULL AND merged_into_incident_id IS NULL)
+    AS expedientes_abiertos_a_comprobar
+FROM public.incidents;
+
+SELECT md5(pg_get_functiondef('public.incident_can_regularize(uuid[])'::regprocedure))
+  AS huella_rpc_elegibilidad,
+  strpos(pg_get_functiondef('public.incident_can_regularize(uuid[])'::regprocedure),
+    'private.parking_owner_regularization_valid') > 0 AS usa_verificacion_propietario;
+```
+
+La auditoría devuelve configuración, recuentos y una huella, no matrículas, datos personales ni candidatos privados. Aún falta una prueba E2E de propuesta realmente acreditada con fixture aislada y permisos ADMIN/ROOT/CONTROL/PROPIETARIO. No crear registros ficticios en Supabase compartido.

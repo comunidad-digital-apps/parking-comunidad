@@ -1,6 +1,8 @@
 # F06-QR-01 · Revisión de datos sin falsos positivos de QR permanente
 
-**Estado:** propuesta de instalación, NO ejecutada. PR solo hacia PRE (`supabase-poc`). La instalación futura afectaría a la base Supabase compartida por PRE y PRO, por lo que requiere aprobación expresa e independiente del merge.
+> **ESTADO VERIFICADO — 23/12/2026 (posterior al diseño de este documento).** PR #291 fusionado en `supabase-poc`, CI frontend/DB aislada en verde, SQL del PR ejecutado manualmente en Supabase compartido con aprobación separada. Primer resultado remoto tras F06-QR-01: MD5 `c27d2ddc258d58cc8be679fa9adace51`, regla antigua ausente y predicado nuevo presente, manteniendo `SECURITY DEFINER`. Desaparecieron dos falsos positivos; los tres avisos restantes procedían de `qr_state=NULL` sin token/plaza y motivaron F06-QR-02. El estado **final después de F06-QR-02** es MD5 `96c925f1ab9d824d0f60b1b4b471e121`, auditoría real de 0 filas, 10/10 casos de simulación OK y PRE 0/0/0. Validación visual PRO/permisos aún pendiente. No ejecutar de nuevo los scripts de instalación.
+
+**Estado histórico al crear PR #291:** propuesta de instalación, entonces NO ejecutada. PR solo hacia PRE (`supabase-poc`). La instalación futura afectaría a la base Supabase compartida por PRE y PRO, por lo que requiere aprobación expresa e independiente del merge.
 
 ## Evidencia validada el 23/12/2026
 

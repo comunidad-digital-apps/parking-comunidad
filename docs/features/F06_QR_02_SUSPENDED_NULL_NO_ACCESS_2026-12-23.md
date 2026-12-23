@@ -1,6 +1,8 @@
 # F06-QR-02 — Suspendido sin QR no significa acceso
 
-**Estado:** propuesta SQL NO instalada. Dirigida a `supabase-poc` y revisada en CI aislado; PRE y PRO comparten la misma base de datos. Se necesita aprobación remota separada.
+> **ESTADO VERIFICADO — 23/12/2026 (posterior al diseño de este documento).** PR #292 fusionado en `supabase-poc` y Pages PRE desplegado; frontend/DB aislada y prueba SQL con rollback superadas. El operador autorizó y ejecutó separadamente la modificación de `public.parking_consistency_report()` en Supabase compartido. Huella posterior MD5 `96c925f1ab9d824d0f60b1b4b471e121`; comparación antigua `IS DISTINCT FROM 'Revocado'` ausente en la regla de suspendidos, criterio QR activo presente. Auditoría de datos reales: **0 filas**; 10/10 casos simulados correctos; captura PRE: **0 errores, 0 inconsistencias, 0 detectados**. La validación visual independiente de PRO y acceso de CONTROL/PROPIETARIO siguen pendientes. No volver a aplicar el SQL, no editar vehículos.
+
+**Estado histórico al crear PR #292:** propuesta SQL entonces NO instalada. Dirigida a `supabase-poc` y revisada en CI aislado; PRE y PRO comparten la misma base de datos. Se necesita aprobación remota separada.
 
 ## Evidencia de producción, 23/12/2026
 
