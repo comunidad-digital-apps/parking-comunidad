@@ -30,10 +30,18 @@ const ID={
   habit:'f0640000-0000-4000-8000-000000000003'
 };
 function sql(query){
-  execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-h','127.0.0.1',
-    '-p','54322','-U','postgres','-d','postgres'],{input:query,
-    env:{...process.env,PGPASSWORD:'postgres'},timeout:30000,
-    stdio:['pipe','pipe','pipe']});
+  try {
+    execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-h','127.0.0.1',
+      '-p','54322','-U','postgres','-d','postgres'],{input:query,
+      env:{...process.env,PGPASSWORD:'postgres'},timeout:30000,
+      stdio:['pipe','pipe','pipe']});
+  } catch (error) {
+    const stderr=String(error.stderr||'');
+    const diagnostic=stderr.split(/\r?\n/)
+      .filter(line=>/ERROR:|DETAIL:|HINT:|FATAL:|psql:/i.test(line))
+      .join(' ').slice(0,330);
+    throw Error('ISOLATED_PSQL '+(diagnostic||'local SQL fixture rejected'));
+  }
 }
 function token(id){
   const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
