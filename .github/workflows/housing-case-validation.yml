@@ -174,6 +174,8 @@ jobs:
           node -e 'const fs=require("fs");fs.writeFileSync("qr-consistency-status.json",JSON.stringify({state:process.env.RESULT==="0"?"success":"failure",description:(process.env.SUMMARY||"unknown").slice(0,140),context:"parking-qr-consistency-sql"}))'
           curl --silent --show-error --fail --retry 2 -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @qr-consistency-status.json || true
           exit "$result"
+      - name: Test F06-QR-02 NULL QR in isolated PostgreSQL with rollback
+        run: node tools/release/test-f06-qr02-isolated.mjs
       - name: Validate F07.1 production-installation preflight in isolated PostgreSQL
         run: node tools/f07_1/test-install-preflight-isolated.mjs
 
