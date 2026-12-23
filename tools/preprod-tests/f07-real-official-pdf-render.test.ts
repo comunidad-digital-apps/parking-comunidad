@@ -36,9 +36,12 @@ async function onePixelPng():Promise<Uint8Array>{
   // Real, CRC-correct 1x1 PNG: filter 0, RGB(31,103,84).
   const compression=new CompressionStream('deflate');
   const writer=compression.writable.getWriter();
+  // Consume the readable side BEFORE awaiting writer.write/close. Otherwise
+  // Web Streams backpressure may leave the test with an unresolved promise.
+  const readPromise=new Response(compression.readable).arrayBuffer();
   await writer.write(new Uint8Array([0,31,103,84]));
   await writer.close();
-  const packed=new Uint8Array(await new Response(compression.readable).arrayBuffer());
+  const packed=new Uint8Array(await readPromise);
   return concat(
     new Uint8Array([137,80,78,71,13,10,26,10]),
     chunk('IHDR',concat(u32(1),u32(1),new Uint8Array([8,2,0,0,0]))),
