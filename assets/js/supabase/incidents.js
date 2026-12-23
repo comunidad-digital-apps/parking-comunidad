@@ -563,6 +563,9 @@
     const followupsByIncident = new Map();
 
     followupRows.forEach((row) => {
+      // F11.2: preserve retracted synthetic merges only as historical evidence.
+      // Control's open-incidents view must not count them as active attempts.
+      if (row.root_merge_retracted_at) return;
       const key = row.incident_id || '';
       if (!key) return;
 
