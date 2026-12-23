@@ -28,3 +28,9 @@ Do not rerun previous migrations indiscriminately.
 `supabase/tests/046_owner_regularization_manual_close.sql` exercises
 temporary registration, eligibility and authorized manual close under isolated
 OWNER/ADMIN JWT fixtures. Existing #243 and #244 tests continue.
+
+## Actualización observada el 23/12/2026 — auditoría F06.2
+
+La información de despliegue bajo «Database deployment» es **histórica** y no refleja el estado actual. Una consulta remota del operador confirmó que `public.incident_can_regularize(uuid[])` está instalado (MD5 `de105ea20311d426e49220ece6d0c0da`) y utiliza `private.parking_owner_regularization_valid`. La tabla privada de candidatos es accesible para la lectura administrativa de auditoría: para **13** incidencias abiertas «Matrícula no registrada», existen **0** registros de evidencia de propietario, **0** acreditadas y **13** sin evidencia. No hay propuestas válidas en el conjunto actual; PRE las muestra como cero, lo cual es correcto.
+
+**Limitación:** no se ha probado aún mediante E2E positivo que la captura de una nueva acción auténtica de PROPIETARIO cree una candidata y que esta aparezca en la bandeja ADMIN/ROOT; tampoco se ha probado en vivo el rechazo al cierre no acreditado ni el aislamiento CONTROL/PROPIETARIO. Usar fixtures aisladas y conservar todos los registros reales. Los interruptores de autocierre están `false`; la revisión manual `true`. Ver [F06.2 Revisión de datos](F06_2_REVIEW_DATA_PRE_PARITY_2026-12-23.md).

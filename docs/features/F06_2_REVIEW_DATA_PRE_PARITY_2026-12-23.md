@@ -47,3 +47,28 @@ SELECT md5(pg_get_functiondef('public.incident_can_regularize(uuid[])'::regproce
 ```
 
 La auditoría devuelve configuración, recuentos y una huella, no matrículas, datos personales ni candidatos privados. Aún falta una prueba E2E de propuesta realmente acreditada con fixture aislada y permisos ADMIN/ROOT/CONTROL/PROPIETARIO. No crear registros ficticios en Supabase compartido.
+
+## Resultado real de F06.2 — 23/12/2026, auditado por SQL Editor
+
+**Estado: validación del resultado vacío en PRE, NO aceptación E2E completa.** El operador compartió consultas de solo lectura ejecutadas contra el proyecto Supabase compartido PRE/PRO:
+
+| Comprobación | Valor observado |
+|---|---|
+| `IncidenciaPlazoPropuestaActiva` | `"true"` en `community_settings.value` (`jsonb`) |
+| `IncidenciaAutoRegularizacionQRActiva` | `"false"` |
+| `IncidenciaAutoRegularizacionVehiculoActiva` | `"false"` |
+| `IncidenciaPlazoPropuestaDias` | `7` |
+| Incidencias abiertas «Matrícula no registrada» (sin cierre y sin fusión) | **13** |
+| Con candidato registrado en `private.parking_owner_regularization_candidates` | **0** |
+| `private.parking_owner_regularization_valid(id) = true` | **0** |
+| Con candidato pero no elegibles | **0** |
+| Sin candidato registrado | **13** |
+| Huella instalada de `public.incident_can_regularize(uuid[])` | MD5 `de105ea20311d426e49220ece6d0c0da` |
+| La RPC instalada referencia `private.parking_owner_regularization_valid` | `true` |
+| UI ADMIN/PRE → Revisión de datos | **0 propuestas acreditadas**, sin fallo visible |
+
+**Conclusión verificable:** el panel PRE es coherente con la evidencia persistida. Ninguna de las 13 incidencias abiertas tiene candidato registrado ni elegibilidad acreditada para proponer cierre manual. Esto no demuestra que las trece estén regularizadas ni permite cerrarlas. Sin escrituras de datos ni cambios de configuración en esta auditoría.
+
+**Pendiente de aceptación F06.2:** prueba positiva con propietario real representado por *fixture aislada* (habitual y temporal), aparición de una propuesta para ADMIN/ROOT, rechazo de registros por ADMIN/ROOT, asignaciones manuales de vivienda y escaneos CONTROL; test de error de RPC que no produzca candidatos; comprobación de visibilidad y permisos CONTROL/PROPIETARIO. Verificar PRO sin inferir su UI por compartir base de datos. No insertar candidatos ficticios ni cerrar incidencias reales.
+
+**Separación F07.1:** el plazo de 7 días es una ventana desde la **creación de incidencia** para acreditar regularización, no un umbral de cierre por antigüedad. Ambos interruptores de autocierre siguen **OFF**. El interruptor de propuesta `true` no permite cierre automático.
