@@ -56,6 +56,23 @@ insert into public.incidents(
  'QR no disponible','F071QR','F071QR',
  now()-interval '9 days',now()-interval '9 days');
 
+-- Isolated-only diagnostic: surface the actual DB error instead of suppressing
+-- a failed automatic close as a successful scan. Never make this change to
+-- the deployed application RPC.
+do $f071_diag_patch$
+declare
+  def text;
+  previous text := 'raise warning ''F07.1 safe-close blocked: %, SQLSTATE %'',SQLERRM,SQLSTATE;';
+  replacement text := 'raise exception ''F07.1 safe-close blocked: %, SQLSTATE %'',SQLERRM,SQLSTATE;';
+begin
+  select pg_get_functiondef('public.resolve_parking_control(text,text)'::regprocedure) into def;
+  if position(previous in def)=0 then
+    raise exception 'F07.1 isolated diagnostic cannot find QR error handler';
+  end if;
+  execute replace(def,previous,replacement);
+end
+$f071_diag_patch$;
+
 -- Closing is permitted only for an opening event that was sealed.
 -- Fixtures simulate the sealed opening marker; the actual closing snapshot
 -- is still produced and checked by the installed SQL trigger.
@@ -110,6 +127,38 @@ end;
 $diagnose_f071_scan$;
 select pass('CONTROL QR scan succeeds within seven-day window');
 reset role;
+do $f071_diag_state$
+declare
+ n integer;
+ recent_result text;
+ qr_user uuid;
+ eligible integer;
+ doc_count integer;
+begin
+  select state into recent_result from public.incidents where id='f0710000-0000-4000-8000-000000000007';
+  if recent_result<>'Cerrada' then
+    select count(*) into n from public.qr_controls
+      where community_id='f0710000-0000-4000-8000-000000000004'
+      and vehicle_id='f0710000-0000-4000-8000-000000000006'
+      and result='AUTORIZADO';
+    select user_id into qr_user from public.qr_controls
+      where community_id='f0710000-0000-4000-8000-000000000004'
+      order by occurred_at desc limit 1;
+    select count(*) into eligible from public.incidents
+      where community_id='f0710000-0000-4000-8000-000000000004'
+      and vehicle_id='f0710000-0000-4000-8000-000000000006'
+      and state='Abierta' and type='QR no disponible'
+      and created_at<clock_timestamp()
+      and clock_timestamp()<=created_at+interval '7 days';
+    select count(*) into doc_count from public.parking_notification_dispatch
+     where entity_id='f0710000-0000-4000-8000-000000000007'
+       and event_type='incident.created'
+       and event_snapshot->'official_document'->>'schema'='parking-official-document-v1';
+    raise exception 'F07.1 missing closure: QR controls=%, last actor=%, eligible=%, sealed openings=%',
+      n,qr_user,eligible,doc_count;
+  end if;
+end
+$f071_diag_state$;
 select is((select state from public.incidents where id='f0710000-0000-4000-8000-000000000007'),
  'Cerrada'::text,'QR valid within 7 days closes incident');
 select is((select close_action from public.incidents where id='f0710000-0000-4000-8000-000000000007'),
