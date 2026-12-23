@@ -32,6 +32,7 @@ test('F06.2 review strings use ES/EN translation keys in source and PRE bundle',
  const i18n=readFileSync('assets/js/i18n.js','utf8');
  assert.equal((i18n.match(/f062Review:\{/g)||[]).length,2);
  assert.equal((bundled.match(/f062Review:\{/g)||[]).length,2);
+ assert.ok(bundled.includes(i18n.trimEnd()),'derived frontend bundle contains updated i18n');
  for(const key of ['title','description','count','partialFailure','unavailable','disabled','openCase','noCases']){
   assert.ok(i18n.includes(key+':'), 'translation key must be declared: '+key);
   for(const source of [advanced,bundled])assert.ok(source.includes('f062Review.'+key));

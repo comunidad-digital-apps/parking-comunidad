@@ -370,6 +370,7 @@ Object.assign(PARKING_I18N.en,{
 });
 
 
+
 // F06.2 — reviewed regularization proposals in Administración → Revisión de datos.
 Object.assign(PARKING_I18N.es,{
   f062Review:{
