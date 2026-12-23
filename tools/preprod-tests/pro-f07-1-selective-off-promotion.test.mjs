@@ -22,7 +22,8 @@ test('F07.1 PRO settings preserve OFF defaults and 1-90 day validation',()=>{
 });
 test('F07.1 PRO QR proposal is display-only, time-bound, admin-only and protected',()=>{
  for(const text of [incidents,bundle]){
-  assert.ok(text.includes('const deadlineProposal=!ownerMode'));
+  assert.ok(text.includes("const deadlineProposal=hasUiRole('ADMIN')"));
+  assert.ok(!text.includes('const deadlineProposal=!ownerMode'));
   assert.ok(text.includes("r.Tipo==='QR no disponible'"));
   assert.ok(text.includes('IncidenciaPlazoPropuestaActiva'));
   assert.ok(text.includes('${deadlineNote}${regularizationNote}'));
