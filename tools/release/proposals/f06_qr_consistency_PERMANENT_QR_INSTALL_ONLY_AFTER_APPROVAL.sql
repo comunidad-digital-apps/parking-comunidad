@@ -14,9 +14,8 @@ DO $consistency_patch$
 DECLARE
   v_function regprocedure := 'public.parking_consistency_report()'::regprocedure;
   v_sql text;
-  v_old text := $old$
-and v.state in ('Desasignado','Suspendido','Baja')
-       and (v.slot is not null or v.qr_token is not null or v.qr_state is not null)$old$;
+  v_pattern text := $pattern$and[[:space:]]+v[.]state[[:space:]]+in[[:space:]]*[(][[:space:]]*'Desasignado'[[:space:]]*,[[:space:]]*'Suspendido'[[:space:]]*,[[:space:]]*'Baja'[[:space:]]*[)][[:space:]]+and[[:space:]]*[(][[:space:]]*v[.]slot[[:space:]]+is[[:space:]]+not[[:space:]]+null[[:space:]]+or[[:space:]]+v[.]qr_token[[:space:]]+is[[:space:]]+not[[:space:]]+null[[:space:]]+or[[:space:]]+v[.]qr_state[[:space:]]+is[[:space:]]+not[[:space:]]+null[[:space:]]*[)]$pattern$;
+  v_matches integer;
   v_new text := $new$
 and v.state in ('Desasignado','Suspendido','Baja')
        and (
@@ -43,12 +42,11 @@ BEGIN
   IF v_sql IS NULL THEN
     RAISE EXCEPTION 'Missing parking_consistency_report: manual review required';
   END IF;
-  IF strpos(v_sql, v_old) = 0 THEN
+  -- Accept layout differences only, never a different logical predicate.
+  SELECT count(*) INTO v_matches FROM regexp_matches(v_sql, v_pattern, 'g');
+  IF v_matches <> 1 THEN
     RAISE EXCEPTION
-      'Installed parking_consistency_report predicate differs: refuse automatic replacement';
-  END IF;
-  IF strpos(substr(v_sql, strpos(v_sql, v_old) + length(v_old)), v_old) > 0 THEN
-    RAISE EXCEPTION 'Repeated old predicate: refuse automatic replacement';
+      'Installed parking_consistency_report predicate differs: refuse automatic replacement (% exact-semantic matches)', v_matches;
   END IF;
   IF strpos(upper(v_sql), 'SECURITY DEFINER') = 0 THEN
     RAISE EXCEPTION 'SECURITY DEFINER contract differs: refuse automatic replacement';
@@ -59,7 +57,7 @@ BEGIN
   END IF;
 
   -- Only DDL for the existing report RPC; no vehicle, QR, slot or incident DML.
-  EXECUTE replace(v_sql, v_old, v_new);
+  EXECUTE regexp_replace(v_sql, v_pattern, v_new);
 
   IF strpos(
     pg_get_functiondef(v_function::oid),

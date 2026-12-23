@@ -7,7 +7,8 @@ const readonly=readFileSync('tools/release/audit_consistency_permanent_qr_READON
 
 test('F06-QR-01 modifies only the installed consistency RPC under strict guards',()=>{
   assert.match(migration,/pg_get_functiondef\(v_function::oid\)/);
-  assert.match(migration,/EXECUTE replace\(v_sql, v_old, v_new\)/);
+  assert.match(migration,/EXECUTE regexp_replace\(v_sql, v_pattern, v_new\)/);
+  assert.match(migration,/v_matches <> 1/);
   assert.match(migration,/Missing parking_consistency_report/);
   assert.match(migration,/predicate differs: refuse automatic replacement/);
   assert.match(migration,/SECURITY DEFINER contract differs/);

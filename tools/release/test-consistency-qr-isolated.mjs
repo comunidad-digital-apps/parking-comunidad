@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 const proposal=readFileSync(new URL('./proposals/f06_qr_consistency_PERMANENT_QR_INSTALL_ONLY_AFTER_APPROVAL.sql',import.meta.url),'utf8');
-if(!proposal.includes('EXECUTE replace(v_sql, v_old, v_new);') || /^\s*(BEGIN|COMMIT|ROLLBACK);/mi.test(proposal))
+if(!proposal.includes('EXECUTE regexp_replace(v_sql, v_pattern, v_new);') || /^\s*(BEGIN|COMMIT|ROLLBACK);/mi.test(proposal))
   throw new Error('Unapproved or unexpected SQL proposal');
 const verification=String.raw`
 DO $verify_qr$

@@ -23,7 +23,7 @@ Estas dos filas son falsos positivos de la regla antigua. **No editar vehículos
 
 ## Implementación propuesta
 
-`tools/release/proposals/f06_qr_consistency_PERMANENT_QR_INSTALL_ONLY_AFTER_APPROVAL.sql` reemplaza únicamente el predicado antiguo dentro de la definición actualmente instalada por `pg_get_functiondef`. Si el texto exacto no coincide, se repite, o no se encuentra el contrato ADMIN/ROOT/SECURITY DEFINER, **aborta** sin cambiar la función. Utiliza `CREATE OR REPLACE FUNCTION` del propio texto existente: evita sobrescribir comprobaciones posteriores ajenas.
+`tools/release/proposals/f06_qr_consistency_PERMANENT_QR_INSTALL_ONLY_AFTER_APPROVAL.sql` reemplaza únicamente el predicado antiguo dentro de la definición actualmente instalada por `pg_get_functiondef`. Se toleran exclusivamente diferencias de espacios/saltos de línea: el predicado lógico antiguo debe coincidir una sola vez. Si no coincide o cambia el contrato ADMIN/ROOT/SECURITY DEFINER, **aborta** sin modificar la función. Utiliza `CREATE OR REPLACE FUNCTION` del propio texto existente: evita sobrescribir comprobaciones posteriores ajenas.
 
 **No aplicar mediante `supabase db push` ni con reparación masiva del historial de migraciones.** Ejecutar solo tras aprobación específica de SQL y verificación previa de `tools/release/audit_consistency_permanent_qr_READONLY.sql`; gestionar el registro de la migración de manera explícita según el plan de auditoría de las 16 migraciones exclusivas de PRE.
 
@@ -37,3 +37,6 @@ Estas dos filas son falsos positivos de la regla antigua. **No editar vehículos
 
 
 **CI**: Propuesta fuera de supabase/migrations. Se prueba en PostgreSQL local 127.0.0.1:54322 mediante transacción BEGIN/ROLLBACK desde tools/release/test-consistency-qr-isolated.mjs. El merge no instala SQL remoto.
+
+
+**CI corregido:** el primer intento de prueba local fue rechazado por coincidencia textual estricta. El patrón propuesto utiliza espacios flexibles pero exige un único predicado con el mismo orden y semántica. No modifica ninguna otra cláusula.
