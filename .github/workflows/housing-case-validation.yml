@@ -122,7 +122,20 @@ jobs:
           exit "$result"
 
       - name: Real F07.1 official PDF render and private storage integration (offline)
-        run: deno test --allow-read --node-modules-dir=auto tools/preprod-tests/f07-real-official-pdf-render.test.ts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          deno test --allow-read --node-modules-dir=auto tools/preprod-tests/f07-real-official-pdf-render.test.ts > f07-pdf-real.log 2>&1
+          result=$?
+          cat f07-pdf-real.log
+          summary=$(sed -E 's/\\x1B\\[[0-9;]*[[:alpha:]]//g' f07-pdf-real.log | grep -m1 -E 'error:|TS[0-9]+|FAILED|Error:|failures:|AssertionError|permission denied' | head -c 125)
+          if [ -z "$summary" ]; then summary=$(tail -n 3 f07-pdf-real.log | head -c 125); fi
+          export RESULT="$result" SUMMARY="$summary"
+          node -e 'const fs=require("fs");fs.writeFileSync("f07-pdf-status.json",JSON.stringify({state:process.env.RESULT==="0"?"success":"failure",description:(process.env.SUMMARY||"unknown").slice(0,140),context:"parking-official-real-pdf"}))'
+          curl --silent --show-error --fail --retry 2 -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @f07-pdf-status.json || true
+          exit "$result"
 
   database:
     runs-on: ubuntu-latest
