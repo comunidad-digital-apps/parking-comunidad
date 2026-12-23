@@ -19,6 +19,7 @@
       'IncidenciaCriticaDesde',
       'IncidenciaPlazoPropuestaActiva',
       'IncidenciaAutoRegularizacionQRActiva',
+      'IncidenciaAutoRegularizacionVehiculoActiva',
       'IncidenciaPlazoPropuestaDias',
       'ColorPrincipal',
       'ColorSecundario',
@@ -53,7 +54,7 @@
           continue;
         }
 
-        if (['IncidenciaPlazoPropuestaActiva','IncidenciaAutoRegularizacionQRActiva'].includes(key) &&
+        if (['IncidenciaPlazoPropuestaActiva','IncidenciaAutoRegularizacionQRActiva','IncidenciaAutoRegularizacionVehiculoActiva'].includes(key) &&
             !['true', 'false'].includes(String(payload[key]))) {
           throw new Error('El indicador de propuestas debe ser true o false.');
         }

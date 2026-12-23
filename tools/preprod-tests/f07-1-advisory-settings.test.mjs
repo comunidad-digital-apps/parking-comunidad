@@ -21,11 +21,13 @@ test('F07.1 advisory settings use existing settings writer and default OFF',()=>
  assert.match(ui,/Solo muestra propuestas orientativas/);
  assert.match(ui,/value="false"/);
  assert.match(s,/IncidenciaAutoRegularizacionQRActiva/);
+ assert.match(s,/IncidenciaAutoRegularizacionVehiculoActiva/);
+ assert.match(source,/IncidenciaAutoRegularizacionVehiculoActiva/);
  assert.match(source,/IncidenciaAutoRegularizacionQRActiva/);
 });
 test('F07.1 uses only read-only indication, never invokes a closer or email',()=>{
  const source=read('assets/js/admin/incidents.js');
- const block=source.split('// F07.1 pilot:')[1].split('const regularizationNote=')[0];
+ const block=source.split('// F07.1 display only:')[1].split('const regularizationNote=')[0];
  assert.match(block,/proposalAge/);
  assert.match(block,/r.Estado==='Abierta'/);
  assert.match(block,/proposalAge<=proposalDays\*86400000/);
