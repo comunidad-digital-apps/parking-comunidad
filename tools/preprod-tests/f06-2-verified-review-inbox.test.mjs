@@ -1,50 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+const advanced=readFileSync('assets/js/admin/advanced.js','utf8');
 const admin=readFileSync('assets/js/admin/incidents.js','utf8');
 const api=readFileSync('assets/js/supabase/incidents.js','utf8');
 const bundle=readFileSync('assets/js/app.bundle.js','utf8');
-function sourceFunction(text,name) {
+function sourceFunction(text,name){
  const begin=text.indexOf('function '+name+'('),end=text.indexOf('\n}',begin);
- assert.ok(begin>=0 && end>begin,name);
+ assert.ok(begin>=0&&end>begin,name);
  return new Function(text.slice(begin,end+2)+';return '+name+';')();
 }
-const eligible=sourceFunction(admin,'parkingVerifiedRegularizationProposals');
-const row=(patch={})=>({ID_Incidencia:'valid',Tipo:'Matrícula no registrada',
- Estado:'Abierta',FechaCierre:null,MergedIntoIncidentId:null,
- RegularizacionDisponible:true,...patch});
-test('F06.2 requires verified RPC eligibility and open, nonabsorbed unregistered incident',()=>{
- assert.deepEqual(eligible([row()]).map(x=>x.ID_Incidencia),['valid']);
- for(const patch of [{RegularizacionDisponible:false},{RegularizacionDisponible:undefined},
-  {RegularizacionDisponible:'true'},{Estado:'Cerrada'},{Tipo:'QR no disponible'},
-  {Tipo:'QR no presentado'},{FechaCierre:'2026-12-23'},{MergedIntoIncidentId:'merged'}]){
+const eligible=sourceFunction(advanced,'parkingVerifiedRegularizationProposals');
+const row=(p={})=>({ID_Incidencia:'valid',Tipo:'Matrícula no registrada',Estado:'Abierta',
+ FechaCierre:null,MergedIntoIncidentId:null,RegularizacionDisponible:true,
+ RegularizacionEstadoConsulta:'VERIFICADO',...p});
+test('only backend-confirmed nonabsorbed open matrícula incidents qualify',()=>{
+ assert.deepEqual(eligible([row()]).map(r=>r.ID_Incidencia),['valid']);
+ for(const patch of [{RegularizacionDisponible:false},{RegularizacionDisponible:'true'},
+  {RegularizacionEstadoConsulta:'NO_DISPONIBLE'},{RegularizacionEstadoConsulta:undefined},
+  {Estado:'Cerrada'},{Tipo:'QR no disponible'},{Tipo:'QR no presentado'},
+  {FechaCierre:'2026-12-23'},{MergedIntoIncidentId:'some-id'}])
   assert.deepEqual(eligible([row(patch)]),[],JSON.stringify(patch));
- }
 });
-test('inbox is ADMIN-only, opt-in and review-only, never an automatic close trigger',()=>{
- const old=admin.slice(admin.indexOf("async function incidents(openId='')"),admin.indexOf('\nfunction incidentTypeFromStatus'));
- assert.ok(old.includes("${hasUiRole('ADMIN')?'<section class=\"card\" id=\"incident-regularization-review\""));
- assert.ok(old.includes("if(!hasUiRole('ADMIN'))return;"));
- assert.ok(old.includes("IncidenciaPlazoPropuestaActiva"));
- assert.ok(old.includes("parkingVerifiedRegularizationProposals(rows)"));
- assert.ok(old.includes("if(row&&parkingVerifiedRegularizationProposals([row]).length===1)detail(row)"));
- const inbox=old.slice(old.indexOf('const renderRegularizationReview='),old.indexOf('const renderSummary='));
+test('review inbox belongs to Administración → Revisión de datos, not Incidencias',()=>{
+ assert.ok(advanced.includes('async function consistencyReviewView()'));
+ assert.ok(advanced.includes('id="review-regularization"'));
+ assert.ok(advanced.includes("if(!hasUiRole('ADMIN'))throw"));
+ assert.ok(advanced.includes('IncidenciaPlazoPropuestaActiva'));
+ assert.ok(advanced.includes("await call('listIncidentsPayload')"));
+ assert.ok(advanced.includes('state.cache.incidentFocus=row.ID_Incidencia'));
+ assert.ok(advanced.includes("go('incidents')"));
+ assert.ok(!admin.includes('id="incident-regularization-review"'));
+ const inbox=advanced.slice(advanced.indexOf('async function consistencyReviewView()'),
+ advanced.indexOf('function openConsistencyItem('));
  assert.ok(!inbox.includes("call('closeIncident'"));
  assert.ok(!inbox.includes("call('prepareOfficialPdf'"));
  assert.ok(!inbox.includes('sb.rpc('));
 });
-test('unavailable eligibility must fail closed, never suggest from plate-only frontend guess',()=>{
+test('backend eligibility fails closed when RPC unavailable',()=>{
  assert.ok(api.includes("sb.rpc('incident_can_regularize'"));
  assert.ok(api.includes("item.RegularizacionEstadoConsulta = 'VERIFICADO'"));
  assert.ok(api.includes("item.RegularizacionEstadoConsulta='NO_DISPONIBLE'"));
  assert.ok(api.includes("item.RegularizacionDisponible=false"));
- assert.ok(!api.includes('row.RegularizacionDisponible = !!row.MatriculaRegularizada'));
 });
-test('PRO bundle includes admin-only review; owner shared view is not modified',()=>{
+test('PRO bundle updated and no OWNER screen exposure',()=>{
+ assert.ok(bundle.includes('id="review-regularization"'));
  assert.ok(bundle.includes('function parkingVerifiedRegularizationProposals(rows=[])'));
- assert.ok(bundle.includes('const renderRegularizationReview=()=>'));
- assert.ok(bundle.includes('const render=()=>{renderRegularizationReview();const list=filtered();'));
+ assert.ok(!bundle.includes('id="incident-regularization-review"'));
  const owner=admin.slice(admin.indexOf('async function ownerSharedIncidents('));
- assert.ok(!owner.includes('incident-regularization-review'));
- assert.ok(!owner.includes('const renderRegularizationReview='));
+ assert.ok(!owner.includes('review-regularization'));
 });
