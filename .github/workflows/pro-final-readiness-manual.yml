@@ -1,0 +1,32 @@
+name: PRO final readiness - offline and migration inventory
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Fetch PRE and PRO refs read-only
+        run: git fetch --no-tags origin main supabase-poc
+      - name: Enumerate migration source divergence without touching Supabase
+        run: node tools/release/pro-final-readiness.mjs
+      - run: npm ci
+      - name: F07.1 OFF and F11 UI preservation
+        run: node --test tools/preprod-tests/pro-f07-1-selective-off-promotion.test.mjs tools/preprod-tests/pro-f11-maintenance-situation-cause-selectors.test.mjs
+      - name: F09 F10 F11 F06.2 and owner regressions
+        run: node --test tools/preprod-tests/pro-f09-f11-dossier-release.test.mjs tools/preprod-tests/pro-f10-f11-f062-parity.test.mjs tools/preprod-tests/pro-owner-authorized-incident-history.test.mjs
+      - name: DOC-01 backend contracts and PRO mail kill switch
+        run: node --test tools/preprod-tests/pro-edge-doc01-readonly-entry.test.mjs tools/preprod-tests/pro-edge-doc01-immediate-pdf-parity.test.mjs tools/preprod-tests/pro-mail-operational-preflight-readonly.test.mjs tools/preprod-tests/pro-edge-historical-pdf-preflight-readonly.test.mjs
+      - name: Frontend bundle reproducibility
+        run: npm run check:frontend
+      - name: Build PRO artifact
+        run: npm run build:vite
