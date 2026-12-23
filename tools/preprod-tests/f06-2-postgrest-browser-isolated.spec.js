@@ -32,16 +32,19 @@ function makeToken(id){
   return unsigned+'.'+createHmac('sha256',cfg.JWT_SECRET).update(unsigned).digest('base64url');
 }
 async function mount(page,role){
+  // Serve the synthetic document under the SAME strictly-local origin as
+  // PostgREST: browser CORS/private-network policies stay enabled.
+  const localDocument=url.origin+'/__f062_browser_harness__';
   await page.route('**/*',route=>{
     const location=new URL(route.request().url());
-    if(location.hostname==='127.0.0.1'&&location.port==='54321')return route.continue();
-    if(location.hostname==='parking.test')return route.fulfill({
+    if(location.href===localDocument)return route.fulfill({
       status:200,contentType:'text/html',
       body:'<!doctype html><html lang="es"><body><div id="app"><main id="main"></main></div></body></html>'
     });
+    if(location.origin===url.origin)return route.continue();
     return route.abort('blockedbyclient');
   });
-  await page.goto('http://parking.test/',{waitUntil:'domcontentloaded'});
+  await page.goto(localDocument,{waitUntil:'domcontentloaded'});
   await page.evaluate(async ({bundle,incidents,token,apikey,apiRoot})=>{
     window.WEB_APP_URL='http://parking.test/';
     window.EXTERNAL_SCANNER_URL='http://parking.test/scanner/';
