@@ -9,6 +9,7 @@ on:
       - '.github/workflows/doc01-rpc-isolated-postgres.yml'
 permissions:
   contents: read
+  statuses: write
 jobs:
   postgres:
     runs-on: ubuntu-latest
@@ -45,6 +46,20 @@ jobs:
           sed -e '/^BEGIN;$/d' -e '/^ROLLBACK;$/d' tools/doc01/STAGED_NOT_FOR_MIGRATIONS_1713mst_atomic_binding.sql |
             psql -X -v ON_ERROR_STOP=1
       - name: Real PostgreSQL permission, rollback, idempotency, and F11.4 tests
-        run: psql -X -v ON_ERROR_STOP=1 -f tools/preprod-tests/doc01-1713mst-rpc-postgres-e2e.sql
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          psql -X -v ON_ERROR_STOP=1 -f tools/preprod-tests/doc01-1713mst-rpc-postgres-e2e.sql > /tmp/doc01-pg-e2e.log 2>&1
+          rc=$?
+          cat /tmp/doc01-pg-e2e.log
+          summary=$(grep -m1 -E 'ERROR:|psql:|FATAL:' /tmp/doc01-pg-e2e.log | head -c 125)
+          if [ -z "$summary" ]; then summary=$(tail -n 2 /tmp/doc01-pg-e2e.log | head -c 125); fi
+          export RC="$rc" SUMMARY="$summary"
+          node -e 'const fs=require("fs");fs.writeFileSync("/tmp/doc01-status.json",JSON.stringify({state:process.env.RC==="0"?"success":"failure",description:(process.env.SUMMARY||"unknown").slice(0,125),context:"doc01-real-postgres-e2e"}))'
+          sha=$(jq -r '.pull_request.head.sha' "$GITHUB_EVENT_PATH")
+          curl --silent --show-error --fail --retry 2 -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$sha" --data @/tmp/doc01-status.json || true
+          exit "$rc"
       - name: Real concurrent row-lock rejection
         run: bash tools/preprod-tests/doc01-1713mst-rpc-postgres-concurrency.sh
