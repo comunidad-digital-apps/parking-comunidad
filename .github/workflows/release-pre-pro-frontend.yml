@@ -29,6 +29,8 @@ jobs:
         run: node --test tools/preprod-tests/audit-pre-only-16-readonly.test.mjs
       - name: Verify effective SQL definition audit is catalog-only
         run: node --test tools/preprod-tests/pro-effective-sql-audit-readonly.test.mjs
+      - name: Validate targeted DOC-01 1713MST forensic read-only query
+        run: node --test tools/preprod-tests/doc01-1713mst-binding-readonly.test.mjs
       - name: Prevent PRO ADMIN/CONTROL and OWNER incident runtime ReferenceErrors
         run: node --test tools/preprod-tests/pro-incident-owner-runtime-errors.test.mjs
       - name: Validate PRE shared owner incident UI, PDFs and scoped history
