@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import ExcelJS from 'npm:exceljs@4.4.0';
 import { inspect1713MstOfficialPdf, DOC01_REVIEW_INCIDENT } from './official-pdf-readonly-inspector.ts';
 import { prepareGroupedOfficialPdfs, officialPdfFailureCode } from './grouped-official-document-preparer.ts';
+import { inspectResendTemplates } from './template-preflight.ts';
 import { isAllowedOrigin, jsonResponse, optionsResponse, corsHeaders } from '../_shared/http.ts';
 
 type RecordRow = Record<string, any>;
@@ -607,6 +608,14 @@ async function processOutbox(appUrl:string,limit=20) {
   }
   return {sent,failed,blocked};
 }
+function outboxSendNotBefore(): string | null {
+  const raw=String(Deno.env.get('PARKING_OUTBOX_SEND_NOT_BEFORE')||'').trim();
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(raw))return null;
+  const time=Date.parse(raw);
+  if(!Number.isFinite(time)||new Date(time).toISOString()!==raw)return null;
+  return raw;
+}
+
 async function authenticatedAdmin(req:Request, communityId:string) {
   const token=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
   if(!token)throw new Error('Missing authorization');
@@ -650,6 +659,58 @@ Deno.serve(async (req:Request)=>{
     const action=String(body.action||'');
     const appUrl=String(Deno.env.get('PARKING_APP_URL')||'').replace(/\/$/,'');
     if(!/^https:\/\//.test(appUrl)&&!/^http:\/\/127\.0\.0\.1(?::\d+)?/.test(appUrl))throw new Error('PARKING_APP_URL missing or invalid');
+    if(action==='operational-preflight') {
+      // Read-only, authenticated ROOT view: never sends, queues, uploads,
+      // approves historic recovery or modifies Cron/Edge secrets.
+      const communityId=String(body.community_id||'');
+      if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(communityId))
+        throw new Error('Invalid community id');
+      const reviewer=await authenticatedAdmin(req,communityId);
+      const reviewerProfile=assertData<RecordRow>(await service.from('profiles')
+        .select('is_root,state').eq('user_id',reviewer).single(),'ROOT preflight profile');
+      if(reviewerProfile.is_root!==true||reviewerProfile.state!=='Activo')
+        throw new Error('ROOT required for mail preflight');
+      const templates=await inspectResendTemplates(
+        Deno.env.get('RESEND_PREFLIGHT_API_KEY')||'');
+      const queue=await service.from('parking_notification_dispatch')
+        .select('event_type,state,origin,release_state,created_at')
+        .eq('community_id',communityId).limit(1000);
+      const grouped=queue.data||[];
+      const counters={pending:0,held:0,sent:0,failed:0,obsolete:0};
+      for(const row of grouped){
+        if(row.release_state==='held')counters.held++;
+        else if(row.state==='sent')counters.sent++;
+        else if(row.state==='failed')counters.failed++;
+        else if(row.state==='obsolete')counters.obsolete++;
+        else counters.pending++;
+      }
+      const gates={
+        killSwitchDisabled:!OPERATIONAL_EMAILS_DISABLED,
+        groupedEnabled:Deno.env.get('PARKING_GROUPED_EMAIL_ENABLED')==='true',
+        dryRun:Deno.env.get('PARKING_EMAIL_DRY_RUN')!=='false',
+        testMailEnabled:Deno.env.get('PARKING_TEST_MAIL_ENABLED')==='true',
+        documentPreparationEnabled:Deno.env.get('PARKING_DOCUMENT_PREPARATION_ENABLED')==='true',
+        cutoffPresent:outboxSendNotBefore()!==null,
+        newEventsEnabled:Deno.env.get('PARKING_GROUPED_NEW_EVENTS_ENABLED')==='true',
+        newEventsCutoff:Deno.env.get('PARKING_GROUPED_NEW_EVENTS_NOT_BEFORE')||null,
+        weeklyAutoEnabled:Deno.env.get('PARKING_GROUPED_WEEKLY_AUTO_ENABLED')==='true',
+        dwellingAssignedEmailEnabled:
+          Deno.env.get('PARKING_INCIDENT_DWELLING_ASSIGNED_EMAIL_ENABLED')==='true',
+        dwellingAssignedAutoEnabled:Deno.env.get('PARKING_INCIDENT_DWELLING_ASSIGNED_AUTO_ENABLED')==='true',
+        dwellingAssignedAutoCutoffConfigured:!!Deno.env.get('PARKING_INCIDENT_DWELLING_ASSIGNED_AUTO_NOT_BEFORE'),
+        reviewedOpenIncidentBacklogEnabled:Deno.env.get('PARKING_REVIEWED_OPEN_INCIDENT_BACKLOG_ENABLED')==='true',
+        reviewedOpenIncidentIdsConfigured:!!Deno.env.get('PARKING_REVIEWED_OPEN_INCIDENT_DISPATCH_IDS'),
+        reviewedOpenIncidentOrigin:Deno.env.get('PARKING_REVIEWED_OPEN_INCIDENT_ORIGIN')||null
+      };
+      return jsonResponse(200,{
+        ok:true,readOnly:true,templates,queueAvailable:!queue.error,
+        counts:queue.error?null:counters,gates,
+        contractVersion:'mail-release-e1-v1',
+        edgeCapabilities:{compactDwelling:true,detailedTemplateDiff:true,requestPreview:true},
+        readyForReview:templates.ready&&!queue.error&&gates.cutoffPresent,
+        preflightSendsNoMail:true
+      },origin);
+    }
     if(action==='tick') {
       const secret=Deno.env.get('PARKING_CRON_SECRET');
       if(!secret||req.headers.get('x-parking-cron-secret')!==secret)throw new Error('Unauthorized scheduler');
