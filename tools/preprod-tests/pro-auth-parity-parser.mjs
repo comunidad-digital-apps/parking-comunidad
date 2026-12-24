@@ -15,6 +15,24 @@ function firstFailed(suites,parents=[]){
   }
   return null;
 }
+// Only these stable view keys may appear in public commit statuses.
+const NAV_CODES=new Set([
+  'dashboard','dataReview','users','housing','vehicles','incidents',
+  'requests','audit','config','control','ownerHome','ownerHousing',
+  'ownerVehicles','ownerIncidents','ownerRequests'
+]);
+function failedNavStep(steps,parent=''){
+  for(const step of steps||[]){
+    const title=String(step.title||'');
+    const match=/^NAV_ITEM_([A-Za-z]+)$/.exec(title);
+    const stage=title==='NAV_MENU_COUNT'?'NAV_MENU_COUNT':
+      match&&NAV_CODES.has(match[1])?'NAV_ITEM_'+match[1]:parent;
+    const child=failedNavStep(step.steps,stage);
+    if(child)return child;
+    if(step.error&&stage)return stage;
+  }
+  return '';
+}
 function classify(f){
   const name=f.titles.join(' ');
   const role=['ROOT','ADMIN','CONTROL','PROPIETARIO'].find(r=>new RegExp('(?:^|\\W)'+r+'(?:$|\\W)').test(name))||'UNKNOWN';
@@ -30,10 +48,17 @@ function classify(f){
     /profile-link/i.test(details)?'PROFILE':
     /auth\/v1|401|Unauthorized/i.test(details)?'AUTH_HTTP':
     /429|rate.limit/i.test(details)?'RATE_LIMIT':'TEST_FAILURE';
+  const navStep=failedNavStep(bad.steps||[]);
+  // Prefer structured test-step IDs to broad regexes over private error stacks.
+  // Do not return actual labels, user content, URLs or incident identifiers.
+  const preciseStage=navStep==='NAV_MENU_COUNT'?'NAV_MENU_COUNT':
+    navStep.startsWith('NAV_ITEM_')?
+      navStep+(/toHaveText/i.test(details)?'_TEXT':/toBeVisible/i.test(details)?'_VISIBLE':'_CHECK'):'';
+  const resolvedStage=preciseStage||stage;
   const kind=bad.status==='timedOut'||/TimeoutError|Timeout .* exceeded/i.test(details)?'TIMEOUT':
     /AssertionError|expect\(|Expected:|Received:/i.test(details)?'ASSERTION':
     /net::ERR_|requestfailed:/i.test(details)?'NETWORK':'OTHER';
-  return {role,stage,kind};
+  return {role,stage:resolvedStage,kind};
 }
 export function parseAuthParity(log,exitCode,environment,report=null){
   const env=environment==='PRE'?'PRE':'PRO',ok=String(exitCode)==='0';

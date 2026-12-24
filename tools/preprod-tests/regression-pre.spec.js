@@ -259,12 +259,14 @@ async function assertDesktopNavigation(
   page,
   expected
 ) {
+  // Keep each *fixed, non-sensitive* navigation contract as a named JSON step.
+  // This identifies the exact failed view without logging page text or users.
   const buttons =
     page.locator('#nav button[data-view]');
 
-  await expect(buttons).toHaveCount(
-    expected.length
-  );
+  await test.step('NAV_MENU_COUNT', async () => {
+    await expect(buttons).toHaveCount(expected.length);
+  });
 
   for (const [view, label] of expected) {
     const item =
@@ -272,8 +274,10 @@ async function assertDesktopNavigation(
         `#nav button[data-view="${view}"]`
       );
 
-    await expect(item).toBeVisible();
-    await expect(item).toHaveText(label);
+    await test.step('NAV_ITEM_' + view, async () => {
+      await expect(item).toBeVisible();
+      await expect(item).toHaveText(label);
+    });
   }
 }
 
