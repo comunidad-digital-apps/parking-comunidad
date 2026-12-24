@@ -59,17 +59,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          npx playwright test tools/preprod-tests/regression-pre.spec.js --reporter=line --workers=1 > auth-parity.log 2>&1
+          PLAYWRIGHT_JSON_OUTPUT_NAME=auth-parity-report.json npx playwright test tools/preprod-tests/regression-pre.spec.js --reporter=json --workers=1 > auth-parity.log 2>&1
           result=$?
           # Print only whitelisted, content-free diagnostics. Never dump browser traces,
           # credentials, personal records, URLs or raw Playwright page snapshots to logs.
-          grep 'PARKING_AUTH_PARITY_DIAG=' auth-parity.log || true
           export RESULT="$result"
           node --input-type=module - <<'NODE'
           import fs from 'node:fs';
           import {parseAuthParity} from './tools/preprod-tests/pro-auth-parity-parser.mjs';
           const env=process.env.E2E_BASE_URL?.includes('/preproduccion/')?'PRE':'PRO';
-          const result=parseAuthParity(fs.readFileSync('auth-parity.log','utf8'),process.env.RESULT,env);
+          const report=fs.existsSync('auth-parity-report.json') ? JSON.parse(fs.readFileSync('auth-parity-report.json','utf8')) : null;
+          const result=parseAuthParity(fs.readFileSync('auth-parity.log','utf8'),process.env.RESULT,env,report);
           fs.writeFileSync('auth-parity-status.json',JSON.stringify(result));
           console.log('PARKING_AUTH_PARITY_RESULT: '+result.description);
           NODE
