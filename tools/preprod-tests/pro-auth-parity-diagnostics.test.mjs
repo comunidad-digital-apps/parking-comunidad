@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {parseAuthParity} from './pro-auth-parity-parser.mjs';
 const spec=readFileSync('tools/preprod-tests/regression-pre.spec.js','utf8');
 const flow=readFileSync('.github/workflows/parity-pre-pro-auth.yml','utf8');
+const parser=readFileSync('tools/preprod-tests/pro-auth-parity-parser.mjs','utf8');
 test('no emails, user-visible incident text, request URLs or raw browser errors in diagnostic failure logs',()=>{
   assert.ok(spec.includes('PARKING_AUTH_PARITY_DIAG='));
   assert.ok(spec.includes('markE2ePhase(page,'));
@@ -20,9 +21,10 @@ test('authenticated parity remains manual, read-only, fails with real Playwright
   assert.ok(flow.includes('workflow_dispatch:'));
   assert.ok(!flow.includes('pull_request:'));
   assert.ok(flow.includes('statuses: write'));
-  assert.ok(flow.includes('parking-auth-parity-'));
+  assert.ok(parser.includes('parking-auth-parity-'));
+  assert.ok(parser.includes('PARKING_AUTH_PARITY_DIAG='));
+  assert.ok(flow.includes('pro-auth-parity-parser.mjs'));
   assert.ok(flow.includes('exit "$result"'));
-  assert.ok(flow.includes('PARKING_AUTH_PARITY_DIAG='));
   assert.ok(!flow.includes('cat auth-parity.log'));
   assert.ok(flow.includes('npx playwright test tools/preprod-tests/regression-pre.spec.js'));
 });
