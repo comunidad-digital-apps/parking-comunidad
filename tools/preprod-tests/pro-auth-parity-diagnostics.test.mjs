@@ -24,6 +24,8 @@ test('authenticated parity remains manual, read-only, fails with real Playwright
   assert.ok(parser.includes('parking-auth-parity-'));
   assert.ok(parser.includes('PARKING_AUTH_PARITY_DIAG='));
   assert.ok(flow.includes('pro-auth-parity-parser.mjs'));
+  assert.ok(flow.includes('PLAYWRIGHT_JSON_OUTPUT_NAME=auth-parity-report.json'));
+  assert.ok(flow.includes('--reporter=json'));
   assert.ok(flow.includes('exit "$result"'));
   assert.ok(!flow.includes('cat auth-parity.log'));
   assert.ok(flow.includes('npx playwright test tools/preprod-tests/regression-pre.spec.js'));
@@ -40,4 +42,30 @@ test('pre-hook errors never expose sensitive logs in published statuses',()=>{
   assert.equal(output.description,'PRO RUNNER MODULE_LOAD OTHER');
   assert.ok(!JSON.stringify(output).includes('alice@example.invalid'));
   assert.deepEqual(parseAuthParity('',0,'PRE'),{state:'success',description:'PRE authenticated navigation passed',context:'parking-auth-parity-pre'});
+});
+
+test('classifies the first failed test from JSON report without relying on console hooks',()=>{
+  const report={stats:{unexpected:1},suites:[{title:'regression-pre.spec.js',suites:[{
+    title:'PRE · ADMIN',specs:[{title:'navegación completa',tests:[{
+      status:'unexpected',results:[{status:'failed',error:{
+        message:"expect(locator('#review-regularization')).toBeVisible()"
+      }}]
+    }]}]
+  }]}]};
+  const got=parseAuthParity('',1,'PRO',report);
+  assert.equal(got.description,'PRO ADMIN F062_REVIEW ASSERTION');
+});
+test('never copies user email or incident contents to the published status',()=>{
+  const report={suites:[{title:'regression-pre.spec.js',suites:[{
+    title:'PRE · ROOT',specs:[{title:'login',tests:[{
+      status:'unexpected',results:[{status:'timedOut',error:{
+        message:'Login no completado para alice@example.invalid, case 7008MSC secret=xyz'
+      }}]
+    }]}]
+  }]}]};
+  const got=parseAuthParity('',1,'PRE',report);
+  assert.equal(got.description,'PRE ROOT LOGIN TIMEOUT');
+  assert.ok(!JSON.stringify(got).includes('alice@example.invalid'));
+  assert.ok(!JSON.stringify(got).includes('7008MSC'));
+  assert.equal(parseAuthParity('No tests found',1,'PRO',null).description,'PRO RUNNER NO_TESTS OTHER');
 });
