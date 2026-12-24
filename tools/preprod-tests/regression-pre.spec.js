@@ -49,46 +49,78 @@ const NAV = {
   ]
 };
 
+// A failed live E2E must never print user emails, page data, URL parameters or tokens.
+// Keep only static test phases and coarse HTTP resource categories for GitHub status.
+const SAFE_E2E_PHASE = new WeakMap();
+function markE2ePhase(page, phase) { SAFE_E2E_PHASE.set(page, phase); }
+function e2eResourceKind(input) {
+  try {
+    const path = new URL(input).pathname;
+    if(path.startsWith('/auth/v1/'))return 'AUTH';
+    if(path.startsWith('/rest/v1/rpc/'))return 'RPC';
+    if(path.startsWith('/rest/v1/'))return 'REST';
+    if(path.startsWith('/storage/v1/'))return 'STORAGE';
+    return 'PAGE_OR_ASSET';
+  } catch {return 'UNKNOWN';}
+}
+test.afterEach(async ({page}, info) => {
+  if(info.status===info.expectedStatus)return;
+  const title=info.titlePath().join(' ');
+  const role=['ROOT','ADMIN','CONTROL','PROPIETARIO'].find(r=>title.includes('· '+r))||'UNKNOWN';
+  const env=process.env.E2E_BASE_URL?.includes('/preproduccion/')?'PRE':'PRO';
+  const stage=SAFE_E2E_PHASE.get(page)||'NOT_STARTED';
+  const errorName=String(info.error?.name||'');
+  const kind=/Timeout/i.test(errorName)?'TIMEOUT':/Assertion/i.test(errorName)?'ASSERTION':'OTHER';
+  let dom={};
+  try {
+    dom=await page.evaluate(() => ({
+      login:!!document.querySelector('#login-form'),
+      logout:!!document.querySelector('#logout'),
+      nav:!!document.querySelector('#nav'),
+      main:!!document.querySelector('#main'),
+      loading:!!document.querySelector('#main .loading-state'),
+      retry:!!document.querySelector('#main .retry-state'),
+      review:!!document.querySelector('#review-regularization'),
+      situation:!!document.querySelector('#root-maint-situation'),
+      cause:!!document.querySelector('#root-maint-cause')
+    }));
+  }catch {dom={unavailable:true};}
+  // Whitelisted, content-free diagnostic for both GitHub Actions and humans.
+  console.log('PARKING_AUTH_PARITY_DIAG='+JSON.stringify({env,role,stage,kind,dom}));
+});
+
 function monitorBrowser(page) {
   const errors = [];
   const reported429 = new Set();
 
   page.on('pageerror', error => {
-    errors.push(
-      `pageerror: ${error.stack || error.message}`
-    );
+    errors.push('pageerror: '+(error.name==='TypeError'?'TypeError':'JavaScriptError'));
   });
 
   page.on('console', msg => {
     if (msg.type() === 'error') {
-      errors.push(`console: ${msg.text()}`);
+      errors.push('console: browser error');
     }
   });
 
   page.on('response', response => {
     if (response.status() === 429) {
-      const request = response.request();
-      const url = new URL(response.url());
-      // Diagnostic only: omit query, fragment, credentials and response content.
-      const path = url.pathname.startsWith('/storage/v1/object/sign/')
-        ? '/storage/v1/object/sign/:bucket/:object'
-        : url.pathname;
-      const endpoint = `${request.method()} ${url.origin}${path}`;
-      if (!reported429.has(endpoint)) {
+      const endpoint=e2eResourceKind(response.url());
+      if(!reported429.has(endpoint)){
         reported429.add(endpoint);
-        console.log(`[PRE regression] HTTP 429 endpoint: ${endpoint}`);
+        console.log('[Auth parity] HTTP 429 category: '+endpoint);
       }
     }
     if (response.status() === 401) {
       errors.push(
-        `http 401: ${response.request().method()} ${response.url()}`
+        'http 401: '+e2eResourceKind(response.url())
       );
     }
   });
 
   page.on('requestfailed', request => {
     errors.push(
-      `requestfailed: ${request.method()} ${request.url()} :: ${request.failure()?.errorText || 'unknown'}`
+      'requestfailed: '+e2eResourceKind(request.url())
     );
   });
 
@@ -103,6 +135,7 @@ function assertNoBrowserErrors(errors, phase) {
 }
 
 async function login(page, account, expectedRole='') {
+  markE2ePhase(page,'LOGIN_OPEN');
   await page.goto(PRE, {
     waitUntil: 'networkidle'
   });
@@ -120,6 +153,7 @@ async function login(page, account, expectedRole='') {
     waitUntil: 'networkidle'
   });
 
+  markE2ePhase(page,'LOGIN_FORM');
   await expect(
     page.locator('#login-form')
   ).toBeVisible();
@@ -132,6 +166,7 @@ async function login(page, account, expectedRole='') {
     account.password
   );
 
+  markE2ePhase(page,'LOGIN_SUBMIT');
   await page
     .getByRole('button', { name: 'Entrar' })
     .click();
@@ -163,18 +198,12 @@ async function login(page, account, expectedRole='') {
   }));
 
   if (loginResult.type !== 'success') {
-    const appText = await page
-      .locator('#app')
-      .innerText()
-      .catch(() => '');
+    // Never include account email, toast contents, profile or incident text in CI.
+    throw new Error('Login no completado. Resultado: '+String(loginResult.type||'unknown'));
 
-    throw new Error(
-      `Login no completado para ${account.email}. Toast: ${
-        loginResult.message || '(sin toast)'
-      }. UI visible: ${appText.slice(0, 1200)}`
-    );
   }
 
+  markE2ePhase(page,'LOGIN_NAV_READY');
   await expect(
     page.locator('#nav')
   ).toBeVisible();
@@ -183,6 +212,7 @@ async function login(page, account, expectedRole='') {
     const roleSwitch = page.locator('#role-switch');
 
     if (await roleSwitch.count()) {
+      markE2ePhase(page,'LOGIN_ROLE_SWITCH');
       await roleSwitch.selectOption(expectedRole);
 
       await expect(
@@ -257,9 +287,14 @@ async function navigateAll(
         `#nav button[data-view="${view}"]`
       );
 
+    markE2ePhase(page,'NAV_'+view);
     await item.click();
 
     await waitViewReady(page);
+    if(view==='dataReview'){
+      markE2ePhase(page,'F062_REVIEW_PANEL');
+      await expect(page.locator('#review-regularization')).toBeVisible();
+    }
 
     await page.waitForLoadState(
       'networkidle',
@@ -273,6 +308,7 @@ async function navigateAll(
 }
 
 async function openProfile(page) {
+  markE2ePhase(page,'PROFILE');
   await page.locator('#profile-link').click();
 
   await waitViewReady(page);
@@ -283,6 +319,7 @@ async function openProfile(page) {
 }
 
 async function logout(page, errors = null) {
+  markE2ePhase(page,'LOGOUT');
   const errorCountBeforeLogout =
     Array.isArray(errors)
       ? errors.length
@@ -298,8 +335,7 @@ async function logout(page, errors = null) {
     const snapshot = await page.evaluate(() => ({
       loginVisible: !!document.querySelector('#login-form'),
       logoutVisible: !!document.querySelector('#logout'),
-      toast: document.querySelector('#toast')?.innerText || '',
-      app: document.querySelector('#app')?.innerText?.slice(0, 800) || ''
+      toastVisible:!!document.querySelector('#toast')
     }));
 
     throw new Error(
@@ -441,6 +477,7 @@ test.describe('PRE · ROOT', () => {
       )
     ).toHaveCount(0);
 
+    markE2ePhase(page,'ROOT_SYSTEM');
     assertNoBrowserErrors(
       errors,
       'ROOT · Sistema'
