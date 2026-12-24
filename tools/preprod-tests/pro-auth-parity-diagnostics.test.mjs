@@ -84,3 +84,34 @@ test('F06.2 authenticated navigation must wait for its own panel, without weaken
   assert.ok(!nav.includes("'networkidle'"));
   assert.ok(spec.includes("['dataReview', 'Revisión de datos']"));
 });
+
+test('authenticated navigation assertions use fixed non-PII Playwright steps',()=>{
+  const nav=spec.slice(spec.indexOf('async function assertDesktopNavigation('),spec.indexOf('async function navigateAll('));
+  assert.ok(nav.includes("test.step('NAV_MENU_COUNT'"));
+  assert.ok(nav.includes("test.step('NAV_ITEM_' + view"));
+  assert.ok(nav.includes('toHaveCount(expected.length)'));
+  assert.ok(nav.includes('toHaveText(label)'));
+  assert.ok(nav.includes('toBeVisible()'));
+});
+test('JSON reporter classifies exact nav view and type without exposing labels',()=>{
+  const make=(title,inner,detail)=>({
+    suites:[{title:'regression-pre.spec.js',suites:[{title:'PRE · ROOT',
+      specs:[{title:'login, navegación ADMIN',tests:[{
+        status:'unexpected',results:[{status:'failed',error:{message:detail},
+          steps:[{title,error:inner?undefined:{message:detail},
+            steps:inner?[{title:'expect',error:{message:detail}}]:[]}]
+        }]
+      }]}]
+    }]}]
+  });
+  const count=parseAuthParity('',1,'PRE',
+    make('NAV_MENU_COUNT',false,"expect(locator('#nav button[data-view]')).toHaveCount(9)"));
+  assert.equal(count.description,'PRE ROOT NAV_MENU_COUNT ASSERTION');
+  const label=parseAuthParity('',1,'PRE',
+    make('NAV_ITEM_dataReview',true,"expect(locator('#nav button[data-view=\\\"dataReview\\\"]')).toHaveText('Private address')"));
+  assert.equal(label.description,'PRE ROOT NAV_ITEM_dataReview_TEXT ASSERTION');
+  assert.ok(!label.description.includes('Private address'));
+  const absent=parseAuthParity('',1,'PRE',
+    make('NAV_ITEM_users',true,"expect(locator('#nav button[data-view=\\\"users\\\"]')).toBeVisible()"));
+  assert.equal(absent.description,'PRE ROOT NAV_ITEM_users_VISIBLE ASSERTION');
+});
