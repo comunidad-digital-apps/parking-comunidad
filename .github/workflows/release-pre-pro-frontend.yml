@@ -33,6 +33,8 @@ jobs:
         run: node --test tools/preprod-tests/doc01-1713mst-binding-readonly.test.mjs
       - name: Validate F06.2 manual review inbox and backend-verified eligibility
         run: node --test tools/preprod-tests/f06-2-verified-review-inbox.test.mjs
+      - name: Guard authenticated PRE/PRO diagnostics against disclosure
+        run: node --test tools/preprod-tests/pro-auth-parity-diagnostics.test.mjs
       - name: Validate F06.2 positive proposals and role isolation in real PRO bundle (offline Chromium)
         run: |
           npx playwright install chromium
