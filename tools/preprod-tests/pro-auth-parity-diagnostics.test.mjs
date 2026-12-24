@@ -10,7 +10,12 @@ test('no emails, user-visible incident text, request URLs or raw browser errors 
   assert.ok(spec.includes('markE2ePhase(page,'));
   assert.ok(spec.includes('e2eResourceKind('));
   assert.ok(spec.includes("view==='dataReview'"));
-  assert.ok(spec.includes("page.locator('#review-regularization')"));
+  assert.ok(spec.includes("page.locator('#main #review-regularization')"));
+  assert.ok(spec.includes("page.locator('#main h1')"));
+  assert.ok(spec.includes("test.setTimeout(90000)"));
+  const nav=spec.slice(spec.indexOf('async function navigateAll('),spec.indexOf('async function openProfile('));
+  assert.ok(!nav.includes('waitForLoadState('));
+  assert.ok(nav.includes('await test.step('));
   assert.ok(!spec.includes('Login no completado para '));
   assert.ok(!spec.includes('appText.slice('));
   assert.ok(!spec.includes('`console: ${msg.text()}`'));
@@ -68,4 +73,14 @@ test('never copies user email or incident contents to the published status',()=>
   assert.ok(!JSON.stringify(got).includes('alice@example.invalid'));
   assert.ok(!JSON.stringify(got).includes('7008MSC'));
   assert.equal(parseAuthParity('No tests found',1,'PRO',null).description,'PRO RUNNER NO_TESTS OTHER');
+});
+
+test('F06.2 authenticated navigation must wait for its own panel, without weakening eligibility checks',()=>{
+  const nav=spec.slice(spec.indexOf('async function navigateAll('),spec.indexOf('async function openProfile('));
+  assert.ok(nav.includes("if(view==='dataReview')"));
+  assert.ok(nav.includes(".toHaveText('Revisión de datos',{timeout:18000})"));
+  assert.ok(nav.includes(".toBeVisible({timeout:18000})"));
+  assert.ok(nav.includes("page.locator('#main .retry-state')"));
+  assert.ok(!nav.includes("'networkidle'"));
+  assert.ok(spec.includes("['dataReview', 'Revisión de datos']"));
 });

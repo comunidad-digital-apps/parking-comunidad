@@ -282,28 +282,34 @@ async function navigateAll(
   expected
 ) {
   for (const [view] of expected) {
-    const item =
-      page.locator(
+    // Keep each read-only route as an independent, named Playwright step.
+    // Never consider a previous view's content proof that this route rendered.
+    await test.step('Vista de solo lectura: '+view,async()=>{
+      const item = page.locator(
         `#nav button[data-view="${view}"]`
       );
 
-    markE2ePhase(page,'NAV_'+view);
-    await item.click();
+      markE2ePhase(page,'NAV_'+view);
+      await item.click();
 
-    await waitViewReady(page);
-    if(view==='dataReview'){
-      markE2ePhase(page,'F062_REVIEW_PANEL');
-      await expect(page.locator('#review-regularization')).toBeVisible();
-    }
+      if(view==='dataReview'){
+        markE2ePhase(page,'F062_REVIEW_PANEL');
+        // This view performs more than one remote read before rendering. Wait
+        // for its OWN heading and panel, not for arbitrary non-empty #main.
+        await expect(page.locator('#main h1'))
+          .toHaveText('Revisión de datos',{timeout:18000});
+        await expect(page.locator('#main #review-regularization'))
+          .toBeVisible({timeout:18000});
+      }else{
+        await waitViewReady(page);
+      }
 
-    await page.waitForLoadState(
-      'networkidle',
-      { timeout: 15000 }
-    );
+      // Keep error paths and missing/hidden F06.2 panels as genuine failures.
+      await expect(page.locator('#main .retry-state')).toHaveCount(0);
 
-    await expect(
-      page.locator('#main .retry-state')
-    ).toHaveCount(0);
+      // Supabase async requests overlap navigation: networkidle is NOT an
+      // application readiness condition (as already resolved in PRE tests).
+    });
   }
 }
 
@@ -396,6 +402,9 @@ test.describe('PRE · ROOT', () => {
   );
 
   test('login, navegación ADMIN, Sistema y logout', async ({ page }) => {
+    // 9 separate read-only views, plus login/profile/logout. Each view still
+    // has a bounded readiness check; this is only the total test budget.
+    test.setTimeout(90000);
     const errors =
       monitorBrowser(page);
 
@@ -511,6 +520,7 @@ test.describe('PRE · ADMIN', () => {
   );
 
   test('navegación completa sin acceso a Sistema', async ({ page }) => {
+    test.setTimeout(90000);
     const errors =
       monitorBrowser(page);
 
