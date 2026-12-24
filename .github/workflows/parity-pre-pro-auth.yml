@@ -67,7 +67,7 @@ jobs:
           export RESULT="$result"
           node - <<'NODE'
           const fs=require('node:fs');
-          const lines=fs.readFileSync('auth-parity.log','utf8').split(/\\r?\\n/);
+          const lines=fs.readFileSync('auth-parity.log','utf8').split(/\r?\n/);
           const match=lines.find(line=>line.includes('PARKING_AUTH_PARITY_DIAG='));
           let entry={};
           if(match){try{entry=JSON.parse(match.slice(match.indexOf('PARKING_AUTH_PARITY_DIAG=')+25));}catch{}}
@@ -80,9 +80,9 @@ jobs:
           const description=ok?env+' authenticated navigation passed':env+' '+role+' '+stage+' '+kind;
           fs.writeFileSync('auth-parity-status.json',JSON.stringify({state:ok?'success':'failure',description:description.slice(0,140),context:'parking-auth-parity-'+env.toLowerCase()}));
           NODE
-          curl --silent --show-error --fail -X POST \\
-            -H "Authorization: Bearer $GH_TOKEN" \\
-            -H 'Content-Type: application/json' \\
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \\
+          curl --silent --show-error --fail -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Content-Type: application/json' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
             --data @auth-parity-status.json > /dev/null || true
           exit "$result"
