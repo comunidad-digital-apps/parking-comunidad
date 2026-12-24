@@ -220,3 +220,48 @@ jobs:
           exit "$result"
       - name: Validate F11 concurrent assignment in isolated PostgreSQL
         run: node tools/f11/test-concurrent-assignment.mjs
+      - name: F06.2 local PostgREST and JWT role integration (no remote)
+        shell: bash
+        env:
+          CI: 'true'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          node --test tools/f06_2/postgrest-isolated.test.mjs > f062-http-ci.log 2>&1
+          result=$?
+          cat f062-http-ci.log
+          export RESULT="$result"
+          SUMMARY=$(node - <<'NODE'
+          const fs=require('node:fs');
+          const lines=fs.readFileSync('f062-http-ci.log','utf8').split(/\r?\n/);
+          const line=lines.find(x=>/Error:|ERR_|error:|message:|not ok/i.test(x)) || lines.find(x=>x.trim()) || 'Unknown F06.2 failure';
+          process.stdout.write(line.trim().slice(0,125));
+          NODE
+          )
+          export SUMMARY
+          node -e 'const fs=require("fs");fs.writeFileSync("f062-status.json",JSON.stringify({state:process.env.RESULT==="0"?"success":"failure",description:(process.env.SUMMARY||"unknown").slice(0,140),context:"parking-f062-postgrest"}))'
+          curl --silent --show-error --fail -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @f062-status.json || true
+          exit "$result"
+      - name: F06.2 browser -> real incidents adapter -> local PostgREST
+        env:
+          CI: 'true'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm ci
+          npx playwright install chromium
+          set +e
+          npx playwright test tools/preprod-tests/f06-2-postgrest-browser-isolated.spec.js --reporter=line > f062-browser-ci.log 2>&1
+          result=$?
+          cat f062-browser-ci.log
+          export RESULT="$result"
+          SUMMARY=$(node - <<'NODE'
+          const fs=require('node:fs');
+          const lines=fs.readFileSync('f062-browser-ci.log','utf8').split(/\r?\n/);
+          const line=lines.find(x=>x.includes('F062_BROWSER_DIAG=')) || lines.find(x=>/Error:|TimeoutError|AssertionError|Expected:|Received:|failed/i.test(x)) || lines.find(x=>x.trim()) || 'Unknown browser failure';
+          process.stdout.write(line.trim().slice(0,125));
+          NODE
+          )
+          export SUMMARY
+          node -e 'const fs=require("fs");fs.writeFileSync("f062-browser-status.json",JSON.stringify({state:process.env.RESULT==="0"?"success":"failure",description:(process.env.SUMMARY||"unknown").slice(0,140),context:"parking-f062-browser-local"}))'
+          curl --silent --show-error --fail -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --data @f062-browser-status.json || true
+          exit "$result"
