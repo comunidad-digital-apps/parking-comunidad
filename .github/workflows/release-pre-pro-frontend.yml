@@ -33,6 +33,10 @@ jobs:
         run: node --test tools/preprod-tests/doc01-1713mst-binding-readonly.test.mjs
       - name: Validate F06.2 manual review inbox and backend-verified eligibility
         run: node --test tools/preprod-tests/f06-2-verified-review-inbox.test.mjs
+      - name: Validate F06.2 positive proposals and role isolation in real PRO bundle (offline Chromium)
+        run: |
+          npx playwright install chromium
+          npx playwright test tools/preprod-tests/f06-2-verified-review-ui.spec.js --reporter=line
       - name: Verify DOC-01 original Storage SHA256 proof remains ROOT-only and read-only
         run: node --test tools/preprod-tests/doc01-1713mst-storage-sha256-readonly.test.mjs
       - name: Verify DOC-01 immutable repair decision is offline and fail-closed
