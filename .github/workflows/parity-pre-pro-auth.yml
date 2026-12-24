@@ -65,20 +65,13 @@ jobs:
           # credentials, personal records, URLs or raw Playwright page snapshots to logs.
           grep 'PARKING_AUTH_PARITY_DIAG=' auth-parity.log || true
           export RESULT="$result"
-          node - <<'NODE'
-          const fs=require('node:fs');
-          const lines=fs.readFileSync('auth-parity.log','utf8').split(/\r?\n/);
-          const match=lines.find(line=>line.includes('PARKING_AUTH_PARITY_DIAG='));
-          let entry={};
-          if(match){try{entry=JSON.parse(match.slice(match.indexOf('PARKING_AUTH_PARITY_DIAG=')+25));}catch{}}
-          const safe=(value,allowed,fallback)=>allowed.includes(value)?value:fallback;
+          node --input-type=module - <<'NODE'
+          import fs from 'node:fs';
+          import {parseAuthParity} from './tools/preprod-tests/pro-auth-parity-parser.mjs';
           const env=process.env.E2E_BASE_URL?.includes('/preproduccion/')?'PRE':'PRO';
-          const role=safe(entry.role,['ROOT','ADMIN','CONTROL','PROPIETARIO'],'UNKNOWN');
-          const stage=/^(LOGIN_[A-Z_]+|NAV_[A-Za-z]+|F062_REVIEW_PANEL|ROOT_SYSTEM|PROFILE|LOGOUT|NOT_STARTED)$/.test(entry.stage||'')?entry.stage:'UNKNOWN';
-          const kind=safe(entry.kind,['TIMEOUT','ASSERTION','OTHER'],'OTHER');
-          const ok=process.env.RESULT==='0';
-          const description=ok?env+' authenticated navigation passed':env+' '+role+' '+stage+' '+kind;
-          fs.writeFileSync('auth-parity-status.json',JSON.stringify({state:ok?'success':'failure',description:description.slice(0,140),context:'parking-auth-parity-'+env.toLowerCase()}));
+          const result=parseAuthParity(fs.readFileSync('auth-parity.log','utf8'),process.env.RESULT,env);
+          fs.writeFileSync('auth-parity-status.json',JSON.stringify(result));
+          console.log('PARKING_AUTH_PARITY_RESULT: '+result.description);
           NODE
           curl --silent --show-error --fail -X POST \
             -H "Authorization: Bearer $GH_TOKEN" \
