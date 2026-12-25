@@ -226,7 +226,8 @@ async function login(page, account, expectedRole='') {
   }
 }
 
-async function waitViewReady(page) {
+async function waitViewReady(page, view='UNKNOWN') {
+  try {
   await expect(
     page.locator('#main')
   ).toBeVisible();
@@ -253,6 +254,30 @@ async function waitViewReady(page) {
       }
     )
     .not.toBe('');
+  } catch (cause) {
+    // Preserve the failure; publish only the fixed name of the failing view.
+    const retry=await page.locator('#main .retry-state').count().catch(()=>0);
+    if(retry){
+      const allowed=['dashboard','dataReview','users','housing','vehicles',
+        'incidents','requests','audit','config','control','profile'];
+      // Classify the *private* displayed error into a fixed code only.
+      // Never log or persist the actual message, plate or personal details.
+      const message=await page.locator('#main .retry-state p.muted')
+        .first().innerText().catch(()=>'');
+      const category=/PGRST202|schema cache|could not find the function/i.test(message)?'RPC_SCHEMA':
+        /42P01|42703|relation .* does not exist|column .* does not exist/i.test(message)?'DB_SCHEMA':
+        /42501|permission denied|forbidden|permiso denegado/i.test(message)?'PERMISSION':
+        /JWT expired|invalid JWT|invalid token|authentication required/i.test(message)?'AUTH':
+        /PGRST116|row not found/i.test(message)?'NOT_FOUND':
+        /429|rate limit|too many requests/i.test(message)?'RATE_LIMIT':
+        /Failed to fetch|NetworkError|net::ERR_/i.test(message)?'NETWORK':
+        /timed out|timeout|tiempo de espera/i.test(message)?'TIMEOUT':
+        /ReferenceError|TypeError|Cannot read properties/i.test(message)?'JAVASCRIPT':
+        /internal server error|service unavailable/i.test(message)?'SERVER':'OTHER';
+      throw new Error('E2E_VIEW_RETRY_'+(allowed.includes(view)?view:'UNKNOWN')+'_'+category);
+    }
+    throw cause;
+  }
 }
 
 async function assertDesktopNavigation(
@@ -305,7 +330,7 @@ async function navigateAll(
         await expect(page.locator('#main #review-regularization'))
           .toBeVisible({timeout:18000});
       }else{
-        await waitViewReady(page);
+        await waitViewReady(page,view);
       }
 
       // Keep error paths and missing/hidden F06.2 panels as genuine failures.
@@ -321,7 +346,7 @@ async function openProfile(page) {
   markE2ePhase(page,'PROFILE');
   await page.locator('#profile-link').click();
 
-  await waitViewReady(page);
+  await waitViewReady(page,'profile');
 
   await expect(
     page.locator('#main .retry-state')
@@ -439,7 +464,7 @@ test.describe('PRE · ROOT', () => {
       )
       .click();
 
-    await waitViewReady(page);
+    await waitViewReady(page,'config');
 
     // Configuration replaces the loading view after fetching settings.
     // Wait for its actual tabset before interacting with a tab.
@@ -550,7 +575,7 @@ test.describe('PRE · ADMIN', () => {
       )
       .click();
 
-    await waitViewReady(page);
+    await waitViewReady(page,'config');
 
     await expect(
       page.locator(
@@ -610,7 +635,7 @@ test.describe('PRE · CONTROL', () => {
       .locator('#nav button[data-view="control"]')
       .click();
 
-    await waitViewReady(page);
+    await waitViewReady(page,'control');
 
     await expect(
       page.locator('#scan')
