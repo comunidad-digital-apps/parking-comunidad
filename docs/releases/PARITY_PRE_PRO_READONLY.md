@@ -23,7 +23,7 @@ Requisitos:
 
 ### Próxima aceptación — F11 Corregir, solo lectura
 
-**Estado actual:** los selectores `#root-maint-situation` y `#root-maint-cause`, el formulario `#root-maint-form`, el selector de Tipo y la opción de valores personalizados están presentes en fuente y bundle de PRE y PRO. En `main`, `pro-f11-maintenance-situation-cause-selectors.test.mjs` y `pro-f10-f11-f062-parity.test.mjs` validan contratos estáticos, **no** la apertura del formulario con sesión real. Parity #10 no navega por `Corregir`.
+**Estado actualizado (confirmación del operador, 25/12/2026):** el formulario «Corregir» y los campos **Situación** y **Causa** aparecen visualmente tanto en PRE como en PRO. La fuente y los bundles contienen los selectores `#root-maint-situation` y `#root-maint-cause`, las opciones y los valores personalizados. Los tests `pro-f11-maintenance-situation-cause-selectors.test.mjs` y `pro-f10-f11-f062-parity.test.mjs` validan contratos estáticos. **Límite:** la confirmación visual no acredita que todas las opciones se seleccionen correctamente, que los valores personalizados funcionen, que CONTROL/PROPIETARIO no puedan acceder al formulario o que las operaciones de guardado sean correctas. No se han efectuado escrituras. Parity #10 no navega por `Corregir`.
 
 **Secuencia de comprobación visual read-only, sin tocar expedientes ni pulsar Aplicar/Guardar:**
 
@@ -31,5 +31,9 @@ Requisitos:
 2. Repetir en **PRO** con el mismo tipo de incidencia o equivalente, sin modificar datos. La presentación puede diferir entre ramas, pero las capacidades y la protección deben ser equivalentes.
 3. Como CONTROL y PROPIETARIO comprobar **ausencia de acceso a Corregir**; no probar operaciones que requieran modificar permisos. El backend exige rol ADMIN/ROOT; el ocultamiento UI no sustituye la validación de autorización.
 4. Registrar resultado por entorno y rol, con capturas sin datos personales cuando sea necesario. Si un selector falta o no ofrece opciones, aislar la vista concreta antes de crear un PR funcional. No aprobar F11 sobre la base de tests estáticos únicamente.
+
+**Estado F11:** presencia visual en ambos entornos **comprobada por el operador**; aceptación parcial, con comprobación negativa por roles y selección de opciones aún pendiente. No es necesario volver a probar por rutina que los campos existen.
+
+**Siguiente fase F07.1 — verificación sin operaciones reales:** comparar el comportamiento QR/vehículos de los triggers y RPC existentes con los eventos reales exigidos (CONTROL autenticado, QR y vehículo coincidentes, evidencia posterior a creación y hasta `created_at + plazo`, unicidad, auditoría, exclusión de expedientes protegidos, y ningún cierre por asignación manual de vivienda). Las migraciones versionadas de PRE son `20261223170000`, `20261223173000`, `20261223180000` y `20261223181000`; su fuente contiene los límites temporales adecuados, pero la revisión estática **no equivale a una prueba positiva en remoto**. Si se necesitan pruebas positivas, ejecutar fixtures únicamente en base aislada con rollback, nunca en el Supabase compartido. Mantener ambos flags OFF y exigir autorización aparte para cualquier activación.
 
 **Orden de trabajo:** cerrar F11 visual; después revisar **F07.1** como flujo independiente (ventana configurable de 7 días desde creación para acreditar regularización real, nunca umbral de antigüedad para cerrar). Los flags `IncidenciaAutoRegularizacionQRActiva` y `IncidenciaAutoRegularizacionVehiculoActiva` deben permanecer **OFF** hasta verificaciones y autorización explícita. No ejecutar `db push`, actualizar cron ni generar cierres, PDFs o correos reales en esta aceptación.
