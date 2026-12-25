@@ -226,7 +226,8 @@ async function login(page, account, expectedRole='') {
   }
 }
 
-async function waitViewReady(page) {
+async function waitViewReady(page, view='UNKNOWN') {
+  try {
   await expect(
     page.locator('#main')
   ).toBeVisible();
@@ -253,6 +254,16 @@ async function waitViewReady(page) {
       }
     )
     .not.toBe('');
+  } catch (cause) {
+    // Preserve the failure; publish only the fixed name of the failing view.
+    const retry=await page.locator('#main .retry-state').count().catch(()=>0);
+    if(retry){
+      const allowed=['dashboard','dataReview','users','housing','vehicles',
+        'incidents','requests','audit','config','control','profile'];
+      throw new Error('E2E_VIEW_RETRY_'+(allowed.includes(view)?view:'UNKNOWN'));
+    }
+    throw cause;
+  }
 }
 
 async function assertDesktopNavigation(
@@ -305,7 +316,7 @@ async function navigateAll(
         await expect(page.locator('#main #review-regularization'))
           .toBeVisible({timeout:18000});
       }else{
-        await waitViewReady(page);
+        await waitViewReady(page,view);
       }
 
       // Keep error paths and missing/hidden F06.2 panels as genuine failures.
@@ -321,7 +332,7 @@ async function openProfile(page) {
   markE2ePhase(page,'PROFILE');
   await page.locator('#profile-link').click();
 
-  await waitViewReady(page);
+  await waitViewReady(page,'profile');
 
   await expect(
     page.locator('#main .retry-state')
@@ -439,7 +450,7 @@ test.describe('PRE · ROOT', () => {
       )
       .click();
 
-    await waitViewReady(page);
+    await waitViewReady(page,'config');
 
     // Configuration replaces the loading view after fetching settings.
     // Wait for its actual tabset before interacting with a tab.
@@ -550,7 +561,7 @@ test.describe('PRE · ADMIN', () => {
       )
       .click();
 
-    await waitViewReady(page);
+    await waitViewReady(page,'config');
 
     await expect(
       page.locator(
@@ -610,7 +621,7 @@ test.describe('PRE · CONTROL', () => {
       .locator('#nav button[data-view="control"]')
       .click();
 
-    await waitViewReady(page);
+    await waitViewReady(page,'control');
 
     await expect(
       page.locator('#scan')

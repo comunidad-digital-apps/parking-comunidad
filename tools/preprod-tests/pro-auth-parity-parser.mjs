@@ -78,10 +78,11 @@ function classify(f){
   const preciseStage=navStep==='NAV_MENU_COUNT'?'NAV_MENU_COUNT':
     navStep.startsWith('NAV_ITEM_')?
       navStep+(/toHaveText/i.test(details)?'_TEXT':/toBeVisible/i.test(details)?'_VISIBLE':'_CHECK'):'';
-  const evidenceStage=navAssertionFromError(details);
+  const retry=details.match(/E2E_VIEW_RETRY_(dashboard|dataReview|users|housing|vehicles|incidents|requests|audit|config|control|profile|UNKNOWN)\b/);
+  const evidenceStage=retry?'VIEW_'+retry[1]+'_RETRY':navAssertionFromError(details);
   // Source coordinates are public code positions, never private record data.
   const line=failureLine(f);
-  const candidateStage=preciseStage||evidenceStage||stage;
+  const candidateStage=retry?evidenceStage:(preciseStage||evidenceStage||stage);
   const resolvedStage=line&&candidateStage==='NAVIGATION'?
     'NAVIGATION_'+line:
     line&&candidateStage.startsWith('NAV_')?
