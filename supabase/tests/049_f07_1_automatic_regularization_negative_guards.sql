@@ -2,7 +2,7 @@
 -- PostgreSQL (never SQL Editor or the shared PRE/PRO Supabase database).
 -- All people, vehicles, incidents and dispatches below are synthetic.
 begin;
-select plan(31);
+select plan(36);
 
 insert into auth.users(
  id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -118,21 +118,52 @@ select is((select state from public.incidents
   where id='f0730000-0000-4000-8000-000000000006'),
  'Abierta'::text,'unauthorized OWNER never closes QR case');
 
--- ADMIN can use the scanner, but does NOT constitute CONTROL QR evidence.
--- The feature switch is ON only in this synthetic community.
+-- ADMIN without CONTROL is forbidden from both QR scan and plate lookup.
+-- Check the genuine SECURITY DEFINER RPC, not merely the hidden UI menu.
 set local role authenticated;
 select set_config('request.jwt.claims',
  '{"sub":"f0730000-0000-4000-8000-000000000016","role":"authenticated","iat":2000000000}',true);
-select is((public.resolve_parking_control('QR','f073-qr-valid')->>'status'),
- 'AUTORIZADO'::text,'ADMIN scan is permitted but is not a CONTROL event');
+do $admin_scanner_denied$
+declare
+  kinds text[] := array['QR','MATRICULA'];
+  values text[] := array['f073-qr-valid','F073QR'];
+  i integer;
+  forbidden boolean;
+begin
+  for i in 1..2 loop
+    forbidden:=false;
+    begin
+      perform public.resolve_parking_control(kinds[i],values[i]);
+    exception when others then
+      if SQLERRM='No tienes permisos de control.' then
+        forbidden:=true;
+      else
+        raise;
+      end if;
+    end;
+    if not forbidden then
+      raise exception 'F07.1: ADMIN without CONTROL unexpectedly performed %', kinds[i];
+    end if;
+  end loop;
+end
+$admin_scanner_denied$;
 reset role;
+select pass('ADMIN without CONTROL is denied QR scanner and plate lookup');
+select is((select count(*)::int from public.qr_controls
+ where community_id='f0730000-0000-4000-8000-000000000003'
+   and user_id='f0730000-0000-4000-8000-000000000016'),0,
+ 'denied ADMIN scan does not generate QR evidence');
+select is((select count(*)::int from public.plate_controls
+ where community_id='f0730000-0000-4000-8000-000000000003'
+   and user_id='f0730000-0000-4000-8000-000000000016'),0,
+ 'denied ADMIN lookup does not generate plate evidence');
 select is((select state from public.incidents
  where id='f0730000-0000-4000-8000-000000000006'),
- 'Abierta'::text,'ADMIN-only QR scan never auto-closes a CONTROL-gated incident');
+ 'Abierta'::text,'ADMIN without CONTROL cannot close a QR incident');
 select is((select count(*)::int from public.audit_log
  where entity_id='f0730000-0000-4000-8000-000000000006'
    and action='INCIDENT_QR_AUTO_REGULARIZED'),0,
- 'ADMIN-only scan produces no QR auto-close audit');
+ 'denied ADMIN attempts produce no QR auto-close audit');
 
 -- QR revoked: CONTROL can record the rejection, but it is not valid evidence.
 update public.vehicles set qr_state='Revocado'
@@ -312,6 +343,23 @@ update public.incidents
 select is((select state from public.incidents
  where id='f0730000-0000-4000-8000-000000000015'),
  'Abierta'::text,'manual housing attribution is not regularization evidence');
+
+-- An administrator explicitly granted CONTROL may use the scanner.
+-- These ambiguous cases cannot close due to the one-candidate invariant.
+update public.community_members set roles=array['ADMIN','CONTROL']::text[]
+ where community_id='f0730000-0000-4000-8000-000000000003'
+   and user_id='f0730000-0000-4000-8000-000000000016';
+set local role authenticated;
+select set_config('request.jwt.claims',
+ '{"sub":"f0730000-0000-4000-8000-000000000016","role":"authenticated","iat":2000000000}',true);
+select is((public.resolve_parking_control('QR','f073-qr-rotated')->>'status'),
+ 'AUTORIZADO'::text,'ADMIN+CONTROL can scan a current valid QR');
+select is((public.resolve_parking_control('MATRICULA','F073QR')->>'status'),
+ 'AUTORIZADO'::text,'ADMIN+CONTROL can look up a habitual plate');
+reset role;
+select is((select state from public.incidents
+ where id='f0730000-0000-4000-8000-000000000010'),
+ 'Abierta'::text,'even with CONTROL the two ambiguous incidents remain open');
 
 -- Assert both automatic pathways still explicitly block historically archived cases.
 select ok(position('private.parking_f11_4_historical_close_archive' in
