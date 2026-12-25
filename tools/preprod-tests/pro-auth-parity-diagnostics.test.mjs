@@ -115,3 +115,31 @@ test('JSON reporter classifies exact nav view and type without exposing labels',
     make('NAV_ITEM_users',true,"expect(locator('#nav button[data-view=\\\"users\\\"]')).toBeVisible()"));
   assert.equal(absent.description,'PRE ROOT NAV_ITEM_users_VISIBLE ASSERTION');
 });
+
+test('classifies static nav selectors without nested reporter steps',()=>{
+  const make=message=>({suites:[{title:'regression-pre.spec.js',suites:[{
+    title:'PRE · ROOT',specs:[{title:'login, navegación ADMIN',tests:[{
+      status:'unexpected',results:[{status:'failed',error:{message}}]
+    }]}]
+  }]}]});
+  const mismatch=parseAuthParity('',1,'PRE',make(
+    'Error: expect(locator("#nav button[data-view=\\"audit\\"]")).toHaveText("PRIVATE")'
+  ));
+  assert.equal(mismatch.description,'PRE ROOT NAV_ITEM_audit_TEXT ASSERTION');
+  const count=parseAuthParity('',1,'PRE',make(
+    "Error: expect(locator('#nav button[data-view]')).toHaveCount(9)"
+  ));
+  assert.equal(count.description,'PRE ROOT NAV_MENU_COUNT ASSERTION');
+});
+test('classifies public source line without exposing error content',()=>{
+  const report={suites:[{title:'regression-pre.spec.js',suites:[{
+    title:'PRE · ROOT',specs:[{title:'login, navegación ADMIN',tests:[{
+      status:'unexpected',results:[{status:'failed',error:{
+        message:'AssertionError: navigation check failed',
+        stack:'at assertDesktopNavigation (/home/runner/tools/preprod-tests/regression-pre.spec.js:248:17)'
+      }}]
+    }]}]
+  }]}]};
+  const result=parseAuthParity('',1,'PRE',report);
+  assert.equal(result.description,'PRE ROOT NAVIGATION_L248 ASSERTION');
+});
