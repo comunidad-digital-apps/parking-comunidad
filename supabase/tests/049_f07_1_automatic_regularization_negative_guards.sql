@@ -2,7 +2,7 @@
 -- PostgreSQL (never SQL Editor or the shared PRE/PRO Supabase database).
 -- All people, vehicles, incidents and dispatches below are synthetic.
 begin;
-select plan(28);
+select plan(31);
 
 insert into auth.users(
  id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -12,13 +12,16 @@ insert into auth.users(
 ('f0730000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000',
  'authenticated','authenticated','f073-control@example.invalid','',now(),'{}','{}',now(),now(),'','','',''),
 ('f0730000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000',
- 'authenticated','authenticated','f073-owner@example.invalid','',now(),'{}','{}',now(),now(),'','','','');
+ 'authenticated','authenticated','f073-owner@example.invalid','',now(),'{}','{}',now(),now(),'','','',''),
+('f0730000-0000-4000-8000-000000000016','00000000-0000-0000-0000-000000000000',
+ 'authenticated','authenticated','f073-admin@example.invalid','',now(),'{}','{}',now(),now(),'','','','');
 
 insert into public.communities(id,slug,name)
 values('f0730000-0000-4000-8000-000000000003','f073-negatives','F07.1 isolated negative cases');
 insert into public.community_members(community_id,user_id,roles,state) values
 ('f0730000-0000-4000-8000-000000000003','f0730000-0000-4000-8000-000000000001',array['CONTROL'],'Activo'),
-('f0730000-0000-4000-8000-000000000003','f0730000-0000-4000-8000-000000000002',array['PROPIETARIO'],'Activo');
+('f0730000-0000-4000-8000-000000000003','f0730000-0000-4000-8000-000000000002',array['PROPIETARIO'],'Activo'),
+('f0730000-0000-4000-8000-000000000003','f0730000-0000-4000-8000-000000000016',array['ADMIN'],'Activo');
 insert into public.dwellings(id,community_id,display_name,responsible_user_id)
 values('f0730000-0000-4000-8000-000000000004',
 'f0730000-0000-4000-8000-000000000003','F073-A',
@@ -114,6 +117,22 @@ select is((select count(*)::int from public.qr_controls
 select is((select state from public.incidents
   where id='f0730000-0000-4000-8000-000000000006'),
  'Abierta'::text,'unauthorized OWNER never closes QR case');
+
+-- ADMIN can use the scanner, but does NOT constitute CONTROL QR evidence.
+-- The feature switch is ON only in this synthetic community.
+set local role authenticated;
+select set_config('request.jwt.claims',
+ '{"sub":"f0730000-0000-4000-8000-000000000016","role":"authenticated","iat":2000000000}',true);
+select is((public.resolve_parking_control('QR','f073-qr-valid')->>'status'),
+ 'AUTORIZADO'::text,'ADMIN scan is permitted but is not a CONTROL event');
+reset role;
+select is((select state from public.incidents
+ where id='f0730000-0000-4000-8000-000000000006'),
+ 'Abierta'::text,'ADMIN-only QR scan never auto-closes a CONTROL-gated incident');
+select is((select count(*)::int from public.audit_log
+ where entity_id='f0730000-0000-4000-8000-000000000006'
+   and action='INCIDENT_QR_AUTO_REGULARIZED'),0,
+ 'ADMIN-only scan produces no QR auto-close audit');
 
 -- QR revoked: CONTROL can record the rejection, but it is not valid evidence.
 update public.vehicles set qr_state='Revocado'
