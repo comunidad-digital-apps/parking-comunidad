@@ -5,6 +5,7 @@ on:
       - main
     paths:
       - 'tools/doc01/STAGED_NOT_FOR_MIGRATIONS_1713mst_atomic_binding.sql'
+      - 'tools/doc01/1713mst_rpc_INSTALL_*'
       - 'tools/preprod-tests/doc01-1713mst-rpc-postgres-*'
       - '.github/workflows/doc01-rpc-isolated-postgres.yml'
 permissions:

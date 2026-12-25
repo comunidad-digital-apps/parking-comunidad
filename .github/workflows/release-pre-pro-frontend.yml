@@ -53,6 +53,8 @@ jobs:
         run: node --test tools/preprod-tests/doc01-1713mst-final-security-gate.test.mjs
       - name: Validate staged DOC-01 atomic bind RPC is not a migration
         run: node --test tools/preprod-tests/doc01-1713mst-atomic-binding-staged.test.mjs
+      - name: Verify DOC-01 UUID audit schema and install-only safeguards
+        run: node --test tools/preprod-tests/doc01-1713mst-install-gate.test.mjs
       - name: Prevent PRO ADMIN/CONTROL and OWNER incident runtime ReferenceErrors
         run: node --test tools/preprod-tests/pro-incident-owner-runtime-errors.test.mjs
       - name: Validate PRE shared owner incident UI, PDFs and scoped history
