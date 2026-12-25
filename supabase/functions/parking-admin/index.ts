@@ -322,7 +322,120 @@ Deno.serve(async (request) => {
 
   try {
 
-    if (action === 'backupExport') {
+if (action === 'getUserLastActivities') {
+      // Existing authorization gate limits this to ADMIN/ROOT.
+      // The community comes from the authenticated actor, never the payload.
+      const members = await service.from('community_members')
+        .select('user_id').eq('community_id', actorCommunityId);
+      if (members.error) throw members.error;
+      const memberIds = new Set((members.data || [])
+        .map((row: AnyRow) => String(row.user_id)).filter(Boolean));
+      const lastActivities: Record<string, string | null> = {};
+      for (const id of memberIds) lastActivities[id] = null;
+
+      const sources = [
+        { table: 'qr_controls', actor: 'user_id' },
+        { table: 'plate_controls', actor: 'user_id' },
+        { table: 'incidents', actor: 'created_by' },
+        { table: 'incident_followups', actor: 'created_by' }
+      ];
+      const pageSize = 1000;
+      const maxPages = 50;
+      for (const { table, actor } of sources) {
+        let completed = false;
+        for (let page = 0; page < maxPages; page++) {
+          const start = page * pageSize;
+          const result = await service.from(table)
+            .select(`${actor},occurred_at`)
+            .eq('community_id', actorCommunityId)
+            .order('occurred_at', { ascending: false })
+            .order('id', { ascending: false })
+            .range(start, start + pageSize - 1);
+          if (result.error) throw result.error;
+          const rows = result.data || [];
+          for (const row of rows) {
+            const id = String(row[actor] || '');
+            const timestamp = row.occurred_at;
+            if (memberIds.has(id) && timestamp &&
+                (!lastActivities[id] || timestamp > lastActivities[id]!)) {
+              lastActivities[id] = timestamp;
+            }
+          }
+          if (rows.length < pageSize) {
+            completed = true;
+            break;
+          }
+        }
+        // Never present a partially collected history as complete.
+        if (!completed) throw new Error('No se pudo completar el historial de actividad.');
+      }
+      // Audit records changes by owners and administrators as well as
+      // controls. actor_user_id identifies the performer; user_id may identify
+      // the affected account, never use it for authorship.
+      // Ignore historical import/migration and technical session events.
+      {
+        let completed = false;
+        for (let page = 0; page < maxPages; page++) {
+          const start = page * pageSize;
+          const result = await service.from('audit_log')
+            .select('id,actor_user_id,occurred_at,action,entity')
+            .eq('community_id', actorCommunityId)
+            .eq('source', 'APPLICATION')
+            .order('occurred_at', { ascending: false })
+            .order('id', { ascending: false })
+            .range(start, start + pageSize - 1);
+          if (result.error) throw result.error;
+          const rows = result.data || [];
+          for (const row of rows) {
+            if (String(row.action || '').startsWith('ROOT_') &&
+                String(row.entity || '').toUpperCase() === 'SYSTEM') continue;
+            const id = String(row.actor_user_id || '');
+            const timestamp = row.occurred_at;
+            if (memberIds.has(id) && timestamp &&
+                (!lastActivities[id] || timestamp > lastActivities[id]!)) {
+              lastActivities[id] = timestamp;
+            }
+          }
+          if (rows.length < pageSize) {
+            completed = true;
+            break;
+          }
+        }
+        if (!completed) throw new Error('No se pudo completar el historial de auditoría.');
+      }
+
+      // Last login is another possible activity signal. Preserve the existing
+      // Auth UUID boundary: never match by email (technical ROOT differs from
+      // the functional CONTROL user). No session/token data is returned.
+      {
+        const perPage = 1000;
+        const maxAuthPages = 20;
+        let completed = false;
+        for (let page = 1; page <= maxAuthPages; page++) {
+          const result = await service.auth.admin.listUsers({ page, perPage });
+          if (result.error) throw result.error;
+          const users = result.data?.users || [];
+          for (const user of users) {
+            const id = String(user.id || '');
+            const timestamp = user.last_sign_in_at || null;
+            if (memberIds.has(id) && timestamp &&
+                (!lastActivities[id] || timestamp > lastActivities[id]!)) {
+              lastActivities[id] = timestamp;
+            }
+          }
+          if (users.length < perPage) {
+            completed = true;
+            break;
+          }
+        }
+        // Incomplete Auth pagination must never masquerade as an empty login.
+        if (!completed) throw new Error('No se pudo completar el historial de accesos Auth.');
+      }
+
+      return jsonResponse(200, { lastActivities }, origin);
+    }
+
+        if (action === 'backupExport') {
       if (!actorProfile.data?.is_root) {
         return jsonResponse(
           403,
