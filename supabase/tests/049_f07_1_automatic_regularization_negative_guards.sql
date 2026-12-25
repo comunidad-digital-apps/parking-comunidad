@@ -2,7 +2,7 @@
 -- PostgreSQL (never SQL Editor or the shared PRE/PRO Supabase database).
 -- All people, vehicles, incidents and dispatches below are synthetic.
 begin;
-select plan(27);
+select plan(28);
 
 insert into auth.users(
  id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -128,14 +128,17 @@ select is((select state from public.incidents
   where id='f0730000-0000-4000-8000-000000000006'),
  'Abierta'::text,'revoked QR never triggers automatic close');
 
--- Restore QR before the genuine positive CONTROL scan.
-update public.vehicles set qr_state='Activo'
+-- Re-activating a revoked QR REQUIRES a newly issued token.
+-- A previous CI attempt correctly failed when the old token was reused.
+update public.vehicles set qr_state='Activo',qr_token='f073-qr-rotated'
 where id='f0730000-0000-4000-8000-000000000005';
 set local role authenticated;
 select set_config('request.jwt.claims',
  '{"sub":"f0730000-0000-4000-8000-000000000001","role":"authenticated","iat":2000000000}',true);
 select is((public.resolve_parking_control('QR','f073-qr-valid')->>'status'),
- 'AUTORIZADO'::text,'genuine CONTROL QR scan is authorized');
+ 'QR NO ENCONTRADO'::text,'old revoked token is never authorized after rotation');
+select is((public.resolve_parking_control('QR','f073-qr-rotated')->>'status'),
+ 'AUTORIZADO'::text,'genuine CONTROL scan with newly issued QR is authorized');
 reset role;
 select is((select state from public.incidents
   where id='f0730000-0000-4000-8000-000000000006'),
@@ -183,7 +186,7 @@ update public.parking_notification_dispatch d
 set local role authenticated;
 select set_config('request.jwt.claims',
  '{"sub":"f0730000-0000-4000-8000-000000000001","role":"authenticated","iat":2000000000}',true);
-select is((public.resolve_parking_control('QR','f073-qr-valid')->>'status'),
+select is((public.resolve_parking_control('QR','f073-qr-rotated')->>'status'),
  'AUTORIZADO'::text,'CONTROL can scan QR even with two ambiguous cases');
 reset role;
 select is((select state from public.incidents
