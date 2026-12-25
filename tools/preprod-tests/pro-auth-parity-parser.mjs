@@ -33,6 +33,30 @@ function failedNavStep(steps,parent=''){
   }
   return '';
 }
+// Fallback when Playwright does not attach step.error.
+function navAssertionFromError(details){
+  if(!/#nav button|assertDesktopNavigation/.test(details))return '';
+  const verb=/toHaveText/i.test(details)?'TEXT':
+    /toBeVisible/i.test(details)?'VISIBLE':
+    /toHaveCount/i.test(details)?'COUNT':'CHECK';
+  for(const id of NAV_CODES){
+    if(details.includes('data-view="'+id+'"') ||
+       details.includes("data-view='"+id+"'") ||
+       details.includes('data-view=\\"'+id+'\\"')){
+      return 'NAV_ITEM_'+id+'_'+verb;
+    }
+  }
+  if(verb==='COUNT')return 'NAV_MENU_COUNT';
+  return '';
+}
+function failureLine(failure){
+  const bad=failure.test.results?.find(x=>['failed','timedOut','interrupted'].includes(x.status))||
+    failure.test.results?.at(-1)||{};
+  const all=[bad.error?.stack,...(bad.errors||[]).map(x=>x.stack)].filter(Boolean).join('\n');
+  const match=all.match(/regression-pre\.spec\.js:(\d{1,4}):\d{1,4}/);
+  const line=match?Number(match[1]):0;
+  return line>0&&line<=2000?'L'+line:'';
+}
 function classify(f){
   const name=f.titles.join(' ');
   const role=['ROOT','ADMIN','CONTROL','PROPIETARIO'].find(r=>new RegExp('(?:^|\\W)'+r+'(?:$|\\W)').test(name))||'UNKNOWN';
@@ -54,7 +78,14 @@ function classify(f){
   const preciseStage=navStep==='NAV_MENU_COUNT'?'NAV_MENU_COUNT':
     navStep.startsWith('NAV_ITEM_')?
       navStep+(/toHaveText/i.test(details)?'_TEXT':/toBeVisible/i.test(details)?'_VISIBLE':'_CHECK'):'';
-  const resolvedStage=preciseStage||stage;
+  const evidenceStage=navAssertionFromError(details);
+  // Source coordinates are public code positions, never private record data.
+  const line=failureLine(f);
+  const candidateStage=preciseStage||evidenceStage||stage;
+  const resolvedStage=line&&candidateStage==='NAVIGATION'?
+    'NAVIGATION_'+line:
+    line&&candidateStage.startsWith('NAV_')?
+      candidateStage+'_'+line:candidateStage;
   const kind=bad.status==='timedOut'||/TimeoutError|Timeout .* exceeded/i.test(details)?'TIMEOUT':
     /AssertionError|expect\(|Expected:|Received:/i.test(details)?'ASSERTION':
     /net::ERR_|requestfailed:/i.test(details)?'NETWORK':'OTHER';
