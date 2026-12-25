@@ -21,3 +21,11 @@
 ## Después del informe
 
 Decidir de forma separada y explícita si hace falta aplicar alguna migración, estudiar el impacto en la base compartida y autorizarlo. **No activar ninguno de los dos switches ni correos** durante esta auditoría. La posterior promoción de cambios del frontend desde `supabase-poc` a `main` requiere revisión selectiva: ambos historiales divergen.
+
+## Pruebas negativas SQL aisladas — suite 049 (25/12/2026)
+
+PR de F07.1: `supabase/tests/049_f07_1_automatic_regularization_negative_guards.sql` añade **27 aserciones pgTAP** a las suites 047 (15) y 048 (14) ya existentes. Se ejecuta automáticamente con `supabase test db` dentro del **job database de GitHub Actions** en PRs contra `supabase-poc`. El test abre transacción, prepara usuarios/vehículos/incidencias **exclusivamente sintéticos**, habilita los switches solo en esa comunidad local y finaliza en `ROLLBACK`. No usar esta suite en SQL Editor ni contra la base compartida.
+
+Cobertura: OWNER sin rol CONTROL no puede escanear ni generar evidencia; QR revocado no acredita; QR válido cierra únicamente el caso con vehículo coincidente, apertura oficial sellada y dentro de ventana; quedan abiertas las coincidencias sin vehículo, sin sellado o posteriores a los 7 días; duplicidad de expedientes QR y duplicidad de incidencias de propietario impiden autocierre y no generan auditoría de cierre; alta genuina fuera de plazo y asignación manual de vivienda no cierran; el código de ambas rutas conserva la exclusión de archivo histórico F11.4. La suite valida auditoría y despacho agrupado solo del caso autorizado.
+
+**Diferenciar CI y remoto:** CI verde confirma la implementación de migraciones en el Supabase efímero de GitHub, no el estado de instalación en `tefnzjvylcvffnorgzls`. La auditoría remota sigue siendo exclusivamente `readonly_shared_supabase_audit.sql`; ambos switches F07.1 deben permanecer OFF. No abrir nuevos cierres ni correos reales por el mero merge del PR.
