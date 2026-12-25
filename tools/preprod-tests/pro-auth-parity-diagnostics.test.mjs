@@ -155,8 +155,19 @@ test('retry-state keeps the failure but identifies a whitelisted view only',()=>
       status:'unexpected',results:[{status:'failed',error:{message,stack:'at waitViewReady (regression-pre.spec.js:241:2)'}}]
     }]}]
   }]}]});
-  const vehicles=parseAuthParity('',1,'PRE',report('E2E_VIEW_RETRY_vehicles'));
-  assert.equal(vehicles.description,'PRE ROOT VIEW_vehicles_RETRY OTHER');
-  const config=parseAuthParity('',1,'PRE',report('E2E_VIEW_RETRY_config'));
-  assert.equal(config.description,'PRE ROOT VIEW_config_RETRY OTHER');
+  const vehicles=parseAuthParity('',1,'PRE',report('E2E_VIEW_RETRY_vehicles_RPC_SCHEMA'));
+  assert.equal(vehicles.description,'PRE ROOT VIEW_vehicles_RETRY_RPC_SCHEMA OTHER');
+  const config=parseAuthParity('',1,'PRE',report('E2E_VIEW_RETRY_config_PERMISSION'));
+  assert.equal(config.description,'PRE ROOT VIEW_config_RETRY_PERMISSION OTHER');
+});
+
+test('retry code classification never publishes a private error message',()=>{
+  const report=message=>({suites:[{title:'spec',suites:[{
+    title:'PRE · ROOT',specs:[{title:'navegación',tests:[{
+      status:'unexpected',results:[{status:'failed',error:{message}}]
+    }]}]
+  }]}]});
+  const safe=parseAuthParity('',1,'PRE',report('E2E_VIEW_RETRY_incidents_JAVASCRIPT'));
+  assert.equal(safe.description,'PRE ROOT VIEW_incidents_RETRY_JAVASCRIPT OTHER');
+  assert.ok(!safe.description.includes('matricula'));
 });

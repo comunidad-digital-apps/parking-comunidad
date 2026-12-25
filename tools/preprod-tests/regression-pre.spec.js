@@ -260,7 +260,21 @@ async function waitViewReady(page, view='UNKNOWN') {
     if(retry){
       const allowed=['dashboard','dataReview','users','housing','vehicles',
         'incidents','requests','audit','config','control','profile'];
-      throw new Error('E2E_VIEW_RETRY_'+(allowed.includes(view)?view:'UNKNOWN'));
+      // Classify the *private* displayed error into a fixed code only.
+      // Never log or persist the actual message, plate or personal details.
+      const message=await page.locator('#main .retry-state p.muted')
+        .first().innerText().catch(()=>'');
+      const category=/PGRST202|schema cache|could not find the function/i.test(message)?'RPC_SCHEMA':
+        /42P01|42703|relation .* does not exist|column .* does not exist/i.test(message)?'DB_SCHEMA':
+        /42501|permission denied|forbidden|permiso denegado/i.test(message)?'PERMISSION':
+        /JWT expired|invalid JWT|invalid token|authentication required/i.test(message)?'AUTH':
+        /PGRST116|row not found/i.test(message)?'NOT_FOUND':
+        /429|rate limit|too many requests/i.test(message)?'RATE_LIMIT':
+        /Failed to fetch|NetworkError|net::ERR_/i.test(message)?'NETWORK':
+        /timed out|timeout|tiempo de espera/i.test(message)?'TIMEOUT':
+        /ReferenceError|TypeError|Cannot read properties/i.test(message)?'JAVASCRIPT':
+        /internal server error|service unavailable/i.test(message)?'SERVER':'OTHER';
+      throw new Error('E2E_VIEW_RETRY_'+(allowed.includes(view)?view:'UNKNOWN')+'_'+category);
     }
     throw cause;
   }

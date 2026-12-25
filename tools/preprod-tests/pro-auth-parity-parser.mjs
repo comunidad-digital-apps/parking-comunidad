@@ -78,8 +78,8 @@ function classify(f){
   const preciseStage=navStep==='NAV_MENU_COUNT'?'NAV_MENU_COUNT':
     navStep.startsWith('NAV_ITEM_')?
       navStep+(/toHaveText/i.test(details)?'_TEXT':/toBeVisible/i.test(details)?'_VISIBLE':'_CHECK'):'';
-  const retry=details.match(/E2E_VIEW_RETRY_(dashboard|dataReview|users|housing|vehicles|incidents|requests|audit|config|control|profile|UNKNOWN)\b/);
-  const evidenceStage=retry?'VIEW_'+retry[1]+'_RETRY':navAssertionFromError(details);
+  const retry=details.match(/E2E_VIEW_RETRY_(dashboard|dataReview|users|housing|vehicles|incidents|requests|audit|config|control|profile|UNKNOWN)_(RPC_SCHEMA|DB_SCHEMA|PERMISSION|AUTH|NOT_FOUND|RATE_LIMIT|NETWORK|TIMEOUT|JAVASCRIPT|SERVER|OTHER)\b/);
+  const evidenceStage=retry?'VIEW_'+retry[1]+'_RETRY_'+retry[2]:navAssertionFromError(details);
   // Source coordinates are public code positions, never private record data.
   const line=failureLine(f);
   const candidateStage=retry?evidenceStage:(preciseStage||evidenceStage||stage);
